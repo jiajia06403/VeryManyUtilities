@@ -14,7 +14,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 压缩方块 | **压缩方块** | 原始 ExU 的 4 种压缩方块（圆石 / 泥土 / 沙砾 / 沙子 × 1–8 重压缩，共 32 种，可放置）。9 个低一级物品合成 1 个高一级，1 个高一级可拆回 9 个低一级 |
 | 物流 | **垃圾桶** | 支持 Pylon 货运系统：六面均可接收货管道 / 相邻货运方块送入的物品并立即销毁；手持物品右键可销毁整组物品。配方：铁锭 ×8 + 漏斗 ×1 |
 | 防御 | **锥刺** | 本体为磨制黑石台阶，用 8 个展示实体（朝上的滴水石锥）拼成尖刺模型；站在上面的活体每 0.5 秒受到 2 点伤害。配方：铁锭 ×4 + 燧石 ×1 + 磨制黑石台阶 ×1 |
-| 诅咒之土 | **诅咒之土** | 无视光照等级，在方块上方快速生成敌对生物（暂不提供合成配方） |
+| 诅咒之土 | **诅咒之土** | 黑暗中无视光照与卓越火把禁刷范围，按当前维度/群系刷怪设定在方块上方快速刷怪；自动向周围泥土蔓延；无法被活塞推动；受光照时停止刷怪并伤害上方生物、有几率燃起火焰，很快变回普通泥土（暂不提供合成配方） |
 | 城堡门 | **石英城堡门** | 右键或红石触发后，相连的同种城堡门依次消失，约 4 秒后重新出现（复刻暮色森林 Castle Door）；样式暂只提供石英块一种（暂不提供合成配方） |
 
 研究（同类合并）：
@@ -47,7 +47,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | `sound_muffler.yml` | `radius` / `reduction` / `particle` | `8.0` / `0.9` / `true` |
 | `rain_muffler.yml` | `radius` | `64.0` |
 | `spikes.yml` | `damage` / `interval-ticks` / `particle` / `sound` | `2.0` / `10` / `true` / `true` |
-| `cursed_earth.yml` | `interval-ticks` / `max-blocks-per-cycle` / `attempts-per-block` / `activation-radius` / `mob-cap-radius` / `mob-cap` / `mobs` | `20` / `8` / `1` / `32.0` / `64.0` / `32` / `ZOMBIE, SKELETON, CREEPER, SPIDER, WITCH` |
+| `cursed_earth.yml` | `interval-ticks` / `max-blocks-per-cycle` / `attempts-per-block` / `mob-cap-radius` / `mob-cap` / `light-threshold` / `light-conversion-ticks` / `light-damage` / `fire-chance` / `spread-chance` / `max-spreads-per-cycle` / `use-biome-spawns` / `mobs` | `10` / `32` / `1` / `64.0` / `32` / `7` / `20` / `2.0` / `0.25` / `0.25` / `16` / `true` / `ZOMBIE, SKELETON, CREEPER, SPIDER, WITCH` |
 
 修改后需重启或重载服务器生效。
 
@@ -74,7 +74,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - 压缩方块：4 种材料 × 8 级共 32 个可放置方块/物品（共用 `CompressedBlock` / `CompressedBlockItem`），升压 / 降压共 64 条有序配方，配方原料使用精确物品匹配以避免同材质误判（如原版方块与压缩物品）。
 - 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
 - 锥刺：`SpikesBlock` 实现 `EntityHolderRebarBlock`，用 8 个持久化 `BlockDisplay`（`POINTED_DRIPSTONE`、朝上、tip）配合缩放 / 旋转排布成尖刺；禁用默认方块贴图实体。`SpikesManager` 周期检查并伤害碰撞箱底部落在台阶顶面的活体（仙人掌类伤害来源，无击退，受护甲减免）。
-- 诅咒之土：`CursedEarthManager` 监听 Rebar 方块加载 / 卸载事件维护已加载方块集合，周期随机挑选方块尝试在其上方生成配置列表中的敌对生物；无视光照，但遵守和平难度、`spawn_mobs` 游戏规则、玩家激活半径与敌对生物数量上限（按 `Enemy` 统计）。
+- 诅咒之土：`CursedEarthManager` 监听 Rebar 方块加载 / 卸载事件维护已加载方块集合，按 `interval-ticks` 周期处理：黑暗（上方亮度 ≤ `light-threshold`）时随机挑选方块，通过反射读取 `NATURAL_MOB_SPAWNS` 环境属性获得当前维度 + 群系的敌对生物刷怪表并按权重/群组数量生成（`use-biome-spawns` 读取失败时回退 `mobs` 列表），不检查附近玩家、不走原版自然刷怪条件（因此无视光照/卓越火把禁刷范围），同时按几率向周围普通泥土蔓延；受到光照时停止刷怪、对站在其上的活体造成 `light-damage` 伤害、按 `fire-chance` 在上方生成火焰，并在持续 `light-conversion-ticks` 后无掉落变回普通泥土（火焰是光源，会继续照亮邻近诅咒之土加速消失）。活塞推动由 Rebar 全局保护并额外显式监听拦截。
 - 城堡门：状态机与暮色森林 `CastleDoorBlock` 一致——触发后 `2 + rand(5)` tick（2–6 tick）消失，持续 80 tick，再经 `2 + rand(5)` tick 重新出现（相邻门连锁每级同样等待 `2 + rand(5)` tick）；右键或红石（强 / 弱充能均可）触发（手持任意城堡门物品时不触发，方便建造）；消失时只把物理方块临时设为结构空位，Rebar 方块数据与状态仍保留在原位（因此仍占用该位置、阻止方块与流体进入），状态与切换时刻持久化在方块 PDC，区块卸载 / 重启后继续恢复。开关门按暮色原始设定播放音效（`block.fire.extinguish` 近似），不生成粒子；消失期间在原位保留一个缩放为 0.125 倍的红色染色玻璃展示实体（经 `EntityHolderRebarBlock` 持久化），重新出现时移除。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

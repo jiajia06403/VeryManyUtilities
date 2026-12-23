@@ -1,24 +1,34 @@
 package io.github.verymanyutilites.cursed
 
 import io.github.pylonmc.rebar.block.BlockStorage
+import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
 import io.github.pylonmc.rebar.event.RebarBlockLoadEvent
 import io.github.pylonmc.rebar.event.RebarBlockPlaceEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.verymanyutilites.VeryManyUtilitesAddon
+import io.github.verymanyutilites.VmuKeys
 import org.bukkit.Bukkit
 import org.bukkit.Difficulty
+import org.bukkit.GameMode
 import org.bukkit.GameRules
 import org.bukkit.Location
+import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.damage.DamageSource
+import org.bukkit.damage.DamageType
 import org.bukkit.entity.Enemy
 import org.bukkit.entity.EntityType
 import org.bukkit.entity.LivingEntity
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
+import org.bukkit.event.block.BlockPistonExtendEvent
+import org.bukkit.event.block.BlockPistonRetractEvent
 import org.bukkit.event.entity.CreatureSpawnEvent
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
@@ -28,11 +38,14 @@ import kotlin.random.Random
 /**
  * 诅咒之土管理器（复古 ExU）。
  *
- * 维护「已加载的诅咒之土方块」集合，并由一个周期性任务在方块上方尝试生成敌对生物：
- * - 无视光照等级，但只在有玩家在附近、非和平难度、未禁用 `spawn_mobs` 游戏规则且区块已加载时刷怪；
- * - 每周期从集合中随机挑选最多 `max-blocks-per-cycle` 个方块，每个方块最多尝试 `attempts-per-block` 次；
- * - 刷怪点周围 `mob-cap-radius` 内的敌对生物（[Enemy]）数量达到 `mob-cap` 后跳过，避免刷爆与卡服；
- * - 生成时使用 `SPAWNER` 原因，其它保护/统计插件仍可通过 `CreatureSpawnEvent` 监听或取消。
+ * - 黑暗（上方亮度不高于 [CursedEarthConfig.CursedEarthSettings.lightThreshold]）：
+ *   - 无视玩家是否在附近，直接在方块上方生成生物；生成列表来自当前维度 + 群系的自然刷怪设定
+ *     （反射读取 `NATURAL_MOB_SPAWNS`），不走原版自然刷怪条件，因此也无视光照/卓越火把禁刷范围；
+ *   - 自动向周围的普通泥土蔓延。
+ * - 光照（阳光/火把/其他光源）：
+ *   - 停止刷怪并开始退化：对站在其上方的生物造成伤害、有几率在其上方点燃火焰，持续一段时间后变回普通泥土；
+ *   - 火焰本身是光源，会继续照亮周边诅咒之土，加速整片区域消失。
+ * - 无法被活塞 / 粘性活塞推动（Rebar 全局保护 + 本类的显式兜底监听）。
  */
 object CursedEarthManager : Listener {
 
@@ -46,6 +59,9 @@ object CursedEarthManager : Listener {
 
     private val blocks = ConcurrentHashMap.newKeySet<CursedBlockPoint>()
 
+    /** 每个处于光照下的诅咒之土已经持续退化的 tick 数。 */
+    private val lightProgress = ConcurrentHashMap<CursedBlockPoint, Int>()
+
     private val random = Random.Default
 
     private var task: BukkitTask? = null
@@ -55,6 +71,8 @@ object CursedEarthManager : Listener {
         task?.cancel()
         task = null
         blocks.clear()
+        lightProgress.clear()
+        BiomeSpawnTable.clear()
         HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
 
@@ -73,6 +91,8 @@ object CursedEarthManager : Listener {
         task?.cancel()
         task = null
         blocks.clear()
+        lightProgress.clear()
+        BiomeSpawnTable.clear()
         HandlerList.unregisterAll(this)
     }
 
@@ -98,27 +118,192 @@ object CursedEarthManager : Listener {
         if (event.rebarBlock is CursedEarthBlock) unregister(event.block)
     }
 
+    // ---- 活塞保护（Rebar 已全局拦截，这里显式兜底）----
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    fun onPistonExtend(event: BlockPistonExtendEvent) {
+        if (event.blocks.any { BlockStorage.get(it) is CursedEarthBlock }) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    fun onPistonRetract(event: BlockPistonRetractEvent) {
+        if (event.blocks.any { BlockStorage.get(it) is CursedEarthBlock }) {
+            event.isCancelled = true
+        }
+    }
+
     private fun register(block: Block) {
         blocks.add(CursedBlockPoint(block.world.uid, block.x, block.y, block.z))
     }
 
     private fun unregister(block: Block) {
-        blocks.remove(CursedBlockPoint(block.world.uid, block.x, block.y, block.z))
+        val point = CursedBlockPoint(block.world.uid, block.x, block.y, block.z)
+        blocks.remove(point)
+        lightProgress.remove(point)
     }
 
-    // ---- 周期刷怪 ----
+    // ---- 周期逻辑 ----
 
     private fun tick(plugin: VeryManyUtilitesAddon) {
         if (!plugin.isEnabled) return
         if (blocks.isEmpty()) return
         val settings = CursedEarthConfig.settings
-        if (settings.mobs.isEmpty()) return
 
-        val selected = blocks.toList().shuffled(random).take(settings.maxBlocksPerCycle)
+        val snapshot = blocks.toList()
+        val spawnCandidates = ArrayList<CursedBlockPoint>()
+        var spreadBudget = settings.maxSpreadsPerCycle
+
+        for (point in snapshot) {
+            val world = Bukkit.getWorld(point.worldId) ?: continue
+            if (!world.isChunkLoaded(point.x shr 4, point.z shr 4)) continue
+
+            val block = world.getBlockAt(point.x, point.y, point.z)
+            if (BlockStorage.get(block) !is CursedEarthBlock) {
+                blocks.remove(point)
+                lightProgress.remove(point)
+                continue
+            }
+
+            val above = block.getRelative(BlockFace.UP)
+            val light = above.getLightLevel().toInt()
+
+            if (light > settings.lightThreshold) {
+                // 光照下：停止刷怪、开始退化并造成危险。
+                handleLightExposure(world, block, above, point, settings)
+            } else {
+                lightProgress.remove(point)
+                if (spreadBudget > 0 && random.nextDouble() < settings.spreadChance) {
+                    if (trySpread(world, block)) {
+                        spreadBudget--
+                    }
+                }
+                spawnCandidates.add(point)
+            }
+        }
+
+        if (spawnCandidates.isEmpty()) return
+        val selected = spawnCandidates.shuffled(random).take(settings.maxBlocksPerCycle)
         for (point in selected) {
             trySpawnAt(point, settings)
         }
     }
+
+    // ---- 光照退化 ----
+
+    private fun handleLightExposure(
+        world: World,
+        block: Block,
+        above: Block,
+        point: CursedBlockPoint,
+        settings: CursedEarthConfig.CursedEarthSettings,
+    ) {
+        // 退化过程中持续造成危险：伤害站在上方的生物，并有几率点燃火焰方块。
+        damageEntitiesOnTop(world, block, settings)
+        maybeIgnite(world, block, above, settings)
+
+        val elapsed = lightProgress.getOrDefault(point, 0) + settings.intervalTicks.toInt()
+        if (elapsed >= settings.lightConversionTicks) {
+            lightProgress.remove(point)
+            convertToDirt(block)
+        } else {
+            lightProgress[point] = elapsed
+        }
+    }
+
+    private fun damageEntitiesOnTop(
+        world: World,
+        block: Block,
+        settings: CursedEarthConfig.CursedEarthSettings,
+    ) {
+        if (settings.lightDamage <= 0.0) return
+        val center = Location(world, block.x + 0.5, block.y + 1.0, block.z + 0.5)
+        val entities = world.getNearbyLivingEntities(center, 1.25, 1.5, 1.25)
+        for (entity in entities) {
+            if (!isStandingOnBlock(entity, block)) continue
+            if (!canBeDamaged(entity)) continue
+            val source = DamageSource.builder(DamageType.HOT_FLOOR)
+                .withDamageLocation(center)
+                .build()
+            // 压低无敌帧，保证每个主周期都能造成伤害。
+            if (entity.noDamageTicks > DAMAGE_COOLDOWN_TICKS) {
+                entity.noDamageTicks = DAMAGE_COOLDOWN_TICKS
+            }
+            entity.damage(settings.lightDamage, source)
+        }
+    }
+
+    private fun isStandingOnBlock(entity: LivingEntity, block: Block): Boolean {
+        val box = entity.boundingBox
+        if (box.minY < block.y + 1.0 - 0.25) return false
+        if (box.minY > block.y + 1.0 + 0.5) return false
+        return box.maxX > block.x && box.minX < block.x + 1.0 &&
+            box.maxZ > block.z && box.minZ < block.z + 1.0
+    }
+
+    private fun canBeDamaged(entity: LivingEntity): Boolean {
+        if (entity.isDead || !entity.isValid) return false
+        if (entity is Player) {
+            if (!entity.isOnline) return false
+            val mode = entity.gameMode
+            if (mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR) return false
+        }
+        return true
+    }
+
+    private fun maybeIgnite(
+        world: World,
+        block: Block,
+        above: Block,
+        settings: CursedEarthConfig.CursedEarthSettings,
+    ) {
+        if (settings.fireChance <= 0.0) return
+        if (!above.isEmpty || above.isLiquid) return
+        if (above.type == Material.FIRE) return
+        if (random.nextDouble() >= settings.fireChance) return
+        // 火焰方块本身是光源，会继续照亮周围的诅咒之土。
+        above.type = Material.FIRE
+    }
+
+    private fun convertToDirt(block: Block) {
+        val broken = BlockStorage.breakBlock(
+            block,
+            BlockBreakContext.PluginBreak(
+                block = block,
+                normallyDrops = false,
+                shouldSetToAir = false,
+            ),
+        )
+        if (broken == null) return // 被其它插件阻止时保留诅咒之土，下个周期再试。
+        block.type = Material.DIRT
+    }
+
+    // ---- 蔓延 ----
+
+    private fun trySpread(world: World, block: Block): Boolean {
+        val dx = random.nextInt(3) - 1
+        val dy = random.nextInt(3) - 1
+        val dz = random.nextInt(3) - 1
+        if (dx == 0 && dy == 0 && dz == 0) return false
+
+        val tx = block.x + dx
+        val ty = block.y + dy
+        val tz = block.z + dz
+        if (ty < world.minHeight || ty >= world.maxHeight) return false
+        if (!world.isChunkLoaded(tx shr 4, tz shr 4)) return false
+
+        val target = world.getBlockAt(tx, ty, tz)
+        if (target.type != Material.DIRT) return false
+        if (BlockStorage.isRebarBlock(target)) return false
+
+        val placed = runCatching {
+            BlockStorage.placeBlock(target, VmuKeys.CURSED_EARTH)
+        }.getOrNull() ?: return false
+        return placed is CursedEarthBlock
+    }
+
+    // ---- 黑暗刷怪 ----
 
     private fun trySpawnAt(point: CursedBlockPoint, settings: CursedEarthConfig.CursedEarthSettings) {
         val world = Bukkit.getWorld(point.worldId) ?: return
@@ -134,35 +319,80 @@ object CursedEarthManager : Listener {
         }
 
         // 上方必须是空气/可替换方块，且不能是液体。
-        val above = world.getBlockAt(point.x, point.y + 1, point.z)
+        val above = block.getRelative(BlockFace.UP)
         if (!above.isReplaceable || above.isLiquid) return
+        // 二次确认黑暗中（避免本周期内刚被点亮）。
+        if (above.getLightLevel().toInt() > settings.lightThreshold) return
+
+        val entries = resolveSpawnTable(world, above, settings)
+        if (entries.isEmpty()) return
 
         val spawnLocation = Location(world, point.x + 0.5, point.y + 1.0, point.z + 0.5)
-
-        // 附近没有玩家时不刷怪（避免无意义地加载/消耗实体）。
-        if (world.getNearbyPlayers(spawnLocation, settings.activationRadius).isEmpty()) return
+        // 不再检查附近是否有玩家：只要区块已加载且处于黑暗中，无论玩家是否在附近都会刷怪。
+        var enemyCount = world.getNearbyLivingEntities(spawnLocation, settings.mobCapRadius) { it is Enemy }.size
 
         repeat(settings.attemptsPerBlock) {
-            val enemyCount = world.getNearbyLivingEntities(spawnLocation, settings.mobCapRadius) { it is Enemy }.size
             if (enemyCount >= settings.mobCap) return
-            val type = settings.mobs[random.nextInt(settings.mobs.size)]
-            spawnMob(world, spawnLocation, type)
+            val entry = pickWeighted(entries)
+            val groupCount = if (entry.minCount == entry.maxCount) {
+                entry.minCount
+            } else {
+                random.nextInt(entry.minCount, entry.maxCount + 1)
+            }.coerceAtLeast(1)
+
+            repeat(groupCount) {
+                if (enemyCount >= settings.mobCap) return
+                if (spawnMob(world, spawnLocation, entry.type)) {
+                    enemyCount++
+                }
+            }
         }
     }
 
-    @Suppress("UNCHECKED_CAST")
-    private fun spawnMob(world: World, location: Location, type: EntityType) {
-        val clazz = type.entityClass?.asSubclass(LivingEntity::class.java) ?: return
+    private fun resolveSpawnTable(
+        world: World,
+        above: Block,
+        settings: CursedEarthConfig.CursedEarthSettings,
+    ): List<BiomeMobEntry> {
+        val biomeEntries = if (settings.useBiomeSpawns) {
+            BiomeSpawnTable.resolve(world, above.biome, above.x, above.y, above.z)
+        } else {
+            null
+        }
+        if (biomeEntries != null) {
+            // 群系确实没有敌对生物（如蘑菇岛）时保持为空，不强行回退。
+            return biomeEntries
+        }
+        // 反射失败或关闭群系刷怪时使用配置列表兜底，每组 1 只。
+        return settings.fallbackMobs.map { BiomeMobEntry(it, 1, 1, 1) }
+    }
+
+    private fun pickWeighted(entries: List<BiomeMobEntry>): BiomeMobEntry {
+        val total = entries.sumOf { it.weight.coerceAtLeast(1) }
+        var roll = random.nextInt(total)
+        for (entry in entries) {
+            roll -= entry.weight.coerceAtLeast(1)
+            if (roll < 0) return entry
+        }
+        return entries.last()
+    }
+
+    private fun spawnMob(world: World, location: Location, type: EntityType): Boolean {
+        val clazz = type.entityClass?.asSubclass(LivingEntity::class.java) ?: return false
         // Paper 的 5 参数 spawn：显式指定 randomizeData = true 与 SPAWNER 原因。
-        // 生成失败（被其它插件取消、区域限制、位置非法等）时静默跳过。
-        runCatching {
+        // SPAWNER 不参与原版自然刷怪判定，也不受光照 / 卓越火把等禁刷范围影响。
+        return runCatching {
             world.spawn(
                 location,
-                clazz as Class<LivingEntity>,
+                clazz,
                 CreatureSpawnEvent.SpawnReason.SPAWNER,
                 true,
                 null,
             )
-        }
+            true
+        }.getOrDefault(false)
     }
+
+    /** 周期伤害前把原版受伤冷却压到的上限（tick）。 */
+    private const val DAMAGE_COOLDOWN_TICKS = 10
 }

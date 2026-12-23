@@ -174,9 +174,13 @@ item:
   cursed_earth:
     name: "诅咒之土"
     lore: |-
-      <arrow> 会无视光照等级，在方块上方快速生成敌对生物
-      <arrow> 即使在完全黑暗或白昼强光下也会生效
-      <arrow> 刷怪速度与生物上限可在 settings/cursed_earth.yml 中调整
+      <arrow> 处于黑暗中时会快速刷新当前维度与群系可生成的生物
+      <arrow> 无视光照限制，也会无视卓越火把等禁刷范围
+      <arrow> 自动向周围的泥土蔓延
+      <arrow> 无法被活塞与粘性活塞推动
+      <arrow> 处于光照下（阳光/火把等）时停止刷怪，并很快变回普通泥土
+      <arrow> 退化时会伤害站在其上的生物，并有几率燃起火焰
+      <arrow> 火焰同样是光源，会加速周围诅咒之土消失
 
 message:
   angel_block:

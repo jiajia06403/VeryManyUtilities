@@ -174,9 +174,13 @@ item:
   cursed_earth:
     name: "Cursed Earth"
     lore: |-
-      <arrow> Rapidly spawns hostile mobs on top of it, regardless of light level
-      <arrow> Works even in complete darkness or full daylight
-      <arrow> Spawn rate and mob cap can be tuned in settings/cursed_earth.yml
+      <arrow> Rapidly spawns mobs in darkness using the current dimension and biome spawn table
+      <arrow> Ignores light level and mob-spawning suppression such as Magnum Torches
+      <arrow> Spreads to nearby dirt
+      <arrow> Cannot be pushed by pistons or sticky pistons
+      <arrow> In light (sunlight/torches/etc.) it stops spawning and quickly reverts to dirt
+      <arrow> Reverting damages creatures standing on it and may ignite fire blocks
+      <arrow> Fire is also a light source and accelerates the disappearance
 
 message:
   angel_block:
