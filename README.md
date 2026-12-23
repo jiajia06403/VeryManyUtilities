@@ -75,6 +75,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
 - 锥刺：`SpikesBlock` 实现 `EntityHolderRebarBlock`，用 8 个持久化 `BlockDisplay`（`POINTED_DRIPSTONE`、朝上、tip）配合缩放 / 旋转排布成尖刺；禁用默认方块贴图实体。`SpikesManager` 周期检查并伤害碰撞箱底部落在台阶顶面的活体（仙人掌类伤害来源，无击退，受护甲减免）。
 - 诅咒之土：`CursedEarthManager` 监听 Rebar 方块加载 / 卸载事件维护已加载方块集合，周期随机挑选方块尝试在其上方生成配置列表中的敌对生物；无视光照，但遵守和平难度、`spawn_mobs` 游戏规则、玩家激活半径与敌对生物数量上限（按 `Enemy` 统计）。
-- 城堡门：状态机与暮色森林 `CastleDoorBlock` 一致——触发后固定 2 tick 消失，持续 80 tick，再经 2 tick 重新出现（相邻门连锁激活延迟 ×2，即 4 tick / 级）；右键或红石（强 / 弱充能均可）触发（手持任意城堡门物品时不触发，方便建造）；消失时只把物理方块临时设为结构空位，Rebar 方块数据与状态仍保留在原位（因此仍占用该位置、阻止方块与流体进入），状态与切换时刻持久化在方块 PDC，区块卸载 / 重启后继续恢复。开关门不播放音效、不生成粒子；消失期间在原位保留一个缩放为 0.125 倍的红色染色玻璃展示实体（经 `EntityHolderRebarBlock` 持久化），重新出现时移除。
+- 城堡门：状态机与暮色森林 `CastleDoorBlock` 一致——触发后 `2 + rand(5)` tick（2–6 tick）消失，持续 80 tick，再经 `2 + rand(5)` tick 重新出现（相邻门连锁每级同样等待 `2 + rand(5)` tick）；右键或红石（强 / 弱充能均可）触发（手持任意城堡门物品时不触发，方便建造）；消失时只把物理方块临时设为结构空位，Rebar 方块数据与状态仍保留在原位（因此仍占用该位置、阻止方块与流体进入），状态与切换时刻持久化在方块 PDC，区块卸载 / 重启后继续恢复。开关门按暮色原始设定播放音效（`block.fire.extinguish` 近似），不生成粒子；消失期间在原位保留一个缩放为 0.125 倍的红色染色玻璃展示实体（经 `EntityHolderRebarBlock` 持久化），重新出现时移除。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

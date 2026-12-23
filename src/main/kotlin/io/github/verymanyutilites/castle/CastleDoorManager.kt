@@ -8,6 +8,8 @@ import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import org.bukkit.Material
+import org.bukkit.Sound
+import org.bukkit.SoundCategory
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.event.EventHandler
@@ -16,17 +18,18 @@ import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.scheduler.BukkitTask
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
 
 /**
  * 城堡门调度管理器：逐 tick 推进状态机，行为与暮色森林 `CastleDoorBlock` 一致。
  *
- * 时间参数：
- * - 触发后固定等待 2 tick 才真正消失（去掉随机抖动，避免卡顿感）；
+ * 时间与音效均按暮色原始设定：
+ * - 触发后等待 `2 + rand(5)` tick（2..6 tick）才真正消失；
  * - 消失持续 80 tick（4 秒）；
- * - 之后先进入短暂激活态 2 tick，再真正重新出现；
- * - 相邻门的连锁激活延迟 ×2（4 tick / 级）。
+ * - 之后先进入短暂激活态 `2 + rand(5)` tick，再真正重新出现（两次出现音效与暮色一致）；
+ * - 相邻门连锁激活每级同样等待 `2 + rand(5)` tick。
  *
- * 开关门均不播放音效、不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
+ * 门开关时不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
  * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
  * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.fullTime`）
  * 持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
@@ -35,11 +38,9 @@ object CastleDoorManager : Listener {
 
     private const val VANISH_TICKS = 80L
 
-    /** 固定激活延迟（tick）：避免随机延迟造成忽快忽慢的卡顿感。 */
-    private const val ACTIVATION_DELAY_TICKS = 2L
-
-    /** 相邻门连锁激活的延迟倍率：开启传播速度放慢为原来的一半（每级延迟 ×2）。 */
-    private const val PROPAGATION_DELAY_MULTIPLIER = 2
+    /** 与暮色一致：`2 + random.nextInt(5)`，即 2..6 tick。 */
+    private const val ACTIVATION_DELAY_BASE = 2
+    private const val ACTIVATION_DELAY_RANDOM_BOUND = 5
 
     /** 只检查六个正交方向，对应暮色 `Direction.values()`。 */
     private val FACES = listOf(
@@ -53,6 +54,8 @@ object CastleDoorManager : Listener {
 
     /** 当前已加载的城堡门方块。 */
     private val doors = ConcurrentHashMap.newKeySet<CastleDoorBlock>()
+
+    private val random = Random.Default
 
     private var task: BukkitTask? = null
 
@@ -137,14 +140,15 @@ object CastleDoorManager : Listener {
     // ---- 触发 ----
 
     /** 对应暮色森林 `onActivation`：消失中或已激活时返回 false，否则进入激活态并安排切换。 */
-    internal fun tryActivate(door: CastleDoorBlock, delayMultiplier: Int = 1): Boolean {
+    internal fun tryActivate(door: CastleDoorBlock): Boolean {
         if (door.vanished || door.active) return false
         door.active = true
-        door.transitionAt = door.block.world.fullTime + activationDelay() * delayMultiplier
+        door.transitionAt = door.block.world.fullTime + activationDelay()
         return true
     }
 
-    private fun activationDelay(): Long = ACTIVATION_DELAY_TICKS
+    private fun activationDelay(): Long =
+        (ACTIVATION_DELAY_BASE + random.nextInt(ACTIVATION_DELAY_RANDOM_BOUND)).toLong()
 
     // ---- 每 tick 调度 ----
 
@@ -193,10 +197,11 @@ object CastleDoorManager : Listener {
                 door.hideVanishedMarker()
                 block.setType(door.schema.material, false)
             } else {
-                // 80 tick 结束：先进入短暂激活态，2 tick 后才真正出现。
+                // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
                 door.transitionAt = world.fullTime + activationDelay()
             }
+            playReappearSound(block)
             return
         }
 
@@ -208,6 +213,7 @@ object CastleDoorManager : Listener {
         block.setType(Material.STRUCTURE_VOID, false)
         door.showVanishedMarker()
         door.transitionAt = world.fullTime + VANISH_TICKS
+        playVanishSound(block)
 
         // 触发相邻的同种城堡门（六个正交方向，连锁传播由每个门消失时继续扩散）。
         for (face in FACES) {
@@ -215,7 +221,29 @@ object CastleDoorManager : Listener {
             if (!neighborBlock.isChunkLoaded) continue
             val neighbor = BlockStorage.get(neighborBlock) as? CastleDoorBlock ?: continue
             if (neighbor.key != door.key) continue
-            tryActivate(neighbor, PROPAGATION_DELAY_MULTIPLIER)
+            tryActivate(neighbor)
         }
+    }
+
+    // ---- 音效（按暮色原始设定：消失/出现均播放，使用原版 block.fire.extinguish 近似）----
+
+    private fun playVanishSound(block: Block) {
+        block.world.playSound(
+            block.location.toCenterLocation(),
+            Sound.BLOCK_FIRE_EXTINGUISH,
+            SoundCategory.BLOCKS,
+            0.125f,
+            random.nextFloat() * 0.25f + 1.75f,
+        )
+    }
+
+    private fun playReappearSound(block: Block) {
+        block.world.playSound(
+            block.location.toCenterLocation(),
+            Sound.BLOCK_FIRE_EXTINGUISH,
+            SoundCategory.BLOCKS,
+            0.125f,
+            random.nextFloat() * 0.25f + 1.25f,
+        )
     }
 }
