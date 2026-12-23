@@ -23,6 +23,19 @@ item:
       <arrow> 消除周围 %radius% 格内的雨声与雨粒子
       <arrow> 不改变世界实际天气
 
+  castle_door_frame:
+    name: "城堡门框架"
+    lore: |-
+      <arrow> 与任意完整方块合成，将其填入城堡门
+      <arrow> 单独放入已填充的城堡门，可拆出内部方块
+      <arrow> 右键或通入红石信号触发
+      <arrow> 相连的同种城堡门会依次消失
+      <arrow> 约 4 秒后自动重新出现
+
+  castle_door:
+    filled_name: "%s城堡门"
+    fill_lore: "<arrow> 内部方块：%s"
+
   castle_door_quartz:
     name: "石英城堡门"
     lore: |-

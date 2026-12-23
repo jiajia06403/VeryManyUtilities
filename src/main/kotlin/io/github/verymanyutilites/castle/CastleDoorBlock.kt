@@ -1,6 +1,7 @@
 package io.github.verymanyutilites.castle
 
 import io.github.pylonmc.rebar.block.RebarBlock
+import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
@@ -8,14 +9,17 @@ import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.verymanyutilites.VmuKeys
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 
@@ -28,7 +32,9 @@ import org.bukkit.persistence.PersistentDataType
  *   因此该位置依然被占用；消失期间原地保留一个 0.125 倍大小的红色染色玻璃展示实体，
  *   到时间后恢复为原方块并移除展示实体；
  * - 状态与切换时刻写入 Rebar 方块 PDC，展示实体通过 [EntityHolderRebarBlock] 持久化，
- *   区块卸载 / 服务器重启后仍能恢复。
+ *   区块卸载 / 服务器重启后仍能恢复；
+ * - 填入的方块材质由 [fillMaterial] 持久化：可见时物理方块直接切换为该完整方块，
+ *   空框架则显示 [CastleDoorVariants.FRAME_MATERIAL]。
  *
  * 具体调度与相邻传播由 [CastleDoorManager] 统一处理。
  */
@@ -39,6 +45,13 @@ class CastleDoorBlock(
 
     /** 只使用原版方块材质，不需要 Rebar 的自定义方块贴图实体。 */
     override var disableBlockTextureEntity = true
+
+    /** 填入的完整方块；null 表示空框架。 */
+    internal var fillMaterial: Material? = CastleDoorVariants.fillOf(context.item)
+
+    /** 可见时的物理方块材质。 */
+    internal val visibleMaterial: Material
+        get() = fillMaterial ?: CastleDoorVariants.FRAME_MATERIAL
 
     /** 对应暮色森林的 `active` 状态。 */
     internal var active: Boolean = false
@@ -57,12 +70,17 @@ class CastleDoorBlock(
         block,
         BlockCreateContext.Default(block = block),
     ) {
+        fillMaterial = pdc.get(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING)
+            ?.let { Material.matchMaterial(it) }
+            ?.takeIf { it in CastleDoorVariants.FULL_CUBE_MATERIALS }
+            ?: CastleDoorVariants.legacyFillOfKey(key)
         active = pdc.get(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         vanished = pdc.get(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         transitionAt = pdc.get(VmuKeys.CASTLE_DOOR_TRANSITION, PersistentDataType.LONG) ?: -1L
     }
 
     override fun write(pdc: PersistentDataContainer) {
+        fillMaterial?.let { pdc.set(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING, it.name) }
         pdc.set(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE, if (active) 1 else 0)
         pdc.set(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE, if (vanished) 1 else 0)
         pdc.set(VmuKeys.CASTLE_DOOR_TRANSITION, PersistentDataType.LONG, transitionAt)
@@ -126,6 +144,16 @@ class CastleDoorBlock(
             player.swingHand(EquipmentSlot.HAND)
         }
     }
+
+    /** 破坏 / 中键拾取时按当前填充重建物品（含旧版石英门迁移为新格式）。 */
+    override fun getDropItem(context: BlockBreakContext): ItemStack? =
+        CastleDoorVariants.stack(fillMaterial) ?: super.getDropItem(context)
+
+    override fun getPickItem(player: Player): ItemStack? =
+        CastleDoorVariants.stack(fillMaterial) ?: super.getPickItem(player)
+
+    override fun getWaila(player: Player): WailaDisplay? =
+        WailaDisplay.of(this, player, CastleDoorVariants.displayName(fillMaterial))
 
     companion object {
         /** 消失标记展示实体在 [EntityHolderRebarBlock] 中的名字。 */

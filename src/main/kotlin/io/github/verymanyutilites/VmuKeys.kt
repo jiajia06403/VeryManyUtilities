@@ -58,11 +58,17 @@ object VmuKeys {
     val CURSED: NamespacedKey by lazy { key("cursed") }
 
     // ---- 城堡门 ----
-    /** 城堡门：`castle_door_<style>`，目前仅 `quartz`。 */
+    /** 城堡门框架（所有填充变体共用此物品 / 方块 key）。 */
+    val CASTLE_DOOR_FRAME: NamespacedKey by lazy { key("castle_door_frame") }
+
+    /** 旧版单一样式城堡门 key：`castle_door_<style>`，仅保留 `quartz` 兼容既有存档。 */
     fun castleDoor(style: String): NamespacedKey = key("castle_door_$style")
 
     /** 城堡门分类（研究 / 指南页 key）。 */
     val CASTLE: NamespacedKey by lazy { key("castle") }
+
+    /** 城堡门填入的方块材质（物品 / 方块 PDC，完整方块 ID）。 */
+    val CASTLE_DOOR_FILL: NamespacedKey by lazy { key("castle_door_fill") }
 
     /** 城堡门持久化状态 key。 */
     val CASTLE_DOOR_ACTIVE: NamespacedKey by lazy { key("castle_door_active") }

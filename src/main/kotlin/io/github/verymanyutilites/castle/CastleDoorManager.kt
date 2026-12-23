@@ -127,11 +127,11 @@ object CastleDoorManager : Listener {
     private fun isPowered(block: Block): Boolean =
         block.isBlockPowered || block.isBlockIndirectlyPowered
 
-    /** 校正物理方块：消失中必须是结构空位，否则必须是该样式对应的方块材质。 */
+    /** 校正物理方块：消失中必须是结构空位，否则必须是当前填充（或空框架）的方块材质。 */
     private fun normalizePhysicalState(door: CastleDoorBlock) {
         if (!door.isChunkLoaded) return
         val block = door.block
-        val expected = if (door.vanished) Material.STRUCTURE_VOID else door.schema.material
+        val expected = if (door.vanished) Material.STRUCTURE_VOID else door.visibleMaterial
         if (block.type != expected) {
             block.setType(expected, false)
         }
@@ -195,7 +195,7 @@ object CastleDoorManager : Listener {
                 door.vanished = false
                 door.active = false
                 door.hideVanishedMarker()
-                block.setType(door.schema.material, false)
+                block.setType(door.visibleMaterial, false)
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
@@ -215,12 +215,12 @@ object CastleDoorManager : Listener {
         door.transitionAt = world.fullTime + VANISH_TICKS
         playVanishSound(block)
 
-        // 触发相邻的同种城堡门（六个正交方向，连锁传播由每个门消失时继续扩散）。
+        // 触发相邻的同种城堡门（同一填充材质，六个正交方向；连锁传播由每个门消失时继续扩散）。
         for (face in FACES) {
             val neighborBlock = block.getRelative(face)
             if (!neighborBlock.isChunkLoaded) continue
             val neighbor = BlockStorage.get(neighborBlock) as? CastleDoorBlock ?: continue
-            if (neighbor.key != door.key) continue
+            if (neighbor.visibleMaterial != door.visibleMaterial) continue
             tryActivate(neighbor)
         }
     }

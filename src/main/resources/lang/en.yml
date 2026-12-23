@@ -23,6 +23,19 @@ item:
       <arrow> Silences rain sounds and particles within %radius% blocks
       <arrow> Does not change the actual world weather
 
+  castle_door_frame:
+    name: "Castle Door Frame"
+    lore: |-
+      <arrow> Craft with any full block to fill it into a castle door
+      <arrow> Craft a filled castle door alone to take the block back out
+      <arrow> Trigger by right-clicking or applying a redstone signal
+      <arrow> Connected castle doors of the same type vanish in sequence
+      <arrow> Reappears automatically after about 4 seconds
+
+  castle_door:
+    filled_name: "%s Castle Door"
+    fill_lore: "<arrow> Filled with: %s"
+
   castle_door_quartz:
     name: "Quartz Castle Door"
     lore: |-

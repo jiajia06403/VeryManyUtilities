@@ -1,0 +1,150 @@
+package io.github.verymanyutilites.castle
+
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
+import io.github.pylonmc.rebar.item.RebarItemSchema
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
+import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
+import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.verymanyutilites.VmuKeys
+import io.papermc.paper.datacomponent.DataComponentTypes
+import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
+
+/**
+ * 城堡门框架与「任意完整方块」填充变体的集中处理（参照 RebarIllumination 的 `LampVariants`）。
+ *
+ * 同一 Rebar 物品 / 方块 key（[VmuKeys.CASTLE_DOOR_FRAME]）承载所有变体，
+ * 填充方块由物品 / 方块 PDC 的 [VmuKeys.CASTLE_DOOR_FILL] 决定：
+ * - 无该键：空框架，物理方块为 [FRAME_MATERIAL]；
+ * - 有该键：完整填充，物理方块直接切换为对应方块材质，物品显示名拼接该方块的本地化名称。
+ *
+ * 旧版 `castle_door_quartz`（石英城堡门）仍保留注册以兼容既有存档，
+ * 读取时按 [LEGACY_QUARTZ_KEY] 回退为石英块填充，被拆出 / 破坏后迁移为新格式。
+ */
+object CastleDoorVariants {
+
+    /** 空框架的基础材质（物品与方块注册材质必须一致）。 */
+    val FRAME_MATERIAL: Material = Material.IRON_BARS
+
+    /** 旧版单一样式城堡门的 key。 */
+    val LEGACY_QUARTZ_KEY: NamespacedKey by lazy { VmuKeys.castleDoor("quartz") }
+
+    /**
+     * 可作为填充物的「完整方块」集合：有对应物品形态、有碰撞且碰撞箱恰好为 1×1×1 的方块。
+     *
+     * 用碰撞箱判定而非 `isOccluding`，这样玻璃 / 荧石 / 海晶灯 / 树叶等完整方块也允许填入，
+     * 而台阶、楼梯、栅栏、门、地毯、流体、箱子等非完整方块会被排除。
+     */
+    val FULL_CUBE_MATERIALS: Set<Material> by lazy { resolveFullCubeMaterials() }
+
+    /** stack 是否为城堡门框架或任意填充后的城堡门（含旧版石英城堡门）。 */
+    fun isDoorStack(stack: ItemStack?): Boolean {
+        val key = RebarItemSchema.fromStack(stack)?.key ?: return false
+        return key == VmuKeys.CASTLE_DOOR_FRAME || key == LEGACY_QUARTZ_KEY
+    }
+
+    /** 读取物品 PDC 中填入的方块；旧版石英城堡门回退为石英块。 */
+    fun fillOf(stack: ItemStack?): Material? {
+        val key = RebarItemSchema.fromStack(stack)?.key ?: return null
+        val pdcFill = stack?.persistentDataContainer
+            ?.get(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING)
+            ?.let { Material.matchMaterial(it) }
+            ?.takeIf { it in FULL_CUBE_MATERIALS }
+        return pdcFill ?: legacyFillOfKey(key)
+    }
+
+    /** 旧版按 key 区分样式的填充回退。 */
+    fun legacyFillOfKey(key: NamespacedKey): Material? =
+        if (key == LEGACY_QUARTZ_KEY) Material.QUARTZ_BLOCK else null
+
+    /** 空框架物品。 */
+    fun frameStack(): ItemStack? =
+        RebarRegistry.ITEMS[VmuKeys.CASTLE_DOOR_FRAME]?.createNewItemStack()
+
+    /** 指定填充方块的城堡门物品；fill 为 null 时即空框架。 */
+    fun stack(fill: Material?): ItemStack? {
+        val base = frameStack() ?: return null
+        return variantize(base, fill?.takeIf { it in FULL_CUBE_MATERIALS })
+    }
+
+    /** 物品 / WAILA 显示名：空框架用通用名，填充后拼接方块本地化名称。 */
+    fun displayName(fill: Material?): Component =
+        if (fill == null) {
+            Component.translatable(FRAME_NAME_KEY)
+        } else {
+            Component.translatable(FILLED_NAME_KEY, blockNameComponent(fill))
+        }
+
+    /** 匹配任意城堡门（框架 / 已填充 / 旧版）的配方原料选择器，忽略 PDC 变体差异。 */
+    fun anyDoorChoice(): ItemChoice? {
+        val builder = ItemChoice.builder()
+        val main = RebarRegistry.ITEMS[VmuKeys.CASTLE_DOOR_FRAME] ?: return null
+        builder.addFuzzy(ItemTypeWrapper(main))
+        RebarRegistry.ITEMS[LEGACY_QUARTZ_KEY]?.let { builder.addFuzzy(ItemTypeWrapper(it)) }
+        return builder.build()
+    }
+
+    /** 匹配任意完整方块（原版物品）的配方原料选择器。 */
+    fun anyFullCubeChoice(): ItemChoice =
+        ItemChoice.builder().apply {
+            FULL_CUBE_MATERIALS.forEach { addFuzzy(ItemTypeWrapper.Vanilla(it)) }
+        }.build()
+
+    /** 施加填充变体：PDC + ITEM_MODEL + 拼接名称 + lore。 */
+    private fun variantize(base: ItemStack, fill: Material?): ItemStack =
+        ItemStackBuilder.copyOf(base)
+            .editPdc { pdc ->
+                if (fill == null) {
+                    pdc.remove(VmuKeys.CASTLE_DOOR_FILL)
+                } else {
+                    pdc.set(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING, fill.name)
+                }
+            }
+            .set(DataComponentTypes.ITEM_MODEL, (fill ?: FRAME_MATERIAL).key)
+            .name(displayName(fill))
+            .clearLore()
+            .lore(
+                buildList {
+                    add(Component.translatable(LORE_KEY))
+                    if (fill != null) {
+                        add(Component.translatable(FILL_LORE_KEY, blockNameComponent(fill)))
+                    }
+                }
+            )
+            .build()
+
+    /** 方块的本地化名称组件（按玩家语言渲染，如「石英块」/「Quartz Block」）。 */
+    private fun blockNameComponent(material: Material): Component =
+        material.asBlockType()?.let { Component.translatable(it) }
+            ?: Component.translatable(material.key.toString())
+
+    private fun resolveFullCubeMaterials(): Set<Material> {
+        val world = Bukkit.getWorlds().firstOrNull()
+        val origin = world?.let { Location(it, 0.0, 0.0, 0.0) }
+        return Material.entries.filter { material ->
+            if (!material.isBlock || material.asItemType() == null) return@filter false
+            val blockType = material.asBlockType() ?: return@filter false
+            if (!blockType.hasCollision()) return@filter false
+            // 正常启动时世界已加载，可精确检查碰撞箱；极端情况下退化为不透明方块判定。
+            if (origin == null) return@filter blockType.isOccluding
+            runCatching {
+                val boxes = material.createBlockData().getCollisionShape(origin).boundingBoxes
+                boxes.size == 1 && boxes.single().let { box ->
+                    box.minX <= EPS && box.minY <= EPS && box.minZ <= EPS &&
+                        box.maxX >= 1.0 - EPS && box.maxY >= 1.0 - EPS && box.maxZ >= 1.0 - EPS
+                }
+            }.getOrDefault(false)
+        }.toSet()
+    }
+
+    private const val EPS = 1.0e-4
+    private const val FRAME_NAME_KEY = "verymanyutilites.item.castle_door_frame.name"
+    private const val LORE_KEY = "verymanyutilites.item.castle_door_frame.lore"
+    private const val FILLED_NAME_KEY = "verymanyutilites.item.castle_door.filled_name"
+    private const val FILL_LORE_KEY = "verymanyutilites.item.castle_door.fill_lore"
+}
