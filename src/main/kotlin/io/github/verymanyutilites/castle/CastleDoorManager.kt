@@ -39,6 +39,9 @@ object CastleDoorManager : Listener {
     private const val ACTIVATION_DELAY_BASE = 2
     private const val ACTIVATION_DELAY_RANDOM_BOUND = 5
 
+    /** 相邻门连锁激活的延迟倍率：开启传播速度放慢为原来的一半（每级延迟 ×2）。 */
+    private const val PROPAGATION_DELAY_MULTIPLIER = 2
+
     /** 只检查六个正交方向，对应暮色 `Direction.values()`。 */
     private val FACES = listOf(
         BlockFace.NORTH,
@@ -116,9 +119,13 @@ object CastleDoorManager : Listener {
             door.hideVanishedMarker()
         }
         // 已加载的常通电门不应在重载/重进时自动再次触发；新放置的门则允许被已有红石信号触发。
-        door.wasPowered = if (checkRedstoneNow) door.block.isBlockPowered else false
+        door.wasPowered = if (checkRedstoneNow) isPowered(door.block) else false
         doors.add(door)
     }
+
+    /** 强充能与弱充能都视为有红石信号（含红石粉、拉杆所在方块等弱充能场景）。 */
+    private fun isPowered(block: Block): Boolean =
+        block.isBlockPowered || block.isBlockIndirectlyPowered
 
     /** 校正物理方块：消失中必须是空气，否则必须是该样式对应的方块材质。 */
     private fun normalizePhysicalState(door: CastleDoorBlock) {
@@ -133,10 +140,10 @@ object CastleDoorManager : Listener {
     // ---- 触发 ----
 
     /** 对应暮色森林 `onActivation`：消失中或已激活时返回 false，否则进入激活态并安排切换。 */
-    internal fun tryActivate(door: CastleDoorBlock): Boolean {
+    internal fun tryActivate(door: CastleDoorBlock, delayMultiplier: Int = 1): Boolean {
         if (door.vanished || door.active) return false
         door.active = true
-        door.transitionAt = door.block.world.fullTime + activationDelay()
+        door.transitionAt = door.block.world.fullTime + activationDelay() * delayMultiplier
         return true
     }
 
@@ -156,7 +163,8 @@ object CastleDoorManager : Listener {
                 val block = door.block
 
                 // 红石：只在信号上升沿触发（对应暮色 neighborChanged 中的 hasNeighborSignal）。
-                val powered = block.isBlockPowered
+                // 同时接受强充能与弱充能。
+                val powered = isPowered(block)
                 if (powered && !door.wasPowered) {
                     tryActivate(door)
                 }
@@ -211,7 +219,7 @@ object CastleDoorManager : Listener {
             if (!neighborBlock.isChunkLoaded) continue
             val neighbor = BlockStorage.get(neighborBlock) as? CastleDoorBlock ?: continue
             if (neighbor.key != door.key) continue
-            tryActivate(neighbor)
+            tryActivate(neighbor, PROPAGATION_DELAY_MULTIPLIER)
         }
     }
 }
