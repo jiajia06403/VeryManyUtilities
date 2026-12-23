@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
+import io.github.pylonmc.rebar.item.RebarItem
 import io.github.verymanyutilites.VmuKeys
 import org.bukkit.GameMode
 import org.bukkit.Material
@@ -115,6 +116,8 @@ class CastleDoorBlock(
         if (event.useInteractedBlock() == Event.Result.DENY) return
         val player = event.player
         if (player.gameMode == GameMode.SPECTATOR) return
+        // 手持任意城堡门方块时不触发开门，保留原版交互 / 放置行为，方便建门。
+        if (RebarItem.fromStack<CastleDoorItem>(player.inventory.itemInMainHand) != null) return
 
         event.setUseInteractedBlock(Event.Result.DENY)
         event.setUseItemInHand(Event.Result.DENY)
