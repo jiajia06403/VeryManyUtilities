@@ -44,7 +44,11 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
     }
 
     override fun onInteract(event: PlayerInteractEvent, priority: EventPriority) {
-        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick || event.isCancelled) return
+        // 注意：PlayerInteractEvent 的 isCancelled() 等价于 useInteractedBlock() == DENY，
+        // 右键空气时该值默认就是 DENY，不能用 isCancelled() 判断。这里只看物品使用是否被禁止。
+        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick ||
+            event.useItemInHand() == Event.Result.DENY
+        ) return
 
         val player = event.player
         if (player.gameMode == GameMode.SPECTATOR) return

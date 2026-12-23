@@ -76,7 +76,11 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
     // ---- 对空气 / 方块右键 ----
 
     override fun onInteract(event: PlayerInteractEvent, priority: EventPriority) {
-        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick || event.isCancelled) return
+        // PlayerInteractEvent 的 isCancelled() 在右键空气时默认为 true（useInteractedBlock == DENY），
+        // 因此只看 useItemInHand() 是否已被禁止。
+        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick ||
+            event.useItemInHand() == Event.Result.DENY
+        ) return
         val player = event.player
         val held = player.inventory.getItem(EquipmentSlot.HAND) ?: return
 
