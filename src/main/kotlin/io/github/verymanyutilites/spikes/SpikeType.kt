@@ -99,12 +99,14 @@ internal enum class SpikeType(
     val key: NamespacedKey get() = VmuKeys.spike(id)
 
     /**
-     * 物品图标使用的方块模型。
+     * 物品图标使用的物品模型定义 id。
      *
      * 锥刺物品的本体是 [Material.BARRIER]（Rebar 要求物品材质与方块一致），
      * 因此用 `item_model` 组件把图标替换成对应材质的方块模型。
+     * `item_model` 引用的是 `assets/minecraft/items/<id>.json` 的模型定义（如 `minecraft:iron_block`），
+     * 而不是 `models/block/<id>.json` 的路径；写错会显示紫黑缺失模型方块。
      */
-    val modelKey: Key get() = Key.key("minecraft", "block/${material.key.key}")
+    val modelKey: Key get() = Key.key("minecraft", material.key.key)
 
     companion object {
         private val byId: Map<String, SpikeType> by lazy { entries.associateBy { it.id } }
