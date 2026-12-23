@@ -34,8 +34,11 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * 拦截 `ClientboundSoundPacket`（固定坐标声音）、`ClientboundSoundEntityPacket`（实体声音）
  * 与 `ClientboundLevelEventPacket`（客户端本地播放的方块/环境音效，如发射器），
- * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减；多个消音器覆盖同一位置时取衰减最强的一个，
- * 不叠加，避免多个消音器把声音压成完全静音。
+ * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减。
+ *
+ * 衰减方式参考 ExU 1.7.10 的 `EventHandlerClient#soundMufflerPlay`：
+ * 以声音位置为中心、半径 8 格（欧氏距离）内每个消音器都会把音量除以 10（`SoundMuffled#getVolume`），
+ * 因此多个消音器效果叠乘（2 个 ×0.01，3 个 ×0.001 …），而不是取最强。
  *
  * 音乐 / 唱片（`music_disc.*`）/ 界面 / 语音 / 天气 / 总音量不受影响；
  * 音符盒等同样属于 `records` 分类但不是唱片的声音仍会被消音。
@@ -276,10 +279,7 @@ object SoundMufflerManager : Listener {
             val list = mufflers[worldId] ?: return Outcome.Pass
             if (list.isEmpty()) return Outcome.Pass
 
-            val match = strongestMuffler(list, x, y, z) ?: return Outcome.Pass
-            match.second?.let { scheduleSmoke(it) }
-
-            val factor = (1.0 - match.first).coerceIn(0.0, 1.0)
+            val factor = muffleFactor(list, x, y, z) ?: return Outcome.Pass
             val currentVolume = volumeOf(msg) ?: return Outcome.Pass
             val newVolume = (currentVolume * factor).toFloat()
             if (newVolume < AUDIBLE_VOLUME_THRESHOLD) return Outcome.Drop
@@ -312,10 +312,10 @@ object SoundMufflerManager : Listener {
             val list = mufflers[worldId] ?: return Outcome.Pass
             if (list.isEmpty()) return Outcome.Pass
 
-            val match = strongestMuffler(list, position.first, position.second, position.third)
-                ?: return Outcome.Pass
-            match.second?.let { scheduleSmoke(it) }
-            return Outcome.Drop
+            val factor = muffleFactor(
+                list, position.first, position.second, position.third,
+            ) ?: return Outcome.Pass
+            return if (factor < 1.0) Outcome.Drop else Outcome.Pass
         }
 
         private fun isSoundLevelEvent(type: Int): Boolean {
@@ -333,28 +333,29 @@ object SoundMufflerManager : Listener {
         }
 
         /**
-         * 返回覆盖该位置的消音器中「最强衰减比例 → 用于冒烟粒子的消音器」。
-         * 多个消音器同时覆盖时取最强衰减，不叠乘。
+         * 计算覆盖该位置的所有消音器的叠乘音量系数；没有消音器覆盖（或衰减为 0）时返回 null。
+         * 每个覆盖的消音器按 ExU 1.7.10 的方式各自乘一次 `(1 - reduction)`，并为它安排冒烟粒子。
          */
-        private fun strongestMuffler(
+        private fun muffleFactor(
             list: List<MufflerPoint>,
             x: Double,
             y: Double,
             z: Double,
-        ): Pair<Double, MufflerPoint?>? {
-            var bestReduction = 0.0
-            var smokePoint: MufflerPoint? = null
+        ): Double? {
+            var factor = 1.0
+            var covered = false
             for (point in list) {
                 val dx = x - point.x
                 val dy = y - point.y
                 val dz = z - point.z
                 if (dx * dx + dy * dy + dz * dz <= point.radiusSq) {
-                    if (point.reduction > bestReduction) bestReduction = point.reduction
-                    if (smokePoint == null) smokePoint = point
+                    covered = true
+                    factor *= (1.0 - point.reduction).coerceIn(0.0, 1.0)
+                    scheduleSmoke(point)
                 }
             }
-            if (bestReduction <= 0.0) return null
-            return bestReduction to smokePoint
+            if (!covered || factor >= 1.0) return null
+            return factor.coerceIn(0.0, 1.0)
         }
 
         private fun entityTarget(msg: Any): Pair<Any, Triple<Double, Double, Double>>? {
