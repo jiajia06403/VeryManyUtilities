@@ -9,7 +9,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 分类 | 物品 | 说明 |
 |---|---|---|
 | 建筑辅助 | **天使方块** | 可以凭空放置在空中（默认最远 5 格，潜行 3 格）；左键瞬间破坏并直接收入背包。配方：金锭 ×1 + 羽毛 ×2 + 黑曜石 ×1 |
-| 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（含方块/实体声音与发射器等本地事件音效），不影响音乐 / 唱片 / 界面；消音时冒出少量黑烟粒子；多个消音器效果叠乘（每个再 ×0.1，同 ExU 1.7.10）。配方：白色羊毛 ×8 + 音符盒 ×1 |
+| 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（单个消音器 ≈ 听感 ×0.1，多个叠乘，同 ExU 1.7.10）；衰减后低于 0.02 的声音完全静音；含方块/实体声音与发射器等本地事件音效，不影响音乐 / 唱片 / 界面；消音时冒出少量黑烟粒子。配方：白色羊毛 ×8 + 音符盒 ×1 |
 | 环境控制 | **消音器(仿若无雨)** | 只消除半径 64 格内的雨声与雨粒子，只影响客户端表现、不改变世界天气。配方：白色羊毛 ×8 + 水桶 ×1 |
 | 压缩方块 | **压缩方块** | 原始 ExU 的 4 种压缩方块（圆石 / 泥土 / 沙砾 / 沙子 × 1–8 重压缩，共 32 种，可放置）。9 个低一级物品合成 1 个高一级，1 个高一级可拆回 9 个低一级 |
 | 物流 | **垃圾桶** | 支持 Pylon 货运系统：六面均可接收货管道 / 相邻货运方块送入的物品并立即销毁；手持物品右键可销毁整组物品。配方：铁锭 ×8 + 漏斗 ×1 |
@@ -46,7 +46,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 文件 | 配置项 | 默认值 |
 |---|---|---|
 | `angel_block.yml` | `reach` / `sneak-reach` | `5.0` / `3.0` |
-| `sound_muffler.yml` | `radius` / `reduction` / `particle` | `8.0` / `0.9` / `true` |
+| `sound_muffler.yml` | `radius` / `reduction` / `mute-threshold` / `particle` / `debug` | `8.0` / `0.9` / `0.02` / `true` / `false` |
 | `rain_muffler.yml` | `radius` | `64.0` |
 | `spikes.yml` | `damage` / `interval-ticks` / `particle` / `sound` | `2.0` / `10` / `true` / `true` |
 | `cursed_earth.yml` | `interval-ticks` / `max-blocks-per-cycle` / `attempts-per-block` / `mob-cap-radius` / `mob-cap` / `light-threshold` / `light-conversion-ticks` / `light-damage` / `fire-chance` / `spread-chance` / `max-spreads-per-cycle` / `use-biome-spawns` / `mobs` | `10` / `32` / `1` / `64.0` / `32` / `7` / `20` / `2.0` / `0.25` / `0.25` / `16` / `true` / `ZOMBIE, SKELETON, CREEPER, SPIDER, WITCH` |
@@ -72,6 +72,8 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 ## 实现说明
 
 - 消音器通过反射在每个在线玩家的 Netty 通道出站方向注入拦截器，改写 `ClientboundSoundPacket` / `ClientboundSoundEntityPacket` 的音量字段，并丢弃消音器范围内的 `ClientboundLevelEventPacket` 本地音效事件（如发射器）；不依赖客户端模组。
+- 消音器的衰减按「听感」计算：客户端把单条声音的增益封顶在 1.0（数据包里的 `volume > 1` 只扩大可听范围，不会更响，音符盒固定用 3.0），所以先取有效响度 `min(volume, 1)` 再乘衰减系数，单个消音器即为听感 ×0.1；衰减后低于 `mute-threshold`（默认 0.02）的声音整包丢弃，即完全静音。
+- 局限：玩家自己触发的音效（放置/破坏方块、脚步、进食等）由客户端本地播放，不经过服务端声音数据包，服务端无法衰减；要压制这些声音需要客户端模组。
 - 消音器(仿若无雨)使用 Paper 单人天气 API `setPlayerWeather(CLEAR)` / `resetPlayerWeather()`，让范围内且正在下雨时的玩家客户端不再渲染雨粒子、不再播放雨声；每 0.5 秒同步一次状态。
 - 压缩方块：4 种材料 × 8 级共 32 个可放置方块/物品（共用 `CompressedBlock` / `CompressedBlockItem`），升压 / 降压共 64 条有序配方，配方原料使用精确物品匹配以避免同材质误判（如原版方块与压缩物品）。
 - 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
