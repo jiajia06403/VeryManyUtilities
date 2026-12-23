@@ -8,9 +8,6 @@ import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuConfig
 import io.github.verymanyutilites.VmuKeys
 import io.github.verymanyutilites.block.RainMufflerBlock
-import net.kyori.adventure.text.Component
-import org.bukkit.Bukkit
-import org.bukkit.Sound
 import org.bukkit.WeatherType
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
@@ -20,7 +17,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
-import org.bukkit.persistence.PersistentDataType
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -30,11 +26,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 雨声消音器管理器（仿若无雨）。
  *
  * 客户端雨声与雨粒子由本地天气状态驱动，服务端无法通过声音数据包消除；
- * 因此这里对范围内（或开启个人静雨模式）的玩家使用 Paper 的单人天气
- * `setPlayerWeather(CLEAR)`，让客户端按晴天渲染；离开范围 / 雨停 / 方块被拆时
- * 用 `resetPlayerWeather()` 恢复世界真实天气。只影响该玩家的视觉与雨声，不改变世界天气。
- *
- * 个人静雨模式存在玩家 PDC 中，跨死亡、跨世界、重新登录依旧生效。
+ * 因此这里对半径内且世界正在下雨的玩家使用 Paper 的单人天气
+ * `setPlayerWeather(CLEAR)`，让客户端不再渲染雨粒子、不再播放雨声；
+ * 离开范围 / 雨停 / 方块被拆时用 `resetPlayerWeather()` 恢复世界真实天气。
+ * 只影响该玩家的客户端表现，不改变世界天气。
  */
 object RainMufflerManager : Listener {
 
@@ -159,13 +154,13 @@ object RainMufflerManager : Listener {
         plugin.server.onlinePlayers.forEach { refresh(it) }
     }
 
-    /** 根据世界天气、是否在消音器范围内、个人静雨开关，同步该玩家的客户端天气。 */
+    /** 根据世界天气与是否在消音器范围内，同步该玩家的客户端天气。 */
     fun refresh(player: Player) {
         if (!player.isOnline) {
             fakedClear.remove(player.uniqueId)
             return
         }
-        val desired = player.world.hasStorm() && (isPersonalMuted(player) || isCovered(player))
+        val desired = player.world.hasStorm() && isCovered(player)
         if (desired) {
             if (fakedClear.add(player.uniqueId)) {
                 runCatching { player.setPlayerWeather(WeatherType.CLEAR) }
@@ -175,9 +170,6 @@ object RainMufflerManager : Listener {
             runCatching { player.resetPlayerWeather() }
         }
     }
-
-    private fun isPersonalMuted(player: Player): Boolean =
-        player.persistentDataContainer.get(VmuKeys.RAIN_MUTED, PersistentDataType.BOOLEAN) ?: false
 
     private fun isCovered(player: Player): Boolean {
         val list = mufflers[player.world.uid] ?: return false
@@ -190,18 +182,5 @@ object RainMufflerManager : Listener {
             if (dx * dx + dy * dy + dz * dz <= point.radiusSq) return true
         }
         return false
-    }
-
-    /** 空手右键雨声消音器：切换个人静雨模式，并立即刷新天气。 */
-    fun togglePersonal(player: Player) {
-        val pdc = player.persistentDataContainer
-        val current = pdc.get(VmuKeys.RAIN_MUTED, PersistentDataType.BOOLEAN) ?: false
-        val next = !current
-        pdc.set(VmuKeys.RAIN_MUTED, PersistentDataType.BOOLEAN, next)
-
-        val messageKey = if (next) "personal_on" else "personal_off"
-        player.sendActionBar(Component.translatable("verymanyutilites.message.rain_muffler.$messageKey"))
-        player.playSound(player, Sound.UI_BUTTON_CLICK, 0.5f, if (next) 1.4f else 0.8f)
-        refresh(player)
     }
 }

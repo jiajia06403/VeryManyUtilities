@@ -14,10 +14,6 @@ object VmuKeys {
     val SOUND_MUFFLER: NamespacedKey by lazy { key("sound_muffler") }
     val RAIN_MUFFLER: NamespacedKey by lazy { key("rain_muffler") }
 
-    // ---- 玩家 PDC ----
-    /** 个人静雨模式开关（布尔）；开启后随身消除雨声与雨粒子。 */
-    val RAIN_MUTED: NamespacedKey by lazy { key("rain_muted") }
-
     // ---- 研究 / 指南 ----
     /** 指南根页 `utilities`；同时作为分类页的公共前缀来源。 */
     val GUIDE_ROOT: NamespacedKey by lazy { key("utilities") }
