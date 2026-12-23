@@ -1,0 +1,30 @@
+# 诅咒之土（Cursed Earth）刷怪配置
+# 所有数值在首次读取后缓存，修改后需重启（或重载插件）生效。
+
+# 刷怪周期（游戏刻，20 刻 = 1 秒）。默认每秒尝试一波。
+interval-ticks: 20
+
+# 每个周期最多随机挑选多少个已加载的诅咒之土方块尝试刷怪。
+# 数值越大刷怪越快、开销越高。
+max-blocks-per-cycle: 8
+
+# 每个被选中的方块每周期最多尝试生成几次（每次尝试会随机选取一种生物）。
+attempts-per-block: 1
+
+# 玩家激活半径（格）。以刷怪点为中心，该半径内没有玩家时不会刷怪。
+activation-radius: 32.0
+
+# 敌对生物上限的统计半径（格）。
+mob-cap-radius: 64.0
+
+# 统计半径内敌对生物（Enemy）数量达到该值时停止刷怪，避免刷爆与卡服。
+mob-cap: 32
+
+# 可生成的生物类型列表，填写 EntityType 枚举名（如 ZOMBIE）或命名空间 ID（如 minecraft:zombie）。
+# 仅支持生物实体；无法识别的条目会被忽略。
+mobs:
+  - ZOMBIE
+  - SKELETON
+  - CREEPER
+  - SPIDER
+  - WITCH

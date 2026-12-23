@@ -164,6 +164,13 @@ item:
       <arrow> Strikes again every %interval% seconds
       <arrow> Creative and spectator players are unaffected
 
+  cursed_earth:
+    name: "Cursed Earth"
+    lore: |-
+      <arrow> Rapidly spawns hostile mobs on top of it, regardless of light level
+      <arrow> Works even in complete darkness or full daylight
+      <arrow> Spawn rate and mob cap can be tuned in settings/cursed_earth.yml
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
@@ -175,6 +182,7 @@ research:
   compressed: "Compressed Blocks"
   logistics: "Logistics"
   defense: "Defense"
+  cursed: "Cursed Earth"
 
 guide:
   page:
@@ -184,3 +192,4 @@ guide:
     compressed: "Compressed Blocks"
     logistics: "Logistics"
     defense: "Defense"
+    cursed: "Cursed Earth"

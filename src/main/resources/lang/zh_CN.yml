@@ -164,6 +164,13 @@ item:
       <arrow> 每 %interval% 秒触发一次伤害
       <arrow> 创造模式与旁观模式玩家不受影响
 
+  cursed_earth:
+    name: "诅咒之土"
+    lore: |-
+      <arrow> 会无视光照等级，在方块上方快速生成敌对生物
+      <arrow> 即使在完全黑暗或白昼强光下也会生效
+      <arrow> 刷怪速度与生物上限可在 settings/cursed_earth.yml 中调整
+
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
@@ -175,6 +182,7 @@ research:
   compressed: "压缩方块"
   logistics: "物流"
   defense: "防御"
+  cursed: "诅咒之土"
 
 guide:
   page:
@@ -184,3 +192,4 @@ guide:
     compressed: "压缩方块"
     logistics: "物流"
     defense: "防御"
+    cursed: "诅咒之土"

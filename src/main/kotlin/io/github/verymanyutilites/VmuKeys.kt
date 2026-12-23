@@ -43,5 +43,11 @@ object VmuKeys {
     /** 防御分类（研究 / 指南页 key）。 */
     val DEFENSE: NamespacedKey by lazy { key("defense") }
 
+    // ---- 诅咒之土 ----
+    val CURSED_EARTH: NamespacedKey by lazy { key("cursed_earth") }
+
+    /** 诅咒之土分类（研究 / 指南页 key，避免与物品 key 重名）。 */
+    val CURSED: NamespacedKey by lazy { key("cursed") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }

@@ -3,6 +3,7 @@ package io.github.verymanyutilites
 import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.verymanyutilites.block.AngelBlockBreakListener
 import io.github.verymanyutilites.compressed.CompressedBlocks
+import io.github.verymanyutilites.cursed.CursedEarth
 import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.spikes.Spikes
 import io.github.verymanyutilites.sound.SoundMufflerManager
@@ -50,6 +51,7 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         CompressedBlocks.initialize()
         TrashCan.initialize()
         Spikes.initialize()
+        CursedEarth.initialize()
     }
 
     override fun onDisable() {
