@@ -38,12 +38,24 @@ object VmuConfig {
         AngelBlockSettings(reach, sneakReach)
     }
 
+    data class RainMufflerSettings(
+        /** 以雨声消音器方块中心为球心的作用半径（格）。 */
+        val radius: Double,
+    )
+
     val soundMuffler: SoundMufflerSettings by lazy {
         val section = settings(VmuKeys.SOUND_MUFFLER, "sound_muffler")
         SoundMufflerSettings(
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
             reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.9).coerceIn(0.0, 1.0),
             smoke = section.get("particle", ConfigAdapter.BOOLEAN, true),
+        )
+    }
+
+    val rainMuffler: RainMufflerSettings by lazy {
+        val section = settings(VmuKeys.RAIN_MUFFLER, "rain_muffler")
+        RainMufflerSettings(
+            radius = section.get("radius", ConfigAdapter.DOUBLE, 64.0).coerceIn(1.0, 256.0),
         )
     }
 

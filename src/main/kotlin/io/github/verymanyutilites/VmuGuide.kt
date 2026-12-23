@@ -19,6 +19,7 @@ object VmuGuide {
     fun initialize() {
         addItem(buildingPage, VmuKeys.ANGEL_BLOCK)
         addItem(environmentPage, VmuKeys.SOUND_MUFFLER)
+        addItem(environmentPage, VmuKeys.RAIN_MUFFLER)
 
         root.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.QUARTZ_BLOCK), buildingPage)
         root.addPage(icon(VmuKeys.SOUND_MUFFLER, Material.WHITE_WOOL), environmentPage)

@@ -16,10 +16,21 @@ item:
       <arrow> Does not affect music or records
       <arrow> Multiple mufflers do not stack
 
+  rain_muffler:
+    name: "Rain Muffler"
+    lore: |-
+      <arrow> Silences rain sounds and particles within %radius% blocks
+      <arrow> Makes it feel as if it is not raining
+      <arrow> Right-click empty-handed to toggle personal rain muting anywhere
+      <arrow> Does not change the actual world weather
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
     blocked: "Cannot place an angel block here"
+  rain_muffler:
+    personal_on: "Personal rain muting enabled (feels like no rain)"
+    personal_off: "Personal rain muting disabled"
 
 research:
   building: "Building Aids"

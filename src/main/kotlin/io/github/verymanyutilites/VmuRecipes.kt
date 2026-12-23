@@ -12,6 +12,7 @@ object VmuRecipes {
     fun initialize() {
         registerAngelBlock()
         registerSoundMuffler()
+        registerRainMuffler()
     }
 
     private fun recipeKey(name: String): NamespacedKey =
@@ -43,6 +44,21 @@ object VmuRecipes {
                 'F' to Material.FEATHER,
                 'O' to Material.OBSIDIAN,
                 'G' to Material.GOLD_INGOT,
+            ),
+        )
+    }
+
+    /** 白色羊毛 ×8 + 水桶 ×1 → 雨声消音器。 */
+    private fun registerRainMuffler() {
+        shaped(
+            "rain_muffler",
+            VmuKeys.RAIN_MUFFLER,
+            "WWW",
+            "WBW",
+            "WWW",
+            ingredients = mapOf(
+                'W' to Material.WHITE_WOOL,
+                'B' to Material.WATER_BUCKET,
             ),
         )
     }

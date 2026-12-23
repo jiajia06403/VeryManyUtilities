@@ -2,6 +2,7 @@ package io.github.verymanyutilites
 
 import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.verymanyutilites.block.AngelBlockBreakListener
+import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.sound.SoundMufflerManager
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
@@ -34,6 +35,7 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
 
         server.pluginManager.registerEvents(AngelBlockBreakListener, this)
         SoundMufflerManager.initialize(this)
+        RainMufflerManager.initialize(this)
 
         VmuItems.initialize()
         VmuBlocks.initialize()
@@ -44,5 +46,6 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
 
     override fun onDisable() {
         SoundMufflerManager.shutdown()
+        RainMufflerManager.shutdown()
     }
 }

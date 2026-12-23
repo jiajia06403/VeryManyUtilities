@@ -10,11 +10,12 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 |---|---|---|
 | 建筑辅助 | **天使方块** | 可以凭空放置在空中（默认最远 5 格，潜行 3 格）；左键瞬间破坏并直接收入背包。配方：金锭 ×1 + 羽毛 ×2 + 黑曜石 ×1 |
 | 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（含方块/实体声音与发射器等本地事件音效），不影响音乐 / 唱片 / 界面；消音时冒出少量黑烟粒子；多个消音器不叠加。配方：白色羊毛 ×8 + 音符盒 ×1 |
+| 环境控制 | **雨声消音器** | 消除半径 64 格内的雨声与雨粒子（仿若无雨），只影响客户端表现、不改变世界天气；空手右键切换个人静雨模式（随身生效，跨死亡/跨世界保存）。配方：白色羊毛 ×8 + 水桶 ×1 |
 
 研究（同类合并）：
 
 - **建筑辅助（building）**：解锁天使方块
-- **环境控制（environment）**：解锁消音器
+- **环境控制（environment）**：解锁消音器、雨声消音器
 
 指南根页 `utilities` 下按建筑 / 环境分类展示。
 
@@ -34,6 +35,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 |---|---|---|
 | `angel_block.yml` | `reach` / `sneak-reach` | `5.0` / `3.0` |
 | `sound_muffler.yml` | `radius` / `reduction` / `particle` | `8.0` / `0.9` / `true` |
+| `rain_muffler.yml` | `radius` | `64.0` |
 
 修改后需重启或重载服务器生效。
 
@@ -56,5 +58,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 ## 实现说明
 
 - 消音器通过反射在每个在线玩家的 Netty 通道出站方向注入拦截器，改写 `ClientboundSoundPacket` / `ClientboundSoundEntityPacket` 的音量字段，并丢弃消音器范围内的 `ClientboundLevelEventPacket` 本地音效事件（如发射器）；不依赖客户端模组。
+- 雨声消音器使用 Paper 单人天气 API `setPlayerWeather(CLEAR)` / `resetPlayerWeather()`，让范围内或开启个人静雨模式的玩家客户端按晴天渲染；每 0.5 秒同步一次状态。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

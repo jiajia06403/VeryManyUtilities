@@ -16,10 +16,21 @@ item:
       <arrow> 不影响音乐与唱片
       <arrow> 多个消音器的效果不叠加
 
+  rain_muffler:
+    name: "雨声消音器"
+    lore: |-
+      <arrow> 消除周围 %radius% 格内的雨声与雨粒子
+      <arrow> 效果如同没有下雨
+      <arrow> 空手右键切换个人静雨模式（随身生效）
+      <arrow> 不改变世界实际天气
+
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
     blocked: "此处无法放置天使方块"
+  rain_muffler:
+    personal_on: "已开启个人静雨模式（仿若无雨）"
+    personal_off: "已关闭个人静雨模式"
 
 research:
   building: "建筑辅助"

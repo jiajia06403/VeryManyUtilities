@@ -23,7 +23,7 @@ object VmuResearch {
             VmuKeys.ENVIRONMENT,
             Material.WHITE_WOOL,
             cost = 25,
-            unlocks = listOf(VmuKeys.SOUND_MUFFLER),
+            unlocks = listOf(VmuKeys.SOUND_MUFFLER, VmuKeys.RAIN_MUFFLER),
         )
     }
 
