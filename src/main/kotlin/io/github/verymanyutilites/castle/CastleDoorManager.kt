@@ -23,11 +23,24 @@ import kotlin.random.Random
 /**
  * 城堡门调度管理器：逐 tick 推进状态机，行为与暮色森林 `CastleDoorBlock` 一致。
  *
+ * 状态机完全对应暮色的两个布尔属性（`ACTIVE` / `VANISHED`）：
+ *
+ * | 阶段 | ACTIVE | VANISHED | 暮色对应 |
+ * |------|--------|----------|----------|
+ * | 静止 | false  | false    | 初始状态 |
+ * | 已激活 | true | false    | `changeToActiveBlock` 后等待 `2 + rand(5)` tick |
+ * | 已消失 | false | true     | 消失后等待 80 tick |
+ * | 消失待恢复 | true | true  | 80 tick 后再次 `changeToActiveBlock`，等待 `2 + rand(5)` tick |
+ *
  * 时间与音效均按暮色原始设定：
  * - 触发后等待 `2 + rand(5)` tick（2..6 tick）才真正消失；
  * - 消失持续 80 tick（4 秒）；
  * - 之后先进入短暂激活态 `2 + rand(5)` tick，再真正重新出现（两次出现音效与暮色一致）；
- * - 相邻门连锁激活每级同样等待 `2 + rand(5)` tick。
+ * - 相邻门连锁激活每级同样等待 `2 + rand(5)` tick，且不区分填充材质（暮色所有城堡门一起消失）。
+ *
+ * 红石触发语义同样对齐暮色：暮色用 `neighborChanged`（只在邻居变化时检查），
+ * 因此门自身状态变化不会造成重复触发；本实现改为逐 tick 轮询，
+ * 通过「仅在完全静止时检测上升沿」+「恢复瞬间重置边沿判定」来复现同样的行为。
  *
  * 门开关时不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
  * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
@@ -164,11 +177,17 @@ object CastleDoorManager : Listener {
 
                 // 红石：只在信号上升沿触发（对应暮色 neighborChanged 中的 hasNeighborSignal）。
                 // 同时接受强充能与弱充能。
-                val powered = isPowered(block)
-                if (powered && !door.wasPowered) {
-                    tryActivate(door)
+                //
+                // 暮色森林只在「邻居变化」时检查红石（neighborChanged），门自身状态变化不会再次触发。
+                // 这里改成逐 tick 轮询，必须额外排除激活 / 消失阶段，否则门恢复成可充能方块的那一 tick
+                // 会被误判为上升沿，导致门刚恢复就再次消失（与暮色原始行为不符）。
+                if (!door.vanished && !door.active) {
+                    val powered = isPowered(block)
+                    if (powered && !door.wasPowered) {
+                        tryActivate(door)
+                    }
+                    door.wasPowered = powered
                 }
-                door.wasPowered = powered
 
                 val deadline = door.transitionAt
                 if (deadline >= 0L && block.world.fullTime >= deadline) {
@@ -191,11 +210,16 @@ object CastleDoorManager : Listener {
 
         if (door.vanished) {
             if (door.active) {
-                // 第二阶段：真正重新出现。
+                // 第二阶段：真正重新出现（暮色：VANISHED=false, ACTIVE=false）。
                 door.vanished = false
                 door.active = false
                 door.hideVanishedMarker()
                 block.setType(door.visibleMaterial, false)
+                // 恢复瞬间必须把红石边沿判定重置为「已通电」：
+                // 门恢复成可被红石充能的方块后，若红石仍接着电，下一 tick 会被当成上升沿，
+                // 门刚恢复就再次消失。暮色森林不存在该问题，因为它的门在消失期间依然是原方块，
+                // 不会因为自身状态变化产生新的红石边沿。
+                door.wasPowered = true
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
@@ -215,12 +239,12 @@ object CastleDoorManager : Listener {
         door.transitionAt = world.fullTime + VANISH_TICKS
         playVanishSound(block)
 
-        // 触发相邻的同种城堡门（同一填充材质，六个正交方向；连锁传播由每个门消失时继续扩散）。
+        // 触发相邻的城堡门（暮色森林 `checkAndActivateCastleDoor`：所有相邻城堡门都会一起消失，
+        // 不区分填充材质；已在激活 / 消失中的门会被 tryActivate 忽略，对应暮色的 !VANISHED && !ACTIVE 判断）。
         for (face in FACES) {
             val neighborBlock = block.getRelative(face)
             if (!neighborBlock.isChunkLoaded) continue
             val neighbor = BlockStorage.get(neighborBlock) as? CastleDoorBlock ?: continue
-            if (neighbor.visibleMaterial != door.visibleMaterial) continue
             tryActivate(neighbor)
         }
     }
