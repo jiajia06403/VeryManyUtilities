@@ -13,6 +13,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 环境控制 | **雨声消音器** | 只消除半径 64 格内的雨声与雨粒子，只影响客户端表现、不改变世界天气。配方：白色羊毛 ×8 + 水桶 ×1 |
 | 压缩方块 | **压缩方块** | 原始 ExU 的 4 种压缩方块（圆石 / 泥土 / 沙砾 / 沙子 × 1–8 重压缩，共 32 种，可放置）。9 个低一级物品合成 1 个高一级，1 个高一级可拆回 9 个低一级 |
 | 物流 | **垃圾桶** | 支持 Pylon 货运系统：六面均可接收货管道 / 相邻货运方块送入的物品并立即销毁；手持物品右键可销毁整组物品。配方：铁锭 ×8 + 漏斗 ×1 |
+| 防御 | **锥刺** | 本体为磨制黑石台阶，用 8 个展示实体（朝上的滴水石锥）拼成尖刺模型；站在上面的活体每 0.5 秒受到 2 点伤害。配方：铁锭 ×4 + 燧石 ×1 + 磨制黑石台阶 ×1 |
 
 研究（同类合并）：
 
@@ -20,8 +21,9 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - **环境控制（environment）**：解锁消音器、雨声消音器
 - **压缩方块（compressed）**：解锁全部 32 种压缩方块
 - **物流（logistics）**：解锁垃圾桶
+- **防御（defense）**：解锁锥刺
 
-指南根页 `utilities` 下按建筑 / 环境 / 压缩方块 / 物流分类展示。
+指南根页 `utilities` 下按建筑 / 环境 / 压缩方块 / 物流 / 防御分类展示。
 
 ## 与原版 ExU 的差异 / 排除项
 
@@ -40,6 +42,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | `angel_block.yml` | `reach` / `sneak-reach` | `5.0` / `3.0` |
 | `sound_muffler.yml` | `radius` / `reduction` / `particle` | `8.0` / `0.9` / `true` |
 | `rain_muffler.yml` | `radius` | `64.0` |
+| `spikes.yml` | `damage` / `interval-ticks` / `particle` / `sound` | `2.0` / `10` / `true` / `true` |
 
 修改后需重启或重载服务器生效。
 
@@ -65,5 +68,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - 雨声消音器使用 Paper 单人天气 API `setPlayerWeather(CLEAR)` / `resetPlayerWeather()`，让范围内且正在下雨时的玩家客户端不再渲染雨粒子、不再播放雨声；每 0.5 秒同步一次状态。
 - 压缩方块：4 种材料 × 8 级共 32 个可放置方块/物品（共用 `CompressedBlock` / `CompressedBlockItem`），升压 / 降压共 64 条有序配方，配方原料使用精确物品匹配以避免同材质误判（如原版方块与压缩物品）。
 - 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
+- 锥刺：`SpikesBlock` 实现 `EntityHolderRebarBlock`，用 8 个持久化 `BlockDisplay`（`POINTED_DRIPSTONE`、朝上、tip）配合缩放 / 旋转排布成尖刺；禁用默认方块贴图实体。`SpikesManager` 周期检查并伤害碰撞箱底部落在台阶顶面的活体（仙人掌类伤害来源，无击退，受护甲减免）。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

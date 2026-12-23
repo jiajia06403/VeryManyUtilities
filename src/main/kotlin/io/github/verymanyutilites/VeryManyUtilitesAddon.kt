@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.verymanyutilites.block.AngelBlockBreakListener
 import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.sound.RainMufflerManager
+import io.github.verymanyutilites.spikes.Spikes
 import io.github.verymanyutilites.sound.SoundMufflerManager
 import io.github.verymanyutilites.trash.TrashCan
 import org.bukkit.Material
@@ -48,6 +49,7 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         // 各功能模块自带物品/方块/配方/研究/指南页注册。
         CompressedBlocks.initialize()
         TrashCan.initialize()
+        Spikes.initialize()
     }
 
     override fun onDisable() {

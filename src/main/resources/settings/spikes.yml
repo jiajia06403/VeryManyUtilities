@@ -1,0 +1,8 @@
+# 每次触发对站在锥刺上的活体造成的伤害（1 颗心 = 2.0）
+damage: 2.0
+# 伤害触发间隔（tick，20 tick = 1 秒）
+interval-ticks: 10
+# 造成伤害时是否在锥刺上方产生粒子
+particle: true
+# 造成伤害时是否播放尖刺命中音效
+sound: true

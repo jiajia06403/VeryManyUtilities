@@ -37,5 +37,11 @@ object VmuKeys {
     /** 物流分类（研究 / 指南页 key）。 */
     val LOGISTICS: NamespacedKey by lazy { key("logistics") }
 
+    // ---- 锥刺（防御）----
+    val SPIKES: NamespacedKey by lazy { key("spikes") }
+
+    /** 防御分类（研究 / 指南页 key）。 */
+    val DEFENSE: NamespacedKey by lazy { key("defense") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }

@@ -157,6 +157,13 @@ item:
       <arrow> 支持货运管道与相邻货运方块输入
       <arrow> 通过物流送入的物品会被立即销毁
 
+  spikes:
+    name: "锥刺"
+    lore: |-
+      <arrow> 对站在上面的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次伤害
+      <arrow> 创造模式与旁观模式玩家不受影响
+
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
@@ -167,6 +174,7 @@ research:
   environment: "环境控制"
   compressed: "压缩方块"
   logistics: "物流"
+  defense: "防御"
 
 guide:
   page:
@@ -175,3 +183,4 @@ guide:
     environment: "环境控制"
     compressed: "压缩方块"
     logistics: "物流"
+    defense: "防御"

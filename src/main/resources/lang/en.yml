@@ -157,6 +157,13 @@ item:
       <arrow> Accepts items from cargo ducts and adjacent cargo blocks
       <arrow> Anything sent in through logistics is destroyed instantly
 
+  spikes:
+    name: "Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities standing on it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Creative and spectator players are unaffected
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
@@ -167,6 +174,7 @@ research:
   environment: "Environment Control"
   compressed: "Compressed Blocks"
   logistics: "Logistics"
+  defense: "Defense"
 
 guide:
   page:
@@ -175,3 +183,4 @@ guide:
     environment: "Environment Control"
     compressed: "Compressed Blocks"
     logistics: "Logistics"
+    defense: "Defense"
