@@ -69,6 +69,12 @@ tasks.runServer {
 
     maxHeapSize = "2G"
     minecraftVersion("26.3")
+    // 直接使用本地缓存的 Paperclip jar，跳过 run-paper 的联网版本检查；
+    // VSCode Gradle 扩展（Tooling API）下偶发的 exit 5 即发生在联网检查阶段。
+    val cachedPaperclip = gradle.gradleUserHomeDir.resolve("caches/run-task-jars/paper/jars/26.3/277.jar")
+    if (cachedPaperclip.isFile) {
+        runJar(cachedPaperclip)
+    }
     // run-paper 会把 Gradle daemon 的 stdin 传给服务器；非交互终端下立即 EOF，
     // JLine 捕获 EndOfFileException 后无限循环打印 `>` 刷屏。关闭 JLine 回退到 BufferedReader。
     jvmArgs("-Dterminal.jline=false")
