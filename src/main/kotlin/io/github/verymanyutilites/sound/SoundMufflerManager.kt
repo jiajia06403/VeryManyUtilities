@@ -46,6 +46,9 @@ object SoundMufflerManager : Listener {
     /** 不受消音器影响的声音类别（小写枚举名）。 */
     private val IGNORED_SOURCES = setOf("master", "music", "records", "voice", "ui", "weather")
 
+    /** 同一消音器两次烟雾粒子之间的最小间隔。 */
+    private const val SMOKE_COOLDOWN_MS = 200L
+
     private data class MufflerPoint(
         val worldId: UUID,
         val x: Double,
@@ -54,7 +57,6 @@ object SoundMufflerManager : Listener {
         val radiusSq: Double,
         val reduction: Double,
         val smoke: Boolean,
-        val smokeCooldownMs: Long,
     )
 
     private val mufflers = ConcurrentHashMap<UUID, CopyOnWriteArrayList<MufflerPoint>>()
@@ -114,7 +116,6 @@ object SoundMufflerManager : Listener {
             radiusSq = settings.radius * settings.radius,
             reduction = settings.reduction,
             smoke = settings.smoke,
-            smokeCooldownMs = settings.smokeCooldownTicks * 50L,
         )
         val list = mufflers.computeIfAbsent(point.worldId) { CopyOnWriteArrayList() }
         list.removeIf { samePosition(it, point) }
@@ -275,11 +276,11 @@ object SoundMufflerManager : Listener {
     }
 
     private fun scheduleSmoke(point: MufflerPoint) {
-        if (!point.smoke || point.smokeCooldownMs <= 0L) return
+        if (!point.smoke) return
         val now = System.currentTimeMillis()
         var allowed = false
         smokeCooldowns.compute(point) { _, last ->
-            if (last == null || now - last >= point.smokeCooldownMs) {
+            if (last == null || now - last >= SMOKE_COOLDOWN_MS) {
                 allowed = true
                 now
             } else {

@@ -29,23 +29,17 @@ object VmuConfig {
         val reduction: Double,
         /** 消音时是否在消音器处产生黑烟粒子。 */
         val smoke: Boolean,
-        /** 同一消音器两次烟雾粒子的最小间隔（tick）。 */
-        val smokeCooldownTicks: Int,
     )
 
     data class WateringCanSettings(
-        /** 最大水量（格），无限水时仅用于占位。 */
+        /** 最大水量（格）；强化洒水壶为无限水，忽略此项。 */
         val capacity: Int,
-        /** 每次成功浇水后消耗 1 格水的概率（0–1）。 */
+        /** 每次成功浇水后消耗 1 格水的概率（0–1）；强化洒水壶为无限水，忽略此项。 */
         val useChance: Double,
         /** 作用范围为 `(2 × radius + 1) × (2 × radius + 1)`；1 = 3×3，2 = 5×5。 */
         val radius: Int,
         /** 每次浇水对每个可生长方块额外触发的随机刻次数。 */
         val growthTicks: Int,
-        /** 是否可以用水源装水。 */
-        val refillable: Boolean,
-        /** 是否无需装水、无限使用（强化洒水壶）。 */
-        val infinite: Boolean,
     )
 
     val angelBlock: AngelBlockSettings by lazy {
@@ -61,7 +55,6 @@ object VmuConfig {
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
             reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.9).coerceIn(0.0, 1.0),
             smoke = section.get("particle", ConfigAdapter.BOOLEAN, true),
-            smokeCooldownTicks = section.get("particle-cooldown-ticks", ConfigAdapter.INTEGER, 4).coerceIn(0, 200),
         )
     }
 
@@ -71,19 +64,15 @@ object VmuConfig {
             useChance = 0.25,
             radius = 1,
             growthTicks = 1,
-            refillable = true,
-            infinite = false,
         ))
     }
 
     val wateringCanReinforced: WateringCanSettings by lazy {
         wateringCan(VmuKeys.WATERING_CAN_REINFORCED, "watering_can_reinforced", WateringCanSettings(
-            capacity = 0,
+            capacity = 1,
             useChance = 0.0,
             radius = 2,
             growthTicks = 3,
-            refillable = false,
-            infinite = true,
         ))
     }
 
@@ -93,14 +82,11 @@ object VmuConfig {
         defaults: WateringCanSettings,
     ): WateringCanSettings {
         val section = settings(key, file)
-        val infinite = section.get("infinite", ConfigAdapter.BOOLEAN, defaults.infinite)
         return WateringCanSettings(
             capacity = section.get("capacity", ConfigAdapter.INTEGER, defaults.capacity).coerceIn(1, 10_000),
             useChance = section.get("use-chance", ConfigAdapter.DOUBLE, defaults.useChance).coerceIn(0.0, 1.0),
             radius = section.get("radius", ConfigAdapter.INTEGER, defaults.radius).coerceIn(0, 8),
             growthTicks = section.get("growth-ticks", ConfigAdapter.INTEGER, defaults.growthTicks).coerceIn(1, 16),
-            refillable = section.get("refillable", ConfigAdapter.BOOLEAN, defaults.refillable),
-            infinite = infinite,
         )
     }
 

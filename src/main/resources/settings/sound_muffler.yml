@@ -4,5 +4,3 @@ radius: 8.0
 reduction: 0.9
 # 消音时是否在消音器处产生黑烟粒子
 particle: true
-# 同一消音器两次烟雾粒子之间的最小间隔（tick）
-particle-cooldown-ticks: 4

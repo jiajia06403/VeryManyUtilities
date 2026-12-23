@@ -45,23 +45,23 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
     InteractRebarItemHandler,
     EntityInteractRebarItemHandler {
 
+    /** 强化洒水壶：无限水、不可装水。 */
+    private val isInfinite: Boolean
+        get() = key == VmuKeys.WATERING_CAN_REINFORCED
+
     private val settings: WateringCanSettings
-        get() = if (key == VmuKeys.WATERING_CAN_REINFORCED) {
-            VmuConfig.wateringCanReinforced
-        } else {
-            VmuConfig.wateringCan
-        }
+        get() = if (isInfinite) VmuConfig.wateringCanReinforced else VmuConfig.wateringCan
 
     private fun waterIn(stack: ItemStack): Int =
         (stack.persistentDataContainer.get(VmuKeys.WATER, PersistentDataType.INTEGER) ?: 0)
             .coerceIn(0, settings.capacity)
 
     private fun hasWater(stack: ItemStack): Boolean =
-        settings.infinite || waterIn(stack) > 0
+        isInfinite || waterIn(stack) > 0
 
     override fun getPlaceholders(): List<RebarArgument> {
         val settings = this.settings
-        val waterDisplay = if (settings.infinite) {
+        val waterDisplay = if (isInfinite) {
             Component.text("∞")
         } else {
             Component.text("${waterIn(stack).coerceAtMost(settings.capacity)} / ${settings.capacity}")
@@ -111,7 +111,7 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
 
     private fun refill(player: Player, held: ItemStack, source: Block) {
         val settings = this.settings
-        if (!settings.refillable || settings.infinite) return
+        if (isInfinite) return
 
         val current = waterIn(held)
         if (current >= settings.capacity) {
@@ -216,7 +216,7 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
         player.swingHand(EquipmentSlot.HAND)
 
         // 只有真的浇到了东西才消耗水量。
-        if (!settings.infinite) {
+        if (!isInfinite) {
             val before = waterIn(held)
             if (settings.useChance > 0.0 && ThreadLocalRandom.current().nextDouble() < settings.useChance) {
                 val after = (before - 1).coerceAtLeast(0)
@@ -268,7 +268,7 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
     private fun extinguishPlayer(player: Player, held: ItemStack) {
         player.fireTicks = 0
         val settings = this.settings
-        if (settings.infinite) {
+        if (isInfinite) {
             sendActionBar(player, "watering_can.fire_extinguished")
         } else {
             writeWater(player, held, 0)
@@ -285,7 +285,7 @@ class WateringCanItem(stack: ItemStack) : RebarItem(stack),
 
     private fun consumeAfterAction(player: Player, held: ItemStack) {
         val settings = this.settings
-        if (settings.infinite) return
+        if (isInfinite) return
         val before = waterIn(held)
         if (settings.useChance > 0.0 && ThreadLocalRandom.current().nextDouble() < settings.useChance) {
             val after = (before - 1).coerceAtLeast(0)

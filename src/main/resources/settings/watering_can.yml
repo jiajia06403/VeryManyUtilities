@@ -6,7 +6,3 @@ use-chance: 0.25
 radius: 1
 # 每次浇水对每个可生长方块额外触发的随机刻次数
 growth-ticks: 1
-# 是否可以用水源装水
-refillable: true
-# 是否无需装水、无限使用
-infinite: false
