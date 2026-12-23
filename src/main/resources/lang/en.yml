@@ -164,6 +164,20 @@ item:
       <arrow> Accepts items from cargo ducts and adjacent cargo blocks
       <arrow> Anything sent in through logistics is destroyed instantly
 
+  trash_can_fluid:
+    name: "Trash Can (Fluid)"
+    lore: |-
+      <arrow> Accepts fluids from fluid pipes on all six faces
+      <arrow> Any fluid piped in is destroyed instantly
+      <arrow> Has no right-click interaction
+
+  trash_can_energy:
+    name: "Trash Can (Energy)"
+    lore: |-
+      <arrow> Accepts surplus electricity from wires on all six faces
+      <arrow> Any power sent in is destroyed instantly
+      <arrow> Only draws surplus power after consumers are satisfied
+
   spikes:
     name: "Spikes"
     lore: |-

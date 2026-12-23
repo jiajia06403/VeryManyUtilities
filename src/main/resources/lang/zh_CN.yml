@@ -164,6 +164,20 @@ item:
       <arrow> 支持货运管道与相邻货运方块输入
       <arrow> 通过物流送入的物品会被立即销毁
 
+  trash_can_fluid:
+    name: "垃圾桶(流体)"
+    lore: |-
+      <arrow> 六个面均可连接流体管道输入
+      <arrow> 流入的任何流体都会被立即销毁
+      <arrow> 没有右键交互
+
+  trash_can_energy:
+    name: "垃圾桶(能量)"
+    lore: |-
+      <arrow> 六个面均可连接电线输入
+      <arrow> 输入的任何电力都会被立即销毁
+      <arrow> 仅在其它机器用电满足后吸收多余电力
+
   spikes:
     name: "锥刺"
     lore: |-

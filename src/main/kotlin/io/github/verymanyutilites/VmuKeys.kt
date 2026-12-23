@@ -33,6 +33,8 @@ object VmuKeys {
 
     // ---- 垃圾桶（物流）----
     val TRASH_CAN: NamespacedKey by lazy { key("trash_can") }
+    val TRASH_CAN_FLUID: NamespacedKey by lazy { key("trash_can_fluid") }
+    val TRASH_CAN_ENERGY: NamespacedKey by lazy { key("trash_can_energy") }
 
     /** 物流分类（研究 / 指南页 key）。 */
     val LOGISTICS: NamespacedKey by lazy { key("logistics") }

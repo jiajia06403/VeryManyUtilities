@@ -24,32 +24,45 @@ object TrashCan {
 
     /** 物品与方块材质必须一致（Rebar 的放置校验）。 */
     private val MATERIAL: Material = Material.IRON_BLOCK
+    private val FLUID_MATERIAL: Material = Material.CYAN_CONCRETE
+    private val ENERGY_MATERIAL: Material = Material.REDSTONE_BLOCK
 
     fun initialize() {
-        RebarItem.register(
-            TrashCanItem::class.java,
-            ItemStackBuilder.rebar(MATERIAL, VmuKeys.TRASH_CAN).build(),
-        ).withBlock(VmuKeys.TRASH_CAN)
+        registerOne(TrashCanItem::class.java, VmuKeys.TRASH_CAN, MATERIAL)
+        registerOne(TrashCanFluidItem::class.java, VmuKeys.TRASH_CAN_FLUID, FLUID_MATERIAL)
+        registerOne(TrashCanEnergyItem::class.java, VmuKeys.TRASH_CAN_ENERGY, ENERGY_MATERIAL)
 
         RebarBlock.register(TrashCanBlock::class.java, MATERIAL, VmuKeys.TRASH_CAN)
+        RebarBlock.register(TrashCanFluidBlock::class.java, FLUID_MATERIAL, VmuKeys.TRASH_CAN_FLUID)
+        RebarBlock.register(TrashCanEnergyBlock::class.java, ENERGY_MATERIAL, VmuKeys.TRASH_CAN_ENERGY)
 
         registerRecipe()
         registerResearch()
         registerGuide()
     }
 
-    /** 铁锭 ×8 + 漏斗 ×1 → 垃圾桶。 */
+    private fun registerOne(itemClass: Class<out RebarItem>, key: NamespacedKey, material: Material) {
+        RebarItem.register(itemClass, ItemStackBuilder.rebar(material, key).build()).withBlock(key)
+    }
+
+    /** 铁锭 ×8 + 漏斗 ×1 → 垃圾桶；铁锭 ×8 + 水桶 → 垃圾桶(流体)；铁锭 ×8 + 红石块 → 垃圾桶(能量)。 */
     private fun registerRecipe() {
-        val result = RebarRegistry.ITEMS[VmuKeys.TRASH_CAN]?.createNewItemStack() ?: return
-        val key = NamespacedKey(VeryManyUtilitesAddon.instance, "crafting/trash_can")
+        shapedRecipe("trash_can", VmuKeys.TRASH_CAN, 'H', Material.HOPPER)
+        shapedRecipe("trash_can_fluid", VmuKeys.TRASH_CAN_FLUID, 'H', Material.WATER_BUCKET)
+        shapedRecipe("trash_can_energy", VmuKeys.TRASH_CAN_ENERGY, 'H', Material.REDSTONE_BLOCK)
+    }
+
+    private fun shapedRecipe(name: String, resultKey: NamespacedKey, center: Char, centerMaterial: Material) {
+        val result = RebarRegistry.ITEMS[resultKey]?.createNewItemStack() ?: return
+        val key = NamespacedKey(VeryManyUtilitesAddon.instance, "crafting/$name")
         val recipe = ShapedRecipe(key, result)
             .shape(
                 "III",
-                "IHI",
+                "I${center}I",
                 "III",
             )
             .setIngredient('I', Material.IRON_INGOT)
-            .setIngredient('H', Material.HOPPER)
+            .setIngredient(center, centerMaterial)
         ShapedRecipeType.addRecipe(ShapedRebarRecipe.fromVanilla(recipe))
     }
 
@@ -58,13 +71,15 @@ object TrashCan {
             VmuKeys.LOGISTICS,
             icon = MATERIAL,
             cost = 25,
-            unlocks = listOf(VmuKeys.TRASH_CAN),
+            unlocks = listOf(VmuKeys.TRASH_CAN, VmuKeys.TRASH_CAN_FLUID, VmuKeys.TRASH_CAN_ENERGY),
         )
     }
 
     private fun registerGuide() {
         val page = SimpleStaticGuidePage(VmuKeys.LOGISTICS)
-        RebarRegistry.ITEMS[VmuKeys.TRASH_CAN]?.createNewItemStack()?.let { page.addItem(it) }
+        for (key in listOf(VmuKeys.TRASH_CAN, VmuKeys.TRASH_CAN_FLUID, VmuKeys.TRASH_CAN_ENERGY)) {
+            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
+        }
         VmuGuide.addCategory(page, VmuKeys.TRASH_CAN, MATERIAL)
     }
 }
