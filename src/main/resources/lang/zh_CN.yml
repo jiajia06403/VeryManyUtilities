@@ -17,7 +17,7 @@ item:
       <arrow> 多个消音器的效果叠加
 
   rain_muffler:
-    name: "雨声消音器"
+    name: "消音器(仿若无雨)"
     lore: |-
       <arrow> 消除周围 %radius% 格内的雨声与雨粒子
       <arrow> 不改变世界实际天气

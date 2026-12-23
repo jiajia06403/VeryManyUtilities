@@ -17,7 +17,7 @@ item:
       <arrow> Multiple mufflers stack
 
   rain_muffler:
-    name: "Rain Muffler"
+    name: "Rain Muffler (No Rain)"
     lore: |-
       <arrow> Silences rain sounds and particles within %radius% blocks
       <arrow> Does not change the actual world weather
