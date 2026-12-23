@@ -21,8 +21,10 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.event.player.PlayerQuitEvent
+import java.lang.reflect.Constructor
 import java.lang.reflect.Field
 import java.lang.reflect.Method
+import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -31,11 +33,15 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 消音器管理器：维护已放置的消音器位置，并为每个在线玩家的 Netty 连接注入出站拦截器。
  *
  * 拦截 `ClientboundSoundPacket`（固定坐标声音）与 `ClientboundSoundEntityPacket`（实体声音），
- * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减；多个消音器覆盖同一位置时衰减相乘。
- * 音乐 / 唱片 / 界面 / 语音 / 天气 / 总音量不受影响。
+ * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减；多个消音器覆盖同一位置时取衰减最强的一个，
+ * 不叠加，避免多个消音器把声音压成完全静音。
+ *
+ * 音乐 / 唱片（`music_disc.*`）/ 界面 / 语音 / 天气 / 总音量不受影响；
+ * 音符盒等同样属于 `records` 分类但不是唱片的声音仍会被消音。
  *
  * 位置缓存在并发容器里，Netty 线程只读缓存，不直接访问 Bukkit 世界 API；
- * 烟雾粒子通过主线程任务生成。
+ * 烟雾粒子通过主线程任务生成。每个玩家收到的是按自身音量新建的数据包，
+ * 不会因为多个玩家共享同一个数据包而让音量被重复衰减。
  */
 object SoundMufflerManager : Listener {
 
@@ -43,8 +49,12 @@ object SoundMufflerManager : Listener {
     private const val SOUND_PACKET = "net.minecraft.network.protocol.game.ClientboundSoundPacket"
     private const val SOUND_ENTITY_PACKET = "net.minecraft.network.protocol.game.ClientboundSoundEntityPacket"
 
-    /** 不受消音器影响的声音类别（小写枚举名）。 */
-    private val IGNORED_SOURCES = setOf("master", "music", "records", "voice", "ui", "weather")
+    /** 完全不受消音器影响的声音类别（小写，取自 `SoundSource.toString()`）。 */
+    private val IGNORED_SOURCES = setOf("master", "music", "voice", "ui", "weather")
+
+    /** `records` 分类同时包含唱片与音符盒，只忽略其中的唱片。 */
+    private const val RECORDS_SOURCE = "records"
+    private const val MUSIC_DISC_PREFIX = "music_disc."
 
     /** 同一消音器两次烟雾粒子之间的最小间隔。 */
     private const val SMOKE_COOLDOWN_MS = 200L
@@ -86,7 +96,7 @@ object SoundMufflerManager : Listener {
 
     // ---- 消音器登记 ----
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockPlace(event: RebarBlockPlaceEvent) {
         if (event.rebarBlock is SoundMufflerBlock) register(event.block)
     }
@@ -96,7 +106,7 @@ object SoundMufflerManager : Listener {
         if (event.rebarBlock is SoundMufflerBlock) register(event.block)
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockBreak(event: RebarBlockBreakEvent) {
         if (event.rebarBlock is SoundMufflerBlock) unregister(event.block)
     }
@@ -189,89 +199,172 @@ object SoundMufflerManager : Listener {
 
     // ---- 出站声音数据包拦截 ----
 
+    private sealed class Outcome {
+        /** 不修改，按原包发送。 */
+        data object Pass : Outcome()
+
+        /** 完全丢弃数据包。 */
+        data object Drop : Outcome()
+
+        /** 用新建的数据包替换原包发送。 */
+        class Replace(val packet: Any) : Outcome()
+    }
+
     private class SoundMufflerChannelHandler(
         private val playerId: UUID,
         private val serverPlayer: Any,
     ) : ChannelDuplexHandler() {
 
         override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
-            val drop = try {
+            val outcome = try {
                 intercept(msg)
             } catch (_: Throwable) {
-                false
+                Outcome.Pass
             }
-            if (drop) {
-                // 丢弃数据包时仍需完成 promise，避免调用方挂起。
-                promise.setSuccess()
-                return
+            when (outcome) {
+                is Outcome.Drop -> {
+                    // 丢弃数据包时仍需完成 promise，避免调用方挂起。
+                    promise.setSuccess()
+                }
+                is Outcome.Replace -> super.write(ctx, outcome.packet, promise)
+                is Outcome.Pass -> super.write(ctx, msg, promise)
             }
-            super.write(ctx, msg, promise)
         }
 
-        /** 返回 true 表示该声音应完全丢弃（衰减后音量为 0 或无法改写音量）。 */
-        private fun intercept(msg: Any): Boolean {
+        private fun intercept(msg: Any): Outcome {
             val className = msg.javaClass.name
             val isEntityPacket = className == SOUND_ENTITY_PACKET
-            if (className != SOUND_PACKET && !isEntityPacket) return false
+            if (className != SOUND_PACKET && !isEntityPacket) return Outcome.Pass
 
-            val worldId = playerWorlds[playerId] ?: return false
-            val sourceName = Reflect.noArgMethod(msg.javaClass, "getSource")?.invoke(msg)?.toString()?.lowercase()
-                ?: return false
-            if (sourceName in IGNORED_SOURCES) return false
+            val worldId = playerWorlds[playerId] ?: return Outcome.Pass
+            val sourceName = Reflect.noArgMethod(msg.javaClass, "getSource")
+                ?.invoke(msg)?.toString()?.lowercase() ?: return Outcome.Pass
+            if (sourceName in IGNORED_SOURCES) return Outcome.Pass
+            if (sourceName == RECORDS_SOURCE && isMusicDisc(msg)) return Outcome.Pass
 
-            val position = (if (isEntityPacket) entityPosition(msg) else soundPosition(msg)) ?: return false
+            val entity: Any?
+            val position: Triple<Double, Double, Double>
+            if (isEntityPacket) {
+                val target = entityTarget(msg) ?: return Outcome.Pass
+                entity = target.first
+                position = target.second
+            } else {
+                entity = null
+                position = soundPositionOf(msg) ?: return Outcome.Pass
+            }
             val (x, y, z) = position
 
-            val list = mufflers[worldId] ?: return false
-            if (list.isEmpty()) return false
+            val list = mufflers[worldId] ?: return Outcome.Pass
+            if (list.isEmpty()) return Outcome.Pass
 
-            var factor = 1.0
+            // 多个消音器覆盖同一位置时取最强衰减，不叠乘。
+            var bestReduction = 0.0
             var smokePoint: MufflerPoint? = null
             for (point in list) {
                 val dx = x - point.x
                 val dy = y - point.y
                 val dz = z - point.z
                 if (dx * dx + dy * dy + dz * dz <= point.radiusSq) {
-                    factor *= (1.0 - point.reduction).coerceIn(0.0, 1.0)
+                    if (point.reduction > bestReduction) bestReduction = point.reduction
                     if (smokePoint == null) smokePoint = point
                 }
             }
-            if (factor >= 1.0) return false
+            if (bestReduction <= 0.0) return Outcome.Pass
 
-            if (smokePoint != null) scheduleSmoke(smokePoint)
+            smokePoint?.let { scheduleSmoke(it) }
 
-            val currentVolume = volumeField(msg)?.getFloat(msg) ?: return true
+            val factor = (1.0 - bestReduction).coerceIn(0.0, 1.0)
+            val currentVolume = volumeOf(msg) ?: return Outcome.Pass
             val newVolume = (currentVolume * factor).toFloat()
-            if (newVolume <= 0.0001f) return true
-            val field = volumeField(msg) ?: return true
+            if (newVolume <= 0.0001f) return Outcome.Drop
+
+            // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
+            val cloned = cloneWithVolume(msg, isEntityPacket, entity, newVolume)
+            if (cloned != null) return Outcome.Replace(cloned)
+
+            // 构造失败时退回原地修改音量。
+            val field = volumeField(msg) ?: return Outcome.Pass
             return try {
                 field.setFloat(msg, newVolume)
-                false
+                Outcome.Pass
             } catch (_: Throwable) {
-                true
+                Outcome.Drop
             }
         }
 
-        private fun soundPosition(msg: Any): Triple<Double, Double, Double>? {
-            return runCatching {
-                val x = Reflect.noArgMethod(msg.javaClass, "getX")?.invoke(msg) as? Double ?: return null
-                val y = Reflect.noArgMethod(msg.javaClass, "getY")?.invoke(msg) as? Double ?: return null
-                val z = Reflect.noArgMethod(msg.javaClass, "getZ")?.invoke(msg) as? Double ?: return null
-                Triple(x, y, z)
-            }.getOrNull()
+        private fun entityTarget(msg: Any): Pair<Any, Triple<Double, Double, Double>>? {
+            val id = Reflect.noArgMethod(msg.javaClass, "getId")?.invoke(msg) as? Int ?: return null
+            val level = Reflect.noArgMethod(serverPlayer.javaClass, "level")?.invoke(serverPlayer) ?: return null
+            val getEntity = Reflect.method(level.javaClass, "getEntity", Int::class.javaPrimitiveType!!) ?: return null
+            val entity = getEntity.invoke(level, id) ?: return null
+            val x = Reflect.noArgMethod(entity.javaClass, "getX")?.invoke(entity) as? Double ?: return null
+            val y = Reflect.noArgMethod(entity.javaClass, "getY")?.invoke(entity) as? Double ?: return null
+            val z = Reflect.noArgMethod(entity.javaClass, "getZ")?.invoke(entity) as? Double ?: return null
+            return entity to Triple(x, y, z)
         }
 
-        private fun entityPosition(msg: Any): Triple<Double, Double, Double>? {
-            return runCatching {
-                val id = Reflect.noArgMethod(msg.javaClass, "getId")?.invoke(msg) as? Int ?: return null
-                val level = Reflect.noArgMethod(serverPlayer.javaClass, "level")?.invoke(serverPlayer) ?: return null
-                val getEntity = Reflect.method(level.javaClass, "getEntity", Int::class.javaPrimitiveType!!) ?: return null
-                val entity = getEntity.invoke(level, id) ?: return null
-                val x = Reflect.noArgMethod(entity.javaClass, "getX")?.invoke(entity) as? Double ?: return null
-                val y = Reflect.noArgMethod(entity.javaClass, "getY")?.invoke(entity) as? Double ?: return null
-                val z = Reflect.noArgMethod(entity.javaClass, "getZ")?.invoke(entity) as? Double ?: return null
-                Triple(x, y, z)
-            }.getOrNull()
+        private fun volumeOf(msg: Any): Float? =
+            (Reflect.noArgMethod(msg.javaClass, "getVolume")?.invoke(msg) as? Number)?.toFloat()
+    }
+
+    /**
+     * 判断声音是否为唱片（`music_disc.*`）。`records` 分类同时被音符盒使用，
+     * 需要靠声音事件 id 区分；无法解析时按唱片处理（保守忽略）。
+     */
+    private fun isMusicDisc(msg: Any): Boolean {
+        val holder = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg) ?: return true
+        val event = Reflect.noArgMethod(holder.javaClass, "value")?.invoke(holder) ?: return true
+        val id = Reflect.noArgMethod(event.javaClass, "location")?.invoke(event)?.toString() ?: return true
+        return id.substringAfter(':').startsWith(MUSIC_DISC_PREFIX)
+    }
+
+    /** 用新的音量构造一个同内容的数据包；失败返回 null。 */
+    private fun cloneWithVolume(msg: Any, isEntityPacket: Boolean, entity: Any?, volume: Float): Any? {
+        return runCatching {
+            val sound = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg) ?: return null
+            val source = Reflect.noArgMethod(msg.javaClass, "getSource")?.invoke(msg) ?: return null
+            val pitch = (Reflect.noArgMethod(msg.javaClass, "getPitch")?.invoke(msg) as? Number)?.toFloat() ?: 1.0f
+            val seed = (Reflect.noArgMethod(msg.javaClass, "getSeed")?.invoke(msg) as? Number)?.toLong() ?: 0L
+            if (isEntityPacket) {
+                val target = entity ?: return null
+                val ctor = packetConstructor(msg.javaClass, entity = true) ?: return null
+                ctor.newInstance(sound, source, target, volume, pitch, seed)
+            } else {
+                val pos = soundPositionOf(msg) ?: return null
+                val ctor = packetConstructor(msg.javaClass, entity = false) ?: return null
+                ctor.newInstance(sound, source, pos.first, pos.second, pos.third, volume, pitch, seed)
+            }
+        }.getOrNull()
+    }
+
+    private fun soundPositionOf(msg: Any): Triple<Double, Double, Double>? {
+        val x = Reflect.noArgMethod(msg.javaClass, "getX")?.invoke(msg) as? Double ?: return null
+        val y = Reflect.noArgMethod(msg.javaClass, "getY")?.invoke(msg) as? Double ?: return null
+        val z = Reflect.noArgMethod(msg.javaClass, "getZ")?.invoke(msg) as? Double ?: return null
+        return Triple(x, y, z)
+    }
+
+    private fun packetConstructor(clazz: Class<*>, entity: Boolean): Constructor<*>? {
+        val cache = if (entity) entityPacketConstructors else staticPacketConstructors
+        return cache.computeIfAbsent(clazz) { packetClass ->
+            Optional.ofNullable(packetClass.constructors.firstOrNull { matchesConstructor(it, entity) })
+        }.orElse(null)
+    }
+
+    private fun matchesConstructor(ctor: Constructor<*>, entity: Boolean): Boolean {
+        val p = ctor.parameterTypes
+        return if (entity) {
+            p.size == 6 &&
+                p[0].name.endsWith("Holder") &&
+                p[1].name.endsWith("SoundSource") &&
+                p[2].name.endsWith("Entity") &&
+                p[3].name == "float" && p[4].name == "float" && p[5].name == "long"
+        } else {
+            p.size == 8 &&
+                p[0].name.endsWith("Holder") &&
+                p[1].name.endsWith("SoundSource") &&
+                p[2].name == "double" && p[3].name == "double" && p[4].name == "double" &&
+                p[5].name == "float" && p[6].name == "float" && p[7].name == "long"
         }
     }
 
@@ -310,6 +403,8 @@ object SoundMufflerManager : Listener {
 
     private val volumeFields = ConcurrentHashMap<Class<*>, Field>()
     private val missingVolumeFields = ConcurrentHashMap.newKeySet<Class<*>>()
+    private val staticPacketConstructors = ConcurrentHashMap<Class<*>, Optional<Constructor<*>>>()
+    private val entityPacketConstructors = ConcurrentHashMap<Class<*>, Optional<Constructor<*>>>()
 
     private fun volumeField(msg: Any): Field? {
         val clazz = msg.javaClass
@@ -328,7 +423,7 @@ object SoundMufflerManager : Listener {
 
     private object Reflect {
         private val methodCaches = ConcurrentHashMap<Class<*>, Map<String, Method>>()
-        private val paramMethodCaches = ConcurrentHashMap<String, java.util.Optional<Method>>()
+        private val paramMethodCaches = ConcurrentHashMap<String, Optional<Method>>()
 
         fun playerHandle(player: Player): Any? = runCatching {
             player.javaClass.methods
@@ -374,7 +469,7 @@ object SoundMufflerManager : Listener {
         fun method(clazz: Class<*>, name: String, vararg params: Class<*>): Method? {
             val cacheKey = "${clazz.name}#$name(${params.joinToString(",") { it.name }})"
             return paramMethodCaches.computeIfAbsent(cacheKey) {
-                java.util.Optional.ofNullable(runCatching { clazz.getMethod(name, *params) }.getOrNull())
+                Optional.ofNullable(runCatching { clazz.getMethod(name, *params) }.getOrNull())
             }.orElse(null)
         }
     }

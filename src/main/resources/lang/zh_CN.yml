@@ -14,7 +14,7 @@ item:
     lore: |-
       <arrow> 削减周围 %radius% 格内 %reduction% 的音量
       <arrow> 不影响音乐与唱片
-      <arrow> 多个消音器效果可叠加
+      <arrow> 多个消音器的效果不叠加
 
   watering_can:
     name: "洒水壶"

@@ -14,7 +14,7 @@ item:
     lore: |-
       <arrow> Reduces sound volume within %radius% blocks by %reduction%
       <arrow> Does not affect music or records
-      <arrow> Multiple mufflers stack
+      <arrow> Multiple mufflers do not stack
 
   watering_can:
     name: "Watering Can"
