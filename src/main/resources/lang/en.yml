@@ -150,6 +150,13 @@ item:
     name: "Octuple Compressed Sand"
     lore: "<arrow> Equivalent to 43,046,721 Sand"
 
+  trash_can:
+    name: "Trash Can"
+    lore: |-
+      <arrow> Right-click with an item to destroy the entire held stack
+      <arrow> Accepts items from cargo ducts and adjacent cargo blocks
+      <arrow> Anything sent in through logistics is destroyed instantly
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
@@ -159,6 +166,7 @@ research:
   building: "Building Aids"
   environment: "Environment Control"
   compressed: "Compressed Blocks"
+  logistics: "Logistics"
 
 guide:
   page:
@@ -166,3 +174,4 @@ guide:
     building: "Building Aids"
     environment: "Environment Control"
     compressed: "Compressed Blocks"
+    logistics: "Logistics"

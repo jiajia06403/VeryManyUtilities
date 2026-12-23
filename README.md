@@ -12,14 +12,16 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（含方块/实体声音与发射器等本地事件音效），不影响音乐 / 唱片 / 界面；消音时冒出少量黑烟粒子；多个消音器效果叠乘（每个再 ×0.1，同 ExU 1.7.10）。配方：白色羊毛 ×8 + 音符盒 ×1 |
 | 环境控制 | **雨声消音器** | 只消除半径 64 格内的雨声与雨粒子，只影响客户端表现、不改变世界天气。配方：白色羊毛 ×8 + 水桶 ×1 |
 | 压缩方块 | **压缩方块** | 原始 ExU 的 4 种压缩方块（圆石 / 泥土 / 沙砾 / 沙子 × 1–8 重压缩，共 32 种，可放置）。9 个低一级物品合成 1 个高一级，1 个高一级可拆回 9 个低一级 |
+| 物流 | **垃圾桶** | 支持 Pylon 货运系统：六面均可接收货管道 / 相邻货运方块送入的物品并立即销毁；手持物品右键可销毁整组物品。配方：铁锭 ×8 + 漏斗 ×1 |
 
 研究（同类合并）：
 
 - **建筑辅助（building）**：解锁天使方块
 - **环境控制（environment）**：解锁消音器、雨声消音器
 - **压缩方块（compressed）**：解锁全部 32 种压缩方块
+- **物流（logistics）**：解锁垃圾桶
 
-指南根页 `utilities` 下按建筑 / 环境 / 压缩方块分类展示。
+指南根页 `utilities` 下按建筑 / 环境 / 压缩方块 / 物流分类展示。
 
 ## 与原版 ExU 的差异 / 排除项
 
@@ -62,5 +64,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - 消音器通过反射在每个在线玩家的 Netty 通道出站方向注入拦截器，改写 `ClientboundSoundPacket` / `ClientboundSoundEntityPacket` 的音量字段，并丢弃消音器范围内的 `ClientboundLevelEventPacket` 本地音效事件（如发射器）；不依赖客户端模组。
 - 雨声消音器使用 Paper 单人天气 API `setPlayerWeather(CLEAR)` / `resetPlayerWeather()`，让范围内且正在下雨时的玩家客户端不再渲染雨粒子、不再播放雨声；每 0.5 秒同步一次状态。
 - 压缩方块：4 种材料 × 8 级共 32 个可放置方块/物品（共用 `CompressedBlock` / `CompressedBlockItem`），升压 / 降压共 64 条有序配方，配方原料使用精确物品匹配以避免同材质误判（如原版方块与压缩物品）。
+- 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

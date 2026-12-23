@@ -150,6 +150,13 @@ item:
     name: "八重压缩沙子"
     lore: "<arrow> 相当于 43,046,721 个沙子"
 
+  trash_can:
+    name: "垃圾桶"
+    lore: |-
+      <arrow> 手持物品右键可直接销毁整组物品
+      <arrow> 支持货运管道与相邻货运方块输入
+      <arrow> 通过物流送入的物品会被立即销毁
+
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
@@ -159,6 +166,7 @@ research:
   building: "建筑辅助"
   environment: "环境控制"
   compressed: "压缩方块"
+  logistics: "物流"
 
 guide:
   page:
@@ -166,3 +174,4 @@ guide:
     building: "建筑辅助"
     environment: "环境控制"
     compressed: "压缩方块"
+    logistics: "物流"

@@ -5,6 +5,7 @@ import io.github.verymanyutilites.block.AngelBlockBreakListener
 import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.sound.SoundMufflerManager
+import io.github.verymanyutilites.trash.TrashCan
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
@@ -46,6 +47,7 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
 
         // 各功能模块自带物品/方块/配方/研究/指南页注册。
         CompressedBlocks.initialize()
+        TrashCan.initialize()
     }
 
     override fun onDisable() {

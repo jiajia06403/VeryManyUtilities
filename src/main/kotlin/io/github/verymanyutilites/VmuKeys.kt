@@ -31,5 +31,11 @@ object VmuKeys {
     /** 压缩方块：`compressed_<type>_<tier>`，tier 为 1..8。 */
     fun compressed(type: String, tier: Int): NamespacedKey = key("compressed_${type}_$tier")
 
+    // ---- 垃圾桶（物流）----
+    val TRASH_CAN: NamespacedKey by lazy { key("trash_can") }
+
+    /** 物流分类（研究 / 指南页 key）。 */
+    val LOGISTICS: NamespacedKey by lazy { key("logistics") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }
