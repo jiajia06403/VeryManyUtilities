@@ -1,0 +1,48 @@
+package io.github.verymanyutilites
+
+import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.verymanyutilites.block.AngelBlockBreakListener
+import io.github.verymanyutilites.sound.SoundMufflerManager
+import org.bukkit.Material
+import org.bukkit.plugin.java.JavaPlugin
+import java.util.Locale
+
+/**
+ * 插件入口。
+ *
+ * 注册顺序与 RebarIllumination 一致：物品 → 方块 → 配方 → 研究 → 指南。
+ */
+class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
+
+    companion object {
+        lateinit var instance: VeryManyUtilitesAddon
+            private set
+    }
+
+    override val javaPlugin: JavaPlugin
+        get() = this
+
+    override val defaultLanguage: Locale
+        get() = Locale.ENGLISH
+
+    override val material: Material
+        get() = Material.QUARTZ_BLOCK
+
+    override fun onEnable() {
+        instance = this
+        registerWithRebar()
+
+        server.pluginManager.registerEvents(AngelBlockBreakListener, this)
+        SoundMufflerManager.initialize(this)
+
+        VmuItems.initialize()
+        VmuBlocks.initialize()
+        VmuRecipes.initialize()
+        VmuResearch.initialize()
+        VmuGuide.initialize()
+    }
+
+    override fun onDisable() {
+        SoundMufflerManager.shutdown()
+    }
+}

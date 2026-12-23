@@ -1,0 +1,9 @@
+.idea/
+.workbuddy/
+.gradle/
+.kotlin/
+.vscode/
+build/
+run/
+bin/
+*.miora

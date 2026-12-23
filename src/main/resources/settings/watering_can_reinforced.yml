@@ -1,0 +1,12 @@
+# 最大水量（格）；无限水模式下仅作占位
+capacity: 1
+# 每次成功浇水后消耗 1 格水的概率（0–1）；无限水模式下无效
+use-chance: 0.0
+# 作用范围为 (2 × radius + 1)，2 = 5×5
+radius: 2
+# 每次浇水对每个可生长方块额外触发的随机刻次数
+growth-ticks: 3
+# 是否可以用水源装水
+refillable: false
+# 是否无需装水、无限使用
+infinite: true
