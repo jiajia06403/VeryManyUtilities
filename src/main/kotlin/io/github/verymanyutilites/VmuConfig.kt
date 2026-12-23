@@ -31,17 +31,6 @@ object VmuConfig {
         val smoke: Boolean,
     )
 
-    data class WateringCanSettings(
-        /** 最大水量（格）；强化洒水壶为无限水，忽略此项。 */
-        val capacity: Int,
-        /** 每次成功浇水后消耗 1 格水的概率（0–1）；强化洒水壶为无限水，忽略此项。 */
-        val useChance: Double,
-        /** 作用范围为 `(2 × radius + 1) × (2 × radius + 1)`；1 = 3×3，2 = 5×5。 */
-        val radius: Int,
-        /** 每次浇水对每个可生长方块额外触发的随机刻次数。 */
-        val growthTicks: Int,
-    )
-
     val angelBlock: AngelBlockSettings by lazy {
         val section = settings(VmuKeys.ANGEL_BLOCK, "angel_block")
         val reach = section.get("reach", ConfigAdapter.DOUBLE, 5.0).coerceIn(1.0, 8.0)
@@ -55,38 +44,6 @@ object VmuConfig {
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
             reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.9).coerceIn(0.0, 1.0),
             smoke = section.get("particle", ConfigAdapter.BOOLEAN, true),
-        )
-    }
-
-    val wateringCan: WateringCanSettings by lazy {
-        wateringCan(VmuKeys.WATERING_CAN, "watering_can", WateringCanSettings(
-            capacity = 32,
-            useChance = 0.25,
-            radius = 1,
-            growthTicks = 1,
-        ))
-    }
-
-    val wateringCanReinforced: WateringCanSettings by lazy {
-        wateringCan(VmuKeys.WATERING_CAN_REINFORCED, "watering_can_reinforced", WateringCanSettings(
-            capacity = 1,
-            useChance = 0.0,
-            radius = 2,
-            growthTicks = 3,
-        ))
-    }
-
-    private fun wateringCan(
-        key: org.bukkit.NamespacedKey,
-        file: String,
-        defaults: WateringCanSettings,
-    ): WateringCanSettings {
-        val section = settings(key, file)
-        return WateringCanSettings(
-            capacity = section.get("capacity", ConfigAdapter.INTEGER, defaults.capacity).coerceIn(1, 10_000),
-            useChance = section.get("use-chance", ConfigAdapter.DOUBLE, defaults.useChance).coerceIn(0.0, 1.0),
-            radius = section.get("radius", ConfigAdapter.INTEGER, defaults.radius).coerceIn(0, 8),
-            growthTicks = section.get("growth-ticks", ConfigAdapter.INTEGER, defaults.growthTicks).coerceIn(1, 16),
         )
     }
 

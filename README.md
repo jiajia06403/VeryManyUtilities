@@ -9,26 +9,22 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 分类 | 物品 | 说明 |
 |---|---|---|
 | 建筑辅助 | **天使方块** | 可以凭空放置在空中（默认最远 5 格，潜行 3 格）；左键瞬间破坏并直接收入背包。配方：金锭 ×1 + 羽毛 ×2 + 黑曜石 ×1 |
-| 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（含音符盒等方块/实体声音），不影响音乐 / 唱片 / 界面；消音时冒出黑烟粒子；多个消音器不叠加。配方：白色羊毛 ×8 + 音符盒 ×1 |
-| 农业辅助 | **洒水壶** | 右键水源装水（不消耗水源）；浇灌 3×3 区域，滋润耕地并加速作物生长；可扑灭火焰、淋湿末影人（不激怒、不瞬移）；每次使用按概率消耗 1 格水，最多 32 格。配方：铁锭 ×4 + 骨粉 + 碗 |
-| 农业辅助 | **强化洒水壶** | 无限水量；浇灌 5×5 区域并触发更多随机刻。配方：洒水壶 + 金锭 ×4 + 钻石 ×1 |
+| 环境控制 | **消音器** | 削减半径 8 格内 90% 的音量（含方块/实体声音与发射器等本地事件音效），不影响音乐 / 唱片 / 界面；消音时冒出少量黑烟粒子；多个消音器不叠加。配方：白色羊毛 ×8 + 音符盒 ×1 |
 
 研究（同类合并）：
 
 - **建筑辅助（building）**：解锁天使方块
 - **环境控制（environment）**：解锁消音器
-- **农业辅助（farming）**：解锁洒水壶、强化洒水壶
 
-指南根页 `utilities` 下按建筑 / 环境 / 农业分类展示。
+指南根页 `utilities` 下按建筑 / 环境分类展示。
 
 ## 与原版 ExU 的差异 / 排除项
 
-按需求不实现：画笔、发电机、管道相关；重度依赖客户端层实现的物品；声呐护目镜、纯色光屏、建筑之杖。
+按需求不实现：画笔、发电机、管道相关；重度依赖客户端层实现的物品；声呐护目镜、纯色光屏、建筑之杖。洒水壶由 Pylon 实现，本插件不包含。
 
-其它差异：
+限制：
 
-- 洒水壶的岩浆加速未实现；草方块长花未实现（改为对草方块 / 菌丝追加随机刻）。
-- 强化洒水壶的配方与"无限水"为本插件自行设计。
+- 玩家**自己的脚步声**由客户端本地播放，不经过服务端声音数据包，服务端插件无法拦截；其他玩家与实体的脚步会被正常消音。
 
 ## 配置
 
@@ -38,8 +34,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 |---|---|---|
 | `angel_block.yml` | `reach` / `sneak-reach` | `5.0` / `3.0` |
 | `sound_muffler.yml` | `radius` / `reduction` / `particle` | `8.0` / `0.9` / `true` |
-| `watering_can.yml` | `capacity` / `use-chance` / `radius` / `growth-ticks` | `32` / `0.25` / `1` / `1` |
-| `watering_can_reinforced.yml` | `radius` / `growth-ticks` | `2` / `3` |
 
 修改后需重启或重载服务器生效。
 
@@ -61,6 +55,6 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 
 ## 实现说明
 
-- 消音器通过反射在每个在线玩家的 Netty 通道出站方向注入拦截器，改写 `ClientboundSoundPacket` / `ClientboundSoundEntityPacket` 的音量字段；不依赖客户端模组。
+- 消音器通过反射在每个在线玩家的 Netty 通道出站方向注入拦截器，改写 `ClientboundSoundPacket` / `ClientboundSoundEntityPacket` 的音量字段，并丢弃消音器范围内的 `ClientboundLevelEventPacket` 本地音效事件（如发射器）；不依赖客户端模组。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。
 - 代码结构参照 [RebarIllumination](https://github.com/rebar-illumination/RebarIllumination)：`VmuKeys` 集中管理 key，`VmuConfig` 集中读取配置，`VmuItems` / `VmuBlocks` / `VmuRecipes` / `VmuResearch` / `VmuGuide` 分别负责注册。

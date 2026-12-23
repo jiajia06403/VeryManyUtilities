@@ -16,42 +16,17 @@ item:
       <arrow> 不影响音乐与唱片
       <arrow> 多个消音器的效果不叠加
 
-  watering_can:
-    name: "洒水壶"
-    lore: |-
-      <arrow> 右键水源装水，不消耗水源
-      <arrow> 浇灌 %radius%×%radius% 区域，加速作物生长
-      <arrow> 可扑灭火焰、淋湿末影人
-      <arrow> 水量：%water_display%
-
-  watering_can_reinforced:
-    name: "强化洒水壶"
-    lore: |-
-      <arrow> 无限水量
-      <arrow> 浇灌 %radius%×%radius% 区域
-      <arrow> 作物生长速度更快
-
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
     blocked: "此处无法放置天使方块"
-  watering_can:
-    empty: "洒水壶里没有水了"
-    already_full: "洒水壶已经装满了"
-    filled: "已装满水（%capacity% 格）"
-    no_target: "这里没有可以浇灌的东西"
-    used_up: "洒水壶里的水用完了"
-    fire_extinguished: "已扑灭身上的火焰"
-    fire_extinguished_empty: "已扑灭身上的火焰，洒水壶里的水用完了"
 
 research:
   building: "建筑辅助"
   environment: "环境控制"
-  farming: "农业辅助"
 
 guide:
   page:
     utilities: "超多实用设备"
     building: "建筑辅助"
     environment: "环境控制"
-    farming: "农业辅助"

@@ -16,42 +16,17 @@ item:
       <arrow> Does not affect music or records
       <arrow> Multiple mufflers do not stack
 
-  watering_can:
-    name: "Watering Can"
-    lore: |-
-      <arrow> Right-click a water source to fill without consuming it
-      <arrow> Waters a %radius%×%radius% area to speed up crop growth
-      <arrow> Can extinguish fires and drench endermen
-      <arrow> Water: %water_display%
-
-  watering_can_reinforced:
-    name: "Reinforced Watering Can"
-    lore: |-
-      <arrow> Infinite water
-      <arrow> Waters a %radius%×%radius% area
-      <arrow> Crops grow even faster
-
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
     blocked: "Cannot place an angel block here"
-  watering_can:
-    empty: "The watering can is empty"
-    already_full: "The watering can is already full"
-    filled: "Filled with water (%capacity% uses)"
-    no_target: "There is nothing to water here"
-    used_up: "The watering can has run out of water"
-    fire_extinguished: "Extinguished the fire on you"
-    fire_extinguished_empty: "Extinguished the fire on you, and used up the last of the water"
 
 research:
   building: "Building Aids"
   environment: "Environment Control"
-  farming: "Farming Aids"
 
 guide:
   page:
     utilities: "Very Many Utilites"
     building: "Building Aids"
     environment: "Environment Control"
-    farming: "Farming Aids"

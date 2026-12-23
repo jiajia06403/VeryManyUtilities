@@ -8,7 +8,7 @@ import org.bukkit.Material
 import org.bukkit.NamespacedKey
 
 /**
- * 三类研究，每类把同类物品合并解锁。
+ * 研究按分类合并，同类物品一次解锁。
  */
 object VmuResearch {
 
@@ -21,15 +21,9 @@ object VmuResearch {
         )
         register(
             VmuKeys.ENVIRONMENT,
-            Material.NOTE_BLOCK,
+            Material.WHITE_WOOL,
             cost = 25,
             unlocks = listOf(VmuKeys.SOUND_MUFFLER),
-        )
-        register(
-            VmuKeys.FARMING,
-            Material.WHEAT_SEEDS,
-            cost = 50,
-            unlocks = listOf(VmuKeys.WATERING_CAN, VmuKeys.WATERING_CAN_REINFORCED),
         )
     }
 

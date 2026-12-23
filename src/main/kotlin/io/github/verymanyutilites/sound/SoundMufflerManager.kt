@@ -32,7 +32,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * 消音器管理器：维护已放置的消音器位置，并为每个在线玩家的 Netty 连接注入出站拦截器。
  *
- * 拦截 `ClientboundSoundPacket`（固定坐标声音）与 `ClientboundSoundEntityPacket`（实体声音），
+ * 拦截 `ClientboundSoundPacket`（固定坐标声音）、`ClientboundSoundEntityPacket`（实体声音）
+ * 与 `ClientboundLevelEventPacket`（客户端本地播放的方块/环境音效，如发射器），
  * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减；多个消音器覆盖同一位置时取衰减最强的一个，
  * 不叠加，避免多个消音器把声音压成完全静音。
  *
@@ -42,12 +43,28 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 位置缓存在并发容器里，Netty 线程只读缓存，不直接访问 Bukkit 世界 API；
  * 烟雾粒子通过主线程任务生成。每个玩家收到的是按自身音量新建的数据包，
  * 不会因为多个玩家共享同一个数据包而让音量被重复衰减。
+ *
+ * 说明：玩家自己的脚步声由客户端本地播放，不经过服务端声音数据包，无法在服务端拦截。
  */
 object SoundMufflerManager : Listener {
 
     private const val HANDLER_NAME = "verymanyutilites_sound_muffler"
     private const val SOUND_PACKET = "net.minecraft.network.protocol.game.ClientboundSoundPacket"
     private const val SOUND_ENTITY_PACKET = "net.minecraft.network.protocol.game.ClientboundSoundEntityPacket"
+    private const val LEVEL_EVENT_PACKET = "net.minecraft.network.protocol.game.ClientboundLevelEventPacket"
+
+    /** 客户端本地播放的纯音效事件 id 区间（`LevelEvent`，含发射器/门/铁砧等）；粒子类事件不在其中。 */
+    private const val SOUND_LEVEL_EVENT_MIN = 1000
+    private const val SOUND_LEVEL_EVENT_MAX = 1054
+    private const val SOUND_LEVEL_EVENT_ALT_MIN = 1500
+    private const val SOUND_LEVEL_EVENT_ALT_MAX = 1504
+
+    /** 唱片机事件：与音乐/唱片一样不受消音器影响。 */
+    private const val LEVEL_EVENT_JUKEBOX_PLAY = 1010
+    private const val LEVEL_EVENT_JUKEBOX_STOP = 1011
+
+    /** 衰减后音量低于该值的极轻声音（如远处脚步）直接丢弃，避免 90% 衰减后仍可听见。 */
+    private const val AUDIBLE_VOLUME_THRESHOLD = 0.02f
 
     /** 完全不受消音器影响的声音类别（小写，取自 `SoundSource.toString()`）。 */
     private val IGNORED_SOURCES = setOf("master", "music", "voice", "ui", "weather")
@@ -57,7 +74,7 @@ object SoundMufflerManager : Listener {
     private const val MUSIC_DISC_PREFIX = "music_disc."
 
     /** 同一消音器两次烟雾粒子之间的最小间隔。 */
-    private const val SMOKE_COOLDOWN_MS = 200L
+    private const val SMOKE_COOLDOWN_MS = 300L
 
     private data class MufflerPoint(
         val worldId: UUID,
@@ -233,6 +250,8 @@ object SoundMufflerManager : Listener {
 
         private fun intercept(msg: Any): Outcome {
             val className = msg.javaClass.name
+            if (className == LEVEL_EVENT_PACKET) return interceptLevelEvent(msg)
+
             val isEntityPacket = className == SOUND_ENTITY_PACKET
             if (className != SOUND_PACKET && !isEntityPacket) return Outcome.Pass
 
@@ -257,26 +276,13 @@ object SoundMufflerManager : Listener {
             val list = mufflers[worldId] ?: return Outcome.Pass
             if (list.isEmpty()) return Outcome.Pass
 
-            // 多个消音器覆盖同一位置时取最强衰减，不叠乘。
-            var bestReduction = 0.0
-            var smokePoint: MufflerPoint? = null
-            for (point in list) {
-                val dx = x - point.x
-                val dy = y - point.y
-                val dz = z - point.z
-                if (dx * dx + dy * dy + dz * dz <= point.radiusSq) {
-                    if (point.reduction > bestReduction) bestReduction = point.reduction
-                    if (smokePoint == null) smokePoint = point
-                }
-            }
-            if (bestReduction <= 0.0) return Outcome.Pass
+            val match = strongestMuffler(list, x, y, z) ?: return Outcome.Pass
+            match.second?.let { scheduleSmoke(it) }
 
-            smokePoint?.let { scheduleSmoke(it) }
-
-            val factor = (1.0 - bestReduction).coerceIn(0.0, 1.0)
+            val factor = (1.0 - match.first).coerceIn(0.0, 1.0)
             val currentVolume = volumeOf(msg) ?: return Outcome.Pass
             val newVolume = (currentVolume * factor).toFloat()
-            if (newVolume <= 0.0001f) return Outcome.Drop
+            if (newVolume < AUDIBLE_VOLUME_THRESHOLD) return Outcome.Drop
 
             // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
             val cloned = cloneWithVolume(msg, isEntityPacket, entity, newVolume)
@@ -290,6 +296,65 @@ object SoundMufflerManager : Listener {
             } catch (_: Throwable) {
                 Outcome.Drop
             }
+        }
+
+        /**
+         * `ClientboundLevelEventPacket` 音效（发射器、门、铁砧等）由客户端在本地播放，包内没有音量字段，
+         * 无法按比例衰减；命中消音器时直接丢弃该包，粒子类事件不在处理范围。
+         */
+        private fun interceptLevelEvent(msg: Any): Outcome {
+            val type = (Reflect.noArgMethod(msg.javaClass, "getType")?.invoke(msg) as? Number)?.toInt()
+                ?: return Outcome.Pass
+            if (!isSoundLevelEvent(type)) return Outcome.Pass
+
+            val position = levelEventPosition(msg) ?: return Outcome.Pass
+            val worldId = playerWorlds[playerId] ?: return Outcome.Pass
+            val list = mufflers[worldId] ?: return Outcome.Pass
+            if (list.isEmpty()) return Outcome.Pass
+
+            val match = strongestMuffler(list, position.first, position.second, position.third)
+                ?: return Outcome.Pass
+            match.second?.let { scheduleSmoke(it) }
+            return Outcome.Drop
+        }
+
+        private fun isSoundLevelEvent(type: Int): Boolean {
+            if (type == LEVEL_EVENT_JUKEBOX_PLAY || type == LEVEL_EVENT_JUKEBOX_STOP) return false
+            return (type in SOUND_LEVEL_EVENT_MIN..SOUND_LEVEL_EVENT_MAX) ||
+                (type in SOUND_LEVEL_EVENT_ALT_MIN..SOUND_LEVEL_EVENT_ALT_MAX)
+        }
+
+        private fun levelEventPosition(msg: Any): Triple<Double, Double, Double>? {
+            val pos = Reflect.noArgMethod(msg.javaClass, "getPos")?.invoke(msg) ?: return null
+            val x = (Reflect.noArgMethod(pos.javaClass, "getX")?.invoke(pos) as? Number)?.toDouble() ?: return null
+            val y = (Reflect.noArgMethod(pos.javaClass, "getY")?.invoke(pos) as? Number)?.toDouble() ?: return null
+            val z = (Reflect.noArgMethod(pos.javaClass, "getZ")?.invoke(pos) as? Number)?.toDouble() ?: return null
+            return Triple(x + 0.5, y + 0.5, z + 0.5)
+        }
+
+        /**
+         * 返回覆盖该位置的消音器中「最强衰减比例 → 用于冒烟粒子的消音器」。
+         * 多个消音器同时覆盖时取最强衰减，不叠乘。
+         */
+        private fun strongestMuffler(
+            list: List<MufflerPoint>,
+            x: Double,
+            y: Double,
+            z: Double,
+        ): Pair<Double, MufflerPoint?>? {
+            var bestReduction = 0.0
+            var smokePoint: MufflerPoint? = null
+            for (point in list) {
+                val dx = x - point.x
+                val dy = y - point.y
+                val dz = z - point.z
+                if (dx * dx + dy * dy + dz * dz <= point.radiusSq) {
+                    if (point.reduction > bestReduction) bestReduction = point.reduction
+                    if (smokePoint == null) smokePoint = point
+                }
+            }
+            if (bestReduction <= 0.0) return null
+            return bestReduction to smokePoint
         }
 
         private fun entityTarget(msg: Any): Pair<Any, Triple<Double, Double, Double>>? {
@@ -393,7 +458,7 @@ object SoundMufflerManager : Listener {
                 world.spawnParticle(
                     Particle.LARGE_SMOKE,
                     point.x, point.y + 0.6, point.z,
-                    4, 0.2, 0.15, 0.2, 0.02,
+                    1, 0.08, 0.05, 0.08, 0.01,
                 )
             })
         }
