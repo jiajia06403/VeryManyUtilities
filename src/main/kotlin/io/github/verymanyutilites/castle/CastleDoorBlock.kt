@@ -23,7 +23,7 @@ import org.bukkit.persistence.PersistentDataType
  *
  * 状态机与暮色森林 `CastleDoorBlock` 一致：
  * - [active]：已激活，等待下一次状态切换（[transitionAt] 时刻）；
- * - [vanished]：已暂时消失，物理方块为空气，但 Rebar 方块数据仍保留在原位，
+ * - [vanished]：已暂时消失，物理方块为结构空位，但 Rebar 方块数据仍保留在原位，
  *   因此该位置依然被占用；消失期间原地保留一个 0.125 倍大小的红色染色玻璃展示实体，
  *   到时间后恢复为原方块并移除展示实体；
  * - 状态与切换时刻写入 Rebar 方块 PDC，展示实体通过 [EntityHolderRebarBlock] 持久化，

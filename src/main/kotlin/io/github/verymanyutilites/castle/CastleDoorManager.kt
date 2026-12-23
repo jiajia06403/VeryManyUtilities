@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
  * - 相邻门的连锁激活延迟 ×2（4 tick / 级）。
  *
  * 开关门均不播放音效、不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
- * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为空气，
+ * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
  * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.fullTime`）
  * 持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
  */
@@ -124,11 +124,11 @@ object CastleDoorManager : Listener {
     private fun isPowered(block: Block): Boolean =
         block.isBlockPowered || block.isBlockIndirectlyPowered
 
-    /** 校正物理方块：消失中必须是空气，否则必须是该样式对应的方块材质。 */
+    /** 校正物理方块：消失中必须是结构空位，否则必须是该样式对应的方块材质。 */
     private fun normalizePhysicalState(door: CastleDoorBlock) {
         if (!door.isChunkLoaded) return
         val block = door.block
-        val expected = if (door.vanished) Material.AIR else door.schema.material
+        val expected = if (door.vanished) Material.STRUCTURE_VOID else door.schema.material
         if (block.type != expected) {
             block.setType(expected, false)
         }
@@ -205,7 +205,7 @@ object CastleDoorManager : Listener {
         // 激活结束：消失，并安排 80 tick 后恢复。
         door.vanished = true
         door.active = false
-        block.setType(Material.AIR, false)
+        block.setType(Material.STRUCTURE_VOID, false)
         door.showVanishedMarker()
         door.transitionAt = world.fullTime + VANISH_TICKS
 
