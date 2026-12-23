@@ -40,8 +40,13 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 以声音位置为中心、半径 8 格（欧氏距离）内每个消音器都会把音量除以 10（`SoundMuffled#getVolume`），
  * 因此多个消音器效果叠乘（2 个 ×0.01，3 个 ×0.001 …），而不是取最强。
  *
+ * 客户端把单条声音的增益限制在 0~1（数据包里的 `volume > 1` 只扩大可听范围，不会更响），
+ * 所以衰减时先取有效响度 `min(volume, 1)` 再乘系数，保证「单个消音器 = 听感 ×0.1」；
+ * 衰减后低于 `mute-threshold`（默认 0.02）的声音整包丢弃，即完全消音。
+ *
  * 音乐 / 唱片（`music_disc.*`）/ 界面 / 语音 / 天气 / 总音量不受影响；
  * 音符盒等同样属于 `records` 分类但不是唱片的声音仍会被消音。
+ * `master` 只是普通音效分类（`/playsound ... master` 走这一类），照常消音。
  *
  * 位置缓存在并发容器里，Netty 线程只读缓存，不直接访问 Bukkit 世界 API；
  * 烟雾粒子通过主线程任务生成。每个玩家收到的是按自身音量新建的数据包，
@@ -67,10 +72,10 @@ object SoundMufflerManager : Listener {
     private const val LEVEL_EVENT_JUKEBOX_STOP = 1011
 
     /** 衰减后音量低于该值的极轻声音（如远处脚步）直接丢弃，避免 90% 衰减后仍可听见。 */
-    private const val AUDIBLE_VOLUME_THRESHOLD = 0.02f
+    private const val DEFAULT_MUTE_THRESHOLD = 0.02f
 
     /** 完全不受消音器影响的声音类别（小写，取自 `SoundSource.toString()`）。 */
-    private val IGNORED_SOURCES = setOf("master", "music", "voice", "ui", "weather")
+    private val IGNORED_SOURCES = setOf("music", "voice", "ui", "weather")
 
     /** `records` 分类同时包含唱片与音符盒，只忽略其中的唱片。 */
     private const val RECORDS_SOURCE = "records"
@@ -93,8 +98,19 @@ object SoundMufflerManager : Listener {
     private val playerWorlds = ConcurrentHashMap<UUID, UUID>()
     private val smokeCooldowns = ConcurrentHashMap<MufflerPoint, Long>()
 
+    /** 衰减后低于该音量的声音整包丢弃（完全消音），由配置文件 `mute-threshold` 决定。 */
+    @Volatile
+    private var muteThreshold: Float = DEFAULT_MUTE_THRESHOLD
+
+    /** 是否输出消音明细日志（配置文件 `debug`）。 */
+    @Volatile
+    private var debugLogging: Boolean = false
+
     fun initialize(plugin: VeryManyUtilitesAddon) {
         plugin.server.pluginManager.registerEvents(this, plugin)
+        val settings = VmuConfig.soundMuffler
+        muteThreshold = settings.muteThreshold.toFloat()
+        debugLogging = settings.debug
         // 兼容 /reload 或热启用：给已经在线的玩家补注入。
         plugin.server.onlinePlayers.forEach { player ->
             playerWorlds[player.uniqueId] = player.world.uid
@@ -281,8 +297,8 @@ object SoundMufflerManager : Listener {
 
             val factor = muffleFactor(list, x, y, z) ?: return Outcome.Pass
             val currentVolume = volumeOf(msg) ?: return Outcome.Pass
-            val newVolume = (currentVolume * factor).toFloat()
-            if (newVolume < AUDIBLE_VOLUME_THRESHOLD) return Outcome.Drop
+            val newVolume = mutedVolume(currentVolume, factor) ?: return Outcome.Drop
+            if (debugLogging) logMuffle(msg, currentVolume, newVolume)
 
             // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
             val cloned = cloneWithVolume(msg, isEntityPacket, entity, newVolume)
@@ -300,7 +316,7 @@ object SoundMufflerManager : Listener {
 
         /**
          * `ClientboundLevelEventPacket` 音效（发射器、门、铁砧等）由客户端在本地播放，包内没有音量字段，
-         * 无法按比例衰减；命中消音器时直接丢弃该包，粒子类事件不在处理范围。
+         * 无法按比例衰减；命中消音器时直接丢弃该包（完全消音），粒子类事件不在处理范围。
          */
         private fun interceptLevelEvent(msg: Any): Outcome {
             val type = (Reflect.noArgMethod(msg.javaClass, "getType")?.invoke(msg) as? Number)?.toInt()
@@ -371,6 +387,38 @@ object SoundMufflerManager : Listener {
 
         private fun volumeOf(msg: Any): Float? =
             (Reflect.noArgMethod(msg.javaClass, "getVolume")?.invoke(msg) as? Number)?.toFloat()
+
+        /**
+         * 计算消音后的实际音量；返回 null 表示衰减后已低于阈值，应整包丢弃（完全消音）。
+         *
+         * 客户端把单条声音的增益限制在 0~1：数据包里的 `volume > 1` 只是按 `16 × volume`
+         * 扩大可听范围，并不会让声音更响（音符盒固定用 3.0、爆炸等也大于 1）。
+         * 因此必须先取「有效响度」`min(volume, 1)` 再乘衰减系数，
+         * 否则音符盒只会从 1.0 降到 0.3（约 -10dB），达不到「单个消音器 = 听感 ×0.1」。
+         */
+        private fun mutedVolume(currentVolume: Float, factor: Double): Float? {
+            val effective = currentVolume.coerceIn(0.0f, 1.0f)
+            val volume = (effective * factor).toFloat()
+            return if (volume < muteThreshold) null else volume
+        }
+
+        /** 调试用：输出被消音的声音与衰减前后的音量。 */
+        private fun logMuffle(msg: Any, before: Float, after: Float) {
+            val id = soundIdOf(msg) ?: "?"
+            runCatching {
+                VeryManyUtilitesAddon.instance.logger.info(
+                    "[消音器] $id 音量 $before → $after"
+                )
+            }
+        }
+    }
+
+    /** 取声音事件 id（如 `minecraft:block.note_block.harp`），失败返回 null。 */
+    private fun soundIdOf(msg: Any): String? {
+        val holder = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg) ?: return null
+        val event = Reflect.noArgMethod(holder.javaClass, "value")?.invoke(holder) ?: return null
+        val id = Reflect.noArgMethod(event.javaClass, "location")?.invoke(event)?.toString() ?: return null
+        return id
     }
 
     /**
@@ -378,9 +426,7 @@ object SoundMufflerManager : Listener {
      * 需要靠声音事件 id 区分；无法解析时按唱片处理（保守忽略）。
      */
     private fun isMusicDisc(msg: Any): Boolean {
-        val holder = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg) ?: return true
-        val event = Reflect.noArgMethod(holder.javaClass, "value")?.invoke(holder) ?: return true
-        val id = Reflect.noArgMethod(event.javaClass, "location")?.invoke(event)?.toString() ?: return true
+        val id = soundIdOf(msg) ?: return true
         return id.substringAfter(':').startsWith(MUSIC_DISC_PREFIX)
     }
 

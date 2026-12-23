@@ -1,68 +1,66 @@
 package io.github.verymanyutilites.spikes
 
 import io.github.pylonmc.rebar.block.RebarBlock
+import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
-import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
-import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuGuide
 import io.github.verymanyutilites.VmuKeys
 import io.github.verymanyutilites.VmuResearch
+import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.Material
-import org.bukkit.NamespacedKey
-import org.bukkit.inventory.ShapedRecipe
 
 /**
- * 锥刺（复古 ExU Spikes）模块入口：
- * 注册物品、方块、配方、研究分类（defense）与指南页，并启动周期性伤害管理器。
+ * 锥刺（ExU2 Spikes）模块入口：
+ * 注册 6 种锥刺（木 / 石 / 铁 / 金 / 钻石 / 创造）的物品与方块、合成配方、
+ * 研究分类（defense）与指南页，并启动周期性伤害管理器。
  */
 object Spikes {
 
     private val defensePage = SimpleStaticGuidePage(VmuKeys.DEFENSE)
 
     fun initialize() {
-        registerItemAndBlock()
-        registerRecipe()
+        registerItemsAndBlocks()
+        SpikeRecipes.register()
         registerResearch()
         registerGuide()
         SpikesManager.initialize(VeryManyUtilitesAddon.instance)
     }
 
-    private fun registerItemAndBlock() {
-        RebarItem.register(
-            SpikesItem::class.java,
-            ItemStackBuilder.rebar(Material.POLISHED_BLACKSTONE_SLAB, VmuKeys.SPIKES).build(),
-        ).withBlock(VmuKeys.SPIKES)
-
-        RebarBlock.register(SpikesBlock::class.java, Material.POLISHED_BLACKSTONE_SLAB, VmuKeys.SPIKES)
-    }
-
-    /** 铁锭 ×4 + 燧石 ×1 + 磨制黑石台阶 ×1 → 锥刺。 */
-    private fun registerRecipe() {
-        val result = RebarRegistry.ITEMS[VmuKeys.SPIKES]?.createNewItemStack() ?: return
-        val recipeKey = NamespacedKey(VeryManyUtilitesAddon.instance, "crafting/spikes")
-        val recipe = ShapedRecipe(recipeKey, result)
-            .shape("I I", "IFI", " S ")
-        recipe.setIngredient('I', Material.IRON_INGOT)
-        recipe.setIngredient('F', Material.FLINT)
-        recipe.setIngredient('S', Material.POLISHED_BLACKSTONE_SLAB)
-        ShapedRecipeType.addRecipe(ShapedRebarRecipe.fromVanilla(recipe))
+    /**
+     * 所有锥刺共用不可见的 [Material.BARRIER] 作为物理方块（完整碰撞、任意面可放置、防爆），
+     * 物品图标通过 `item_model` 组件覆盖为对应材质；模型完全由展示实体实现。
+     * 物品必须先于同 key 的方块注册（方块 schema 在注册时取同 key 物品作为默认掉落）。
+     */
+    private fun registerItemsAndBlocks() {
+        for (type in SpikeType.entries) {
+            RebarItem.register(
+                SpikesItem::class.java,
+                ItemStackBuilder.rebar(Material.BARRIER, type.key)
+                    .set(DataComponentTypes.ITEM_MODEL, type.material.key)
+                    .build(),
+            ).withBlock(type.key)
+        }
+        for (type in SpikeType.entries) {
+            RebarBlock.register(SpikesBlock::class.java, Material.BARRIER, type.key)
+        }
     }
 
     private fun registerResearch() {
         VmuResearch.register(
             VmuKeys.DEFENSE,
-            Material.POLISHED_BLACKSTONE_SLAB,
+            Material.IRON_SWORD,
             cost = 25,
-            unlocks = listOf(VmuKeys.SPIKES),
+            unlocks = SpikeType.entries.map { it.key },
         )
     }
 
     private fun registerGuide() {
-        RebarRegistry.ITEMS[VmuKeys.SPIKES]?.createNewItemStack()?.let { defensePage.addItem(it) }
-        VmuGuide.addCategory(defensePage, VmuKeys.SPIKES, Material.POLISHED_BLACKSTONE_SLAB)
+        for (type in SpikeType.entries) {
+            RebarRegistry.ITEMS[type.key]?.createNewItemStack()?.let { defensePage.addItem(it) }
+        }
+        VmuGuide.addCategory(defensePage, SpikeType.IRON.key, Material.IRON_BLOCK)
     }
 }

@@ -27,8 +27,12 @@ object VmuConfig {
         val radius: Double,
         /** 音量削减比例，0.9 表示降低 90%。 */
         val reduction: Double,
+        /** 衰减后低于该音量的声音直接完全静音。 */
+        val muteThreshold: Double,
         /** 消音时是否在消音器处产生黑烟粒子。 */
         val smoke: Boolean,
+        /** 是否在控制台输出消音明细（调试用）。 */
+        val debug: Boolean,
     )
 
     val angelBlock: AngelBlockSettings by lazy {
@@ -48,7 +52,9 @@ object VmuConfig {
         SoundMufflerSettings(
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
             reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.9).coerceIn(0.0, 1.0),
+            muteThreshold = section.get("mute-threshold", ConfigAdapter.DOUBLE, 0.02).coerceIn(0.0, 1.0),
             smoke = section.get("particle", ConfigAdapter.BOOLEAN, true),
+            debug = section.get("debug", ConfigAdapter.BOOLEAN, false),
         )
     }
 

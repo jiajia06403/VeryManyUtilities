@@ -5,89 +5,106 @@ import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
 import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
+import io.github.verymanyutilites.VmuKeys
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
-import org.bukkit.block.data.type.Slab
-import org.bukkit.block.data.type.Speleothem
+import org.bukkit.block.data.BlockData
 import org.bukkit.persistence.PersistentDataContainer
+import org.bukkit.persistence.PersistentDataType
+import org.joml.Quaternionf
+import org.joml.Vector3f
 
 /**
- * 锥刺（复古 ExU 尖刺板）：
+ * 锥刺（复刻 ExU2 `BlockSpike`）：
  *
- * 本体是一个磨制黑石下半台阶，台阶顶面上用多块 [org.bukkit.entity.BlockDisplay]
- * 拼出一片高低错落的滴水石锥（[Material.POINTED_DRIPSTONE]，`thickness=tip`、朝上）。
- * 展示实体通过 [EntityHolderRebarBlock] 登记，随方块一起持久化并随方块破坏清理。
+ * 物理方块是一个不可见的 [Material.BARRIER]（完整方块碰撞箱、任意面可放置、防爆），
+ * 可见模型完全由 9 个持久化的 [org.bukkit.entity.BlockDisplay] 拼成：
+ * - 1 块 1/16 格厚的底座（1×1 满宽，对应 ExU2 的 `base` 底板）；
+ * - 8 层逐级收缩的方块展示实体（同一材质，仅缩放），从底座向上堆叠成 4 棱锥（锥形），
+ *   总高 15/16 格，锥尖位于方块顶面中心。
  *
- * 伤害逻辑由 [SpikesManager] 周期性执行。
+ * 贴地 / 贴墙 / 贴顶放置时由 [apex] 决定锥尖朝向，整个模型绕方块中心旋转。
+ * 伤害与各类型的特殊效果由 [SpikesManager] 处理。
  */
 class SpikesBlock : RebarBlock, EntityHolderRebarBlock {
 
     /** 模型完全由展示实体实现，不需要 Rebar 的默认方块贴图实体。 */
     override var disableBlockTextureEntity = true
 
+    /** 本方块的锥刺类型（由注册 key 决定）。 */
+    val type: SpikeType get() = SpikeType.byKey(key) ?: SpikeType.WOOD
+
+    /** 锥尖所指的方向，即放置时点击的方块面；贴地时为 UP。 */
+    internal var apex: BlockFace = BlockFace.UP
+        private set
+
     @Suppress("unused")
     constructor(block: Block, context: BlockCreateContext) : super(block, context) {
-        normalizeBlockData()
-        spawnMissingDisplays()
+        apex = inferApex(context)
+        spawnDisplays()
     }
 
     @Suppress("unused")
     constructor(block: Block, pdc: PersistentDataContainer) : super(block, pdc) {
-        normalizeBlockData()
+        apex = pdc.get(VmuKeys.SPIKE_APEX, PersistentDataType.STRING)
+            ?.let { runCatching { BlockFace.valueOf(it) }.getOrNull() }
+            ?.takeIf { it in CARTESIAN_FACES }
+            ?: BlockFace.UP
     }
 
-    /**
-     * 玩家用台阶物品放置时，原版可能把方块变成上半台阶或双台阶（或含水）。
-     * 这里统一修正为普通下半台阶，避免展示模型与伤害判定错位。
-     */
-    private fun normalizeBlockData() {
-        val slab = Material.POLISHED_BLACKSTONE_SLAB.createBlockData() as Slab
-        slab.type = Slab.Type.BOTTOM
-        slab.isWaterlogged = false
-        if (block.blockData != slab) {
-            block.setBlockData(slab, false)
-        }
+    override fun write(pdc: PersistentDataContainer) {
+        pdc.set(VmuKeys.SPIKE_APEX, PersistentDataType.STRING, apex.name)
     }
 
     /**
      * 区块重新加载后，[EntityHolderRebarBlock] 会从方块 PDC 恢复已登记实体的 UUID，
-     * 持久化的展示实体会随区块一起加载，因此正常情况下这里什么都不做。
+     * 持久化的展示实体会随区块一起加载，正常情况下这里什么都不做。
      * 只有在个别展示实体条目丢失（例如被外部清除）时才补齐，避免重复生成或永久丢失。
      */
     override fun postLoad() {
         spawnMissingDisplays()
     }
 
+    private fun inferApex(context: BlockCreateContext): BlockFace {
+        val face = (context as? BlockCreateContext.PlayerPlace)?.event?.blockFace
+        return if (face != null && face in CARTESIAN_FACES) face else BlockFace.UP
+    }
+
     private fun spawnMissingDisplays() {
         if (!isChunkLoaded) return
         val center = block.location.toCenterLocation()
-        SPIKE_LAYOUT.forEachIndexed { index, spec ->
-            val name = displayName(index)
-            if (getHeldEntityUuid(name) == null) {
-                spawnDisplay(name, center, spec)
-            }
+        val data = type.material.createBlockData()
+        val rotation = rotationFor(apex)
+
+        ensureDisplay(PLATE_ENTITY, center, data, plateTransform(rotation))
+        for (index in 0 until CONE_LAYERS) {
+            ensureDisplay(layerName(index), center, data, layerTransform(rotation, index))
         }
     }
 
-    private fun spawnDisplay(name: String, center: Location, spec: SpikeSpec) {
-        val dripstone = Material.POINTED_DRIPSTONE.createBlockData() as Speleothem
-        dripstone.verticalDirection = BlockFace.UP
-        // tip 的模型是底部约 11/16 格高、向上收尖的细锥，最适合做金属/石质尖刺。
-        dripstone.thickness = Speleothem.Thickness.TIP
-        dripstone.isWaterlogged = false
+    private fun spawnDisplays() {
+        if (!isChunkLoaded) return
+        val center = block.location.toCenterLocation()
+        val data = type.material.createBlockData()
+        val rotation = rotationFor(apex)
 
-        // 展示实体位于方块中心；buildForBlockDisplay 会把变换中心修正到方块中心。
-        // 尖刺底部（模型局部 y = 0）对齐台阶顶面（方块中心高度），并向下嵌入 0.02 格避免悬空缝隙。
-        val baseOffset = spec.height * 0.5 - SPIKE_EMBED
-        val transform = TransformBuilder()
-            .translate(spec.x, baseOffset, spec.z)
-            .rotate(0.0f, Math.toRadians(spec.yaw.toDouble()).toFloat(), 0.0f)
-            .scale(spec.width, spec.height, spec.width)
+        spawnDisplay(PLATE_ENTITY, center, data, plateTransform(rotation))
+        for (index in 0 until CONE_LAYERS) {
+            spawnDisplay(layerName(index), center, data, layerTransform(rotation, index))
+        }
+    }
 
+    private fun ensureDisplay(name: String, center: Location, data: BlockData, transform: TransformBuilder) {
+        if (getHeldEntityUuid(name) == null) {
+            spawnDisplay(name, center, data, transform)
+        }
+    }
+
+    private fun spawnDisplay(name: String, center: Location, data: BlockData, transform: TransformBuilder) {
         val display = BlockDisplayBuilder()
-            .blockData(dripstone)
+            .blockData(data)
             .transformation(transform)
             .viewRange(VIEW_RANGE)
             .persistent(true)
@@ -102,34 +119,74 @@ class SpikesBlock : RebarBlock, EntityHolderRebarBlock {
         addEntity(name, display)
     }
 
-    private fun displayName(index: Int): String = "spike_$index"
+    /** 底座：1×1 底板，厚 1/16 格，中心位于方块底面起 [BASE_THICKNESS] / 2 处。 */
+    private fun plateTransform(rotation: Quaternionf): TransformBuilder =
+        orientedTransform(rotation, BASE_THICKNESS / 2.0, 1.0, BASE_THICKNESS, 1.0)
 
-    /** 单根尖刺的布局：相对方块中心的水平偏移、高度缩放、粗细缩放与绕 Y 轴旋转角度。 */
-    private data class SpikeSpec(
-        val x: Double,
-        val z: Double,
-        val height: Double,
-        val width: Double,
-        val yaw: Float,
-    )
+    /**
+     * 第 [index] 层锥体：高度为 [LAYER_THICKNESS]，边长取该层中点高度处的理论锥体截面宽度
+     * （从底座顶面宽度 1 线性收缩到顶面宽度 0），逐层堆叠即为锥形。
+     */
+    private fun layerTransform(rotation: Quaternionf, index: Int): TransformBuilder {
+        val height = BASE_THICKNESS + (index + 0.5) * LAYER_THICKNESS
+        val width = 1.0 - (index + 0.5) / CONE_LAYERS
+        return orientedTransform(rotation, height, width, LAYER_THICKNESS, width)
+    }
+
+    /**
+     * 在局部 +Y 轴方向、距方块底面 [height] 处放置一个尺寸为 [sx]×[sy]×[sz] 的方块，
+     * 并把整个模型从 +Y 旋转到锥尖方向 [rotation]。
+     *
+     * TransformBuilder 的合成顺序为 T * R * S * T(-0.5)：模型先以方块中心为原点缩放，
+     * 再旋转，最后平移；因此缩放与旋转都以方块中心 / 锥轴为基准。
+     */
+    private fun orientedTransform(
+        rotation: Quaternionf,
+        height: Double,
+        sx: Double,
+        sy: Double,
+        sz: Double,
+    ): TransformBuilder {
+        val offset = rotation.transform(Vector3f(0.0f, (height - 0.5).toFloat(), 0.0f))
+        return TransformBuilder()
+            .translate(offset.x.toDouble(), offset.y.toDouble(), offset.z.toDouble())
+            .rotate(rotation)
+            .scale(sx, sy, sz)
+    }
+
+    private fun layerName(index: Int): String = "layer_$index"
 
     companion object {
-        /** 尖刺底部嵌入台阶顶面的深度，避免模型与台阶之间出现悬空缝隙。 */
-        private const val SPIKE_EMBED = 0.02
+        /** 底座厚度（格），对应 ExU2 的 1/16 底板。 */
+        private const val BASE_THICKNESS = 1.0 / 16.0
+
+        /** 锥体总高（格），从底座顶面到锥尖：15/16。 */
+        private const val CONE_HEIGHT = 1.0 - BASE_THICKNESS
+
+        /** 锥体分层数。层数越多，阶梯状锥面越接近光滑的四棱锥。 */
+        private const val CONE_LAYERS = 8
+
+        /** 每层高度。 */
+        private const val LAYER_THICKNESS = CONE_HEIGHT / CONE_LAYERS
+
+        /** 底座展示实体在 [EntityHolderRebarBlock] 中的名字。 */
+        private const val PLATE_ENTITY = "plate"
 
         /** 展示实体的可见距离倍率（1.0 为原版默认值）。 */
         private const val VIEW_RANGE = 1.0f
 
-        /** 8 根错落排布的尖刺，底部均在台阶顶面以内，形成一片尖刺而不是单根。 */
-        private val SPIKE_LAYOUT = listOf(
-            SpikeSpec(x = -0.22, z = -0.18, height = 1.10, width = 0.95, yaw = 20.0f),
-            SpikeSpec(x = 0.02, z = -0.24, height = 1.35, width = 1.00, yaw = 65.0f),
-            SpikeSpec(x = 0.24, z = -0.12, height = 1.00, width = 0.90, yaw = 35.0f),
-            SpikeSpec(x = -0.26, z = 0.08, height = 0.92, width = 0.88, yaw = 80.0f),
-            SpikeSpec(x = -0.02, z = 0.02, height = 1.30, width = 1.02, yaw = 45.0f),
-            SpikeSpec(x = 0.20, z = 0.16, height = 1.08, width = 0.94, yaw = 10.0f),
-            SpikeSpec(x = -0.12, z = 0.26, height = 0.88, width = 0.86, yaw = 55.0f),
-            SpikeSpec(x = 0.08, z = 0.28, height = 0.96, width = 0.90, yaw = 30.0f),
+        private val CARTESIAN_FACES = setOf(
+            BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST,
         )
+
+        /** 把模型局部 +Y（锥尖方向）旋转到 [face] 的四元数。 */
+        private fun rotationFor(face: BlockFace): Quaternionf = when (face) {
+            BlockFace.DOWN -> Quaternionf().rotationX(Math.PI.toFloat())
+            BlockFace.NORTH -> Quaternionf().rotationX((-Math.PI / 2).toFloat())
+            BlockFace.SOUTH -> Quaternionf().rotationX((Math.PI / 2).toFloat())
+            BlockFace.EAST -> Quaternionf().rotationZ((-Math.PI / 2).toFloat())
+            BlockFace.WEST -> Quaternionf().rotationZ((Math.PI / 2).toFloat())
+            else -> Quaternionf()
+        }
     }
 }

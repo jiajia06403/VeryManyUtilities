@@ -13,8 +13,9 @@ item:
     name: "Sound Muffler"
     lore: |-
       <arrow> Reduces sound volume within %radius% blocks by %reduction%
+      <arrow> One muffler ≈ ×0.1 perceived volume, they stack
+      <arrow> Sounds below %threshold% volume are muted completely
       <arrow> Does not affect music or records
-      <arrow> Multiple mufflers stack
 
   rain_muffler:
     name: "Rain Muffler (No Rain)"

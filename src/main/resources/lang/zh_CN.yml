@@ -13,8 +13,9 @@ item:
     name: "消音器"
     lore: |-
       <arrow> 削减周围 %radius% 格内 %reduction% 的音量
+      <arrow> 单个消音器 ≈ 听感 ×0.1，多个叠加
+      <arrow> 音量低于 %threshold% 时完全静音
       <arrow> 不影响音乐与唱片
-      <arrow> 多个消音器的效果叠加
 
   rain_muffler:
     name: "消音器(仿若无雨)"

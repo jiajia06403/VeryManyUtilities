@@ -15,6 +15,7 @@ class SoundMufflerItem(stack: ItemStack) : RebarItem(stack) {
         return listOf(
             RebarArgument.of("radius", formatNumber(settings.radius)),
             RebarArgument.of("reduction", formatPercent(settings.reduction)),
+            RebarArgument.of("threshold", formatNumber(settings.muteThreshold)),
         )
     }
 }
