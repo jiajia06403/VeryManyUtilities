@@ -8,7 +8,6 @@ import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
-import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.verymanyutilites.VmuKeys
 import org.bukkit.GameMode
@@ -125,23 +124,24 @@ class CastleDoorBlock(
     }
 
     /**
-     * 右键触发：与暮色森林一致，消失中或已激活时再次右键无效。
-     * 无论是否成功触发都拦截本次交互，避免手持方块 / 物品在门上误用。
+     * 右键触发：与暮色森林 `CastleDoorBlock#useWithoutItem` 一致，**仅空手右键**触发开门。
+     *
+     * 暮色森林只覆写 `useWithoutItem`，手持任意物品时走原版 `useItemOn`（放置方块 / 使用物品），
+     * 因此无需潜行即可在门上建造；消失中或已激活时再次右键无效。
      */
     @MultiHandler(priorities = [EventPriority.NORMAL])
     override fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
-        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick) return
+        if (!event.action.isRightClick) return
         if (event.useInteractedBlock() == Event.Result.DENY) return
+        val hand = event.hand ?: return
+        // 交互手持有物品时不触发、不拦截，交给原版放置 / 使用流程。
+        if (event.item?.isEmpty == false) return
         val player = event.player
         if (player.gameMode == GameMode.SPECTATOR) return
-        // 手持任意城堡门方块时不触发开门，保留原版交互 / 放置行为，方便建门。
-        if (RebarItem.fromStack<CastleDoorItem>(player.inventory.itemInMainHand) != null) return
 
         event.setUseInteractedBlock(Event.Result.DENY)
-        event.setUseItemInHand(Event.Result.DENY)
-
         if (CastleDoorManager.tryActivate(this)) {
-            player.swingHand(EquipmentSlot.HAND)
+            player.swingHand(hand)
         }
     }
 

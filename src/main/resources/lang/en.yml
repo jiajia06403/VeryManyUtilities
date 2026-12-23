@@ -28,7 +28,7 @@ item:
     lore: |-
       <arrow> Craft with any full block to fill it into a castle door
       <arrow> Craft a filled castle door alone to take the block back out
-      <arrow> Trigger by right-clicking or applying a redstone signal
+      <arrow> Trigger by right-clicking with an empty hand or applying a redstone signal
       <arrow> Connected castle doors of the same type vanish in sequence
       <arrow> Reappears automatically after about 4 seconds
 
@@ -39,7 +39,7 @@ item:
   castle_door_quartz:
     name: "Quartz Castle Door"
     lore: |-
-      <arrow> Trigger by right-clicking or applying a redstone signal
+      <arrow> Trigger by right-clicking with an empty hand or applying a redstone signal
       <arrow> Connected castle doors of the same type vanish in sequence
       <arrow> Reappears automatically after about 4 seconds
 
