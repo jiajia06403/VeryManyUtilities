@@ -69,4 +69,7 @@ tasks.runServer {
 
     maxHeapSize = "2G"
     minecraftVersion("26.3")
+    // run-paper 会把 Gradle daemon 的 stdin 传给服务器；非交互终端下立即 EOF，
+    // JLine 捕获 EndOfFileException 后无限循环打印 `>` 刷屏。关闭 JLine 回退到 BufferedReader。
+    jvmArgs("-Dterminal.jline=false")
 }
