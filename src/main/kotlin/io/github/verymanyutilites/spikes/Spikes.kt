@@ -30,8 +30,8 @@ object Spikes {
     }
 
     /**
-     * 所有锥刺共用不可见的 [Material.BARRIER] 作为物理方块（完整碰撞、任意面可放置、防爆），
-     * 物品图标通过 `item_model` 组件覆盖为对应材质；模型完全由展示实体实现。
+     * 所有锥刺共用不可见的 [Material.BARRIER] 作为物理方块（不可见、可在任意面放置、可被挖掘），
+     * 物品图标通过 `item_model` 组件覆盖为对应材质的方块模型；模型完全由展示实体实现。
      * 物品必须先于同 key 的方块注册（方块 schema 在注册时取同 key 物品作为默认掉落）。
      */
     private fun registerItemsAndBlocks() {
@@ -39,7 +39,7 @@ object Spikes {
             RebarItem.register(
                 SpikesItem::class.java,
                 ItemStackBuilder.rebar(Material.BARRIER, type.key)
-                    .set(DataComponentTypes.ITEM_MODEL, type.material.key)
+                    .set(DataComponentTypes.ITEM_MODEL, type.modelKey)
                     .build(),
             ).withBlock(type.key)
         }
@@ -51,7 +51,7 @@ object Spikes {
     private fun registerResearch() {
         VmuResearch.register(
             VmuKeys.DEFENSE,
-            Material.IRON_SWORD,
+            Material.IRON_BLOCK,
             cost = 25,
             unlocks = SpikeType.entries.map { it.key },
         )

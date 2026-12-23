@@ -45,6 +45,12 @@ object VmuKeys {
     /** 防御分类（研究 / 指南页 key）。 */
     val DEFENSE: NamespacedKey by lazy { key("defense") }
 
+    /** 锥刺：`spike_<type>`，type ∈ wood / stone / iron / gold / diamond / creative。 */
+    fun spike(type: String): NamespacedKey = key("spike_$type")
+
+    /** 锥刺朝向（锥尖方向）持久化 key。 */
+    val SPIKE_APEX: NamespacedKey by lazy { key("spike_apex") }
+
     // ---- 诅咒之土 ----
     val CURSED_EARTH: NamespacedKey by lazy { key("cursed_earth") }
 

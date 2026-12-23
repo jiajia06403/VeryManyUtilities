@@ -179,12 +179,48 @@ item:
       <arrow> 输入的任何电力都会被立即销毁
       <arrow> 仅在其它机器用电满足后吸收多余电力
 
-  spikes:
-    name: "锥刺"
+  spike_wood:
+    name: "木锥刺"
     lore: |-
-      <arrow> 对站在上面的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次伤害
-      <arrow> 创造模式与旁观模式玩家不受影响
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 不会致死，最多把生命值削减到半颗心
+
+  spike_stone:
+    name: "石锥刺"
+    lore: |-
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 被它杀死的生物不会掉落经验
+
+  spike_iron:
+    name: "铁锥刺"
+    lore: |-
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 被它杀死的生物不会掉落经验
+
+  spike_gold:
+    name: "金锥刺"
+    lore: |-
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 被它杀死的生物会掉落经验
+
+  spike_diamond:
+    name: "钻石锥刺"
+    lore: |-
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 被它杀死的生物会掉落「仅玩家击杀」的物品
+
+  spike_creative:
+    name: "创造锥刺"
+    lore: |-
+      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
+      <arrow> 每 %interval% 秒触发一次
+      <arrow> 直接秒杀触碰到的生物，且不产生任何掉落
+      <arrow> 生存模式下无法被破坏
 
   cursed_earth:
     name: "诅咒之土"

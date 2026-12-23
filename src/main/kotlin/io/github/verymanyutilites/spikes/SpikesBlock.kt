@@ -19,11 +19,13 @@ import org.joml.Vector3f
 /**
  * 锥刺（复刻 ExU2 `BlockSpike`）：
  *
- * 物理方块是一个不可见的 [Material.BARRIER]（完整方块碰撞箱、任意面可放置、防爆），
+ * 物理方块是一个不可见的 [Material.BARRIER]（不可见、可在任意面放置、可被挖掘），
  * 可见模型完全由 9 个持久化的 [org.bukkit.entity.BlockDisplay] 拼成：
  * - 1 块 1/16 格厚的底座（1×1 满宽，对应 ExU2 的 `base` 底板）；
- * - 8 层逐级收缩的方块展示实体（同一材质，仅缩放），从底座向上堆叠成 4 棱锥（锥形），
+ * - 8 层逐级收缩的方块展示实体（同一材质，仅缩放），从底座向上堆叠成四棱锥（锥形），
  *   总高 15/16 格，锥尖位于方块顶面中心。
+ *
+ * ExU2 的模型是「底板 + 4 片三角形侧面」，本插件用逐层收缩的方块近似出同样的锥形外观。
  *
  * 贴地 / 贴墙 / 贴顶放置时由 [apex] 决定锥尖朝向，整个模型绕方块中心旋转。
  * 伤害与各类型的特殊效果由 [SpikesManager] 处理。
@@ -34,7 +36,7 @@ class SpikesBlock : RebarBlock, EntityHolderRebarBlock {
     override var disableBlockTextureEntity = true
 
     /** 本方块的锥刺类型（由注册 key 决定）。 */
-    val type: SpikeType get() = SpikeType.byKey(key) ?: SpikeType.WOOD
+    internal val type: SpikeType get() = SpikeType.byKey(key) ?: SpikeType.WOOD
 
     /** 锥尖所指的方向，即放置时点击的方块面；贴地时为 UP。 */
     internal var apex: BlockFace = BlockFace.UP
@@ -67,9 +69,26 @@ class SpikesBlock : RebarBlock, EntityHolderRebarBlock {
         spawnMissingDisplays()
     }
 
+    /**
+     * 锥尖方向 = 放置时点击的那个面。
+     *
+     * ExU2 的 `ROTATION_ALL`（底板所在的一侧）取 `facing.getOpposite()`，而 `facing` 是
+     * 「被点击方块 → 放置位置」的方向，因此锥尖恰好指向被点击的那一面：
+     * 贴地放置时锥尖朝上，贴墙放置时锥尖朝墙外。
+     */
     private fun inferApex(context: BlockCreateContext): BlockFace {
-        val face = (context as? BlockCreateContext.PlayerPlace)?.event?.blockFace
-        return if (face != null && face in CARTESIAN_FACES) face else BlockFace.UP
+        val place = context as? BlockCreateContext.PlayerPlace ?: return BlockFace.UP
+        val against = place.event.blockAgainst
+        val placed = place.event.blockPlaced
+        return when {
+            placed.y - against.y == 1 -> BlockFace.UP
+            placed.y - against.y == -1 -> BlockFace.DOWN
+            placed.z - against.z == 1 -> BlockFace.NORTH
+            placed.z - against.z == -1 -> BlockFace.SOUTH
+            placed.x - against.x == 1 -> BlockFace.EAST
+            placed.x - against.x == -1 -> BlockFace.WEST
+            else -> BlockFace.UP
+        }
     }
 
     private fun spawnMissingDisplays() {

@@ -179,12 +179,48 @@ item:
       <arrow> Any power sent in is destroyed instantly
       <arrow> Only draws surplus power after consumers are satisfied
 
-  spikes:
-    name: "Spikes"
+  spike_wood:
+    name: "Wooden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities standing on it
+      <arrow> Deals %damage% damage to living entities touching it
       <arrow> Strikes again every %interval% seconds
-      <arrow> Creative and spectator players are unaffected
+      <arrow> Never kills: reduces health to half a heart at most
+
+  spike_stone:
+    name: "Stone Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities touching it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Mobs killed by it drop no experience
+
+  spike_iron:
+    name: "Iron Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities touching it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Mobs killed by it drop no experience
+
+  spike_gold:
+    name: "Golden Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities touching it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Mobs killed by it drop experience
+
+  spike_diamond:
+    name: "Diamond Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities touching it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Mobs killed by it drop 'player-kill only' items
+
+  spike_creative:
+    name: "Creative Spikes"
+    lore: |-
+      <arrow> Deals %damage% damage to living entities touching it
+      <arrow> Strikes again every %interval% seconds
+      <arrow> Instantly kills anything it touches, without any drops
+      <arrow> Cannot be broken in survival mode
 
   cursed_earth:
     name: "Cursed Earth"

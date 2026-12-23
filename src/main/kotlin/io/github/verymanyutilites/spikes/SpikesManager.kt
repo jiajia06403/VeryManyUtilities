@@ -38,8 +38,9 @@ import java.util.concurrent.ThreadLocalRandom
  * 并处理各类型的 ExU2 特殊效果（木锥刺不杀生、金锥刺掉经验、钻石锥刺掉玩家击杀限定掉落、
  * 创造锥刺秒杀且无掉落）。
  *
- * - 触碰判定与 ExU2 一致：实体碰撞箱接触锥刺方块（底座面除外）即触发，站在顶面或撞到侧面都算；
- * - 伤害使用无攻击者的 [DamageType.CACTUS] 伤害来源（无击退、受护甲与抗性减免，死亡信息为“被刺死”）；
+ * - 触碰判定与 ExU2 一致：实体碰撞箱与锥刺方块（含 1/32 容差）相交即触发；
+ * - 伤害使用无攻击者的 [DamageType.CACTUS] 伤害来源（受护甲与抗性减免，死亡信息为“被刺死”）；
+ *   创造锥刺改用 [DamageType.GENERIC_KILL]（无视护甲 / 抗性 / 无敌，保证秒杀）；
  * - 物理方块为不可见的 [Material.BARRIER]，生存模式下由 [onBlockDamage] 放行破坏（创造锥刺除外）。
  */
 object SpikesManager : Listener {
@@ -105,7 +106,7 @@ object SpikesManager : Listener {
     }
 
     /**
-     * 物理方块是硬度为 -1 的屏障；生存模式下客户端仍会发送挖掘开始包并触发 [BlockDamageEvent]。
+     * 物理方块是屏障（硬度为 -1）；生存模式下客户端仍会发送挖掘开始包并触发 [BlockDamageEvent]。
      * 在这里把可破坏的锥刺标记为瞬间破坏，服务端随后走正常的 BlockBreakEvent / Rebar 掉落流程。
      * 创造锥刺保持不可破坏（与原版 ExU2 一致），仅创造模式玩家可瞬间破坏。
      */
@@ -113,7 +114,7 @@ object SpikesManager : Listener {
     fun onBlockDamage(event: BlockDamageEvent) {
         val spikes = BlockStorage.get(event.block) as? SpikesBlock ?: return
         if (!spikes.type.breakableInSurvival) return
-        event.isInstaBreak = true
+        event.instaBreak = true
     }
 
     // ---- 周期伤害 ----
@@ -178,44 +179,46 @@ object SpikesManager : Listener {
 
         var amount = configuredDamage
         if (type.special == SpikeSpecial.WOODEN) {
-            // ExU2 木锥刺：生命值只剩 1 点（半颗心）时不再受伤；否则伤害只削到 1 点，不会杀死生物。
-            if (health <= 1.0) return false
-            amount = minOf(amount, health - 1.0)
-            if (amount <= 0.0) return false
+            // ExU2 木锥刺：生命值已经不高于伤害量时不再受伤；否则按伤害量扣血，永远不会致死。
+            if (health <= amount) return false
         }
 
-        // 默认受伤冷却为 20 tick；把冷却压到 10 tick 以内，保证配置的间隔（默认 10 tick = 0.5 秒）
-        // 每次都能稳定生效，而不是被原版无敌帧吞掉。
+        // 原版受伤冷却为 20 tick，超过一半（10 tick）后同额伤害就会被原版无敌帧吞掉；
+        // 这里把冷却压到 10 tick 以内，保证配置的间隔（默认 10 tick = 0.5 秒）每次都能生效。
         if (entity.noDamageTicks > DAMAGE_COOLDOWN_TICKS) {
             entity.noDamageTicks = DAMAGE_COOLDOWN_TICKS
         }
 
-        val source = DamageSource.builder(DamageType.CACTUS)
+        val source = DamageSource.builder(damageTypeOf(type))
             .withDamageLocation(center)
             .build()
 
         val id = entity.uniqueId
         pendingKills[id] = type
         try {
+            val before = entity.health
             if (type == SpikeType.CREATIVE) {
-                // 与 ExU2 一致：最多尝试 100 次高额伤害；被抗性提升 V 等完全免疫时第一次就会失败并停止。
+                // 与 ExU2 一致：最多尝试 100 次高额伤害，避免被免疫效果或插件拦截时漏杀。
                 var hit = false
                 for (attempt in 0 until CREATIVE_HIT_ATTEMPTS) {
                     if (entity.isDead || !entity.isValid) break
-                    if (!entity.damage(amount, source)) break
-                    hit = true
+                    val healthBefore = entity.health
+                    entity.damage(amount, source)
+                    if (entity.health < healthBefore) hit = true
                 }
                 return hit
             }
 
-            val healthBefore = entity.health
-            val noDamageTicksBefore = entity.noDamageTicks
             entity.damage(amount, source)
-            return entity.health < healthBefore || entity.noDamageTicks > noDamageTicksBefore
+            return entity.health < before
         } finally {
             pendingKills.remove(id)
         }
     }
+
+    /** 普通锥刺用仙人掌伤害（受护甲 / 抗性减免），创造锥刺用必杀伤害（无视护甲 / 抗性 / 无敌）。 */
+    private fun damageTypeOf(type: SpikeType): DamageType =
+        if (type == SpikeType.CREATIVE) DamageType.GENERIC_KILL else DamageType.CACTUS
 
     /**
      * 触碰判定：实体碰撞箱与方块范围（外扩 [CONTACT_EPSILON]，近似 ExU2 碰撞箱内缩 1/32 的效果）
@@ -253,16 +256,22 @@ object SpikesManager : Listener {
     fun onEntityDeath(event: EntityDeathEvent) {
         val type = pendingKills.remove(event.entity.uniqueId) ?: return
         when (type.special) {
-            SpikeSpecial.GOLDEN_XP -> {
-                val xp = experienceReward(event.entity)
-                if (xp > event.droppedExp) event.droppedExp = xp
-            }
+            // ExU2：普通锥刺（石 / 铁）杀死生物时清空经验，但保留普通掉落。
+            SpikeSpecial.NONE -> event.droppedExp = 0
 
+            // ExU2：木锥刺不会杀死生物，这里无需处理。
+            SpikeSpecial.WOODEN -> {}
+
+            // ExU2：金锥刺不清空经验，被它杀死的生物照常掉落经验。
+            SpikeSpecial.GOLDEN_XP -> {}
+
+            // ExU2：钻石锥刺补发「仅玩家击杀」限定掉落，且不掉经验。
             SpikeSpecial.DIAMOND_LOOT -> {
                 addPlayerOnlyDrops(event.entity, event)
                 event.droppedExp = 0
             }
 
+            // ExU2：创造锥刺秒杀且没有任何掉落（连爆炸粒子都会清空掉落物）。
             SpikeSpecial.CREATIVE -> {
                 event.drops.clear()
                 event.droppedExp = 0
@@ -275,28 +284,13 @@ object SpikesManager : Listener {
                     0.0,
                 )
             }
-
-            SpikeSpecial.WOODEN, SpikeSpecial.NONE -> {}
         }
-    }
-
-    /** 读取实体原版的击杀经验（通过服务端 `getExperienceReward`；失败时退回常见生物表）。 */
-    private fun experienceReward(entity: LivingEntity): Int {
-        val reflected = runCatching {
-            val handle = entity.javaClass.getMethod("getHandle").invoke(entity)
-            val level = entity.world.javaClass.getMethod("getHandle").invoke(entity.world)
-            val method = handle.javaClass.methods.firstOrNull {
-                (it.name == "getExperienceReward" || it.name == "getExpReward") && it.parameterCount == 2
-            } ?: return@runCatching null
-            (method.invoke(handle, level, null as Any?) as? Number)?.toInt()
-        }.getOrNull()
-        if (reflected != null) return reflected.coerceAtLeast(0)
-        return FALLBACK_XP[entity.type] ?: 0
     }
 
     /**
      * 钻石锥刺：补发原版战利品表中带 `killed_by_player` 条件的掉落（普通击杀不会掉落的部分）。
-     * 覆盖当前版本原版生物的主要玩家击杀限定掉落；未列出的生物只保留普通掉落。
+     * ExU2 用假玩家补刀来满足该条件，这里改为按原版概率直接补发；
+     * 覆盖当前版本原版生物的主要玩家击杀限定掉落，未列出的生物只保留普通掉落。
      */
     private fun addPlayerOnlyDrops(entity: LivingEntity, event: EntityDeathEvent) {
         val bonuses = PLAYER_ONLY_DROPS[entity.type] ?: return
@@ -350,54 +344,6 @@ object SpikesManager : Listener {
         EntityType.STRAY to listOf(BonusDrop(Material.TIPPED_ARROW, 0.5, potion = PotionType.SLOWNESS)),
         EntityType.BOGGED to listOf(BonusDrop(Material.TIPPED_ARROW, 0.5, potion = PotionType.POISON)),
         EntityType.PARCHED to listOf(BonusDrop(Material.TIPPED_ARROW, 0.5, potion = PotionType.WEAKNESS)),
-    )
-
-    /** 反射读取失败时的常见生物经验兜底。 */
-    private val FALLBACK_XP: Map<EntityType, Int> = mapOf(
-        EntityType.CREEPER to 5,
-        EntityType.SKELETON to 5,
-        EntityType.STRAY to 5,
-        EntityType.BOGGED to 5,
-        EntityType.WITHER_SKELETON to 5,
-        EntityType.SPIDER to 5,
-        EntityType.CAVE_SPIDER to 5,
-        EntityType.ZOMBIE to 5,
-        EntityType.HUSK to 5,
-        EntityType.DROWNED to 5,
-        EntityType.ZOMBIE_VILLAGER to 5,
-        EntityType.ZOMBIFIED_PIGLIN to 5,
-        EntityType.PIGLIN to 5,
-        EntityType.PIGLIN_BRUTE to 5,
-        EntityType.HOGLIN to 5,
-        EntityType.ZOGLIN to 5,
-        EntityType.BLAZE to 10,
-        EntityType.BREEZE to 5,
-        EntityType.WITCH to 5,
-        EntityType.ENDERMAN to 5,
-        EntityType.GHAST to 5,
-        EntityType.MAGMA_CUBE to 4,
-        EntityType.SLIME to 4,
-        EntityType.GUARDIAN to 10,
-        EntityType.ELDER_GUARDIAN to 10,
-        EntityType.SHULKER to 5,
-        EntityType.PHANTOM to 5,
-        EntityType.VINDICATOR to 5,
-        EntityType.PILLAGER to 5,
-        EntityType.EVOKER to 10,
-        EntityType.RAVAGER to 20,
-        EntityType.WARDEN to 5,
-        EntityType.SILVERFISH to 5,
-        EntityType.ENDERMITE to 3,
-        EntityType.VEX to 3,
-        EntityType.COW to 1,
-        EntityType.PIG to 1,
-        EntityType.SHEEP to 1,
-        EntityType.CHICKEN to 1,
-        EntityType.RABBIT to 1,
-        EntityType.SQUID to 1,
-        EntityType.WOLF to 1,
-        EntityType.CAT to 1,
-        EntityType.VILLAGER to 0,
     )
 
     /** 以方块中心为球心、足以覆盖方块周围触碰实体的搜索半径（格）。 */

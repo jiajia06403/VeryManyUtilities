@@ -7,6 +7,7 @@ import io.github.verymanyutilites.castle.CastleDoorManager
 import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.cursed.CursedEarth
 import io.github.verymanyutilites.spikes.Spikes
+import io.github.verymanyutilites.spikes.SpikesManager
 import io.github.verymanyutilites.trash.TrashCan
 import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.sound.SoundMufflerManager
@@ -61,5 +62,6 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         SoundMufflerManager.shutdown()
         RainMufflerManager.shutdown()
         CastleDoorManager.shutdown()
+        SpikesManager.shutdown()
     }
 }

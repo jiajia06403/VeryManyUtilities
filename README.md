@@ -15,7 +15,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | 物流 | **垃圾桶** | 支持 Pylon 货运系统：六面均可接收货管道 / 相邻货运方块送入的物品并立即销毁；手持物品右键可销毁整组物品。配方：铁锭 ×8 + 漏斗 ×1 |
 | 物流 | **垃圾桶(流体)** | 六面流体输入点，接入 Pylon 流体管道后销毁任意流入流体；无右键交互。配方：铁锭 ×8 + 水桶 ×1 |
 | 物流 | **垃圾桶(能量)** | 六面受电端口，接入 Pylon 电线后吸收并销毁网络多余电力（消费者优先）；无右键交互。配方：铁锭 ×8 + 红石块 ×1 |
-| 防御 | **锥刺** | 本体为磨制黑石台阶，用 8 个展示实体（朝上的滴水石锥）拼成尖刺模型；站在上面的活体每 0.5 秒受到 2 点伤害。配方：铁锭 ×4 + 燧石 ×1 + 磨制黑石台阶 ×1 |
+| 防御 | **锥刺** | 复刻 ExU 锥刺的 6 种类型（木 / 石 / 铁 / 金 / 钻石 / 创造）。物理方块是不可见的屏障，可见模型由 9 个展示实体拼成：1 块 1/16 厚的底板 + 8 层逐级收缩的方块，堆叠成四棱锥；可贴地 / 贴墙 / 贴顶放置，锥尖始终朝向点击的那一面。配方 `" S " / "SIS" / "IBI"`（3 剑 + 3 材料 + 1 块 → 4 个）：木锥刺 = 木剑 + 任意木板 + 任意原木；石锥刺 = 石剑 + 圆石 + 压缩圆石；铁 / 金 / 钻石锥刺 = 对应剑 + 对应锭 + 对应块；创造锥刺无配方 |
 | 诅咒之土 | **诅咒之土** | 黑暗中无视光照与卓越火把禁刷范围，按当前维度/群系刷怪设定在方块上方快速刷怪；自动向周围泥土蔓延；无法被活塞推动；受光照时停止刷怪并伤害上方生物、有几率燃起火焰，很快变回普通泥土（暂不提供合成配方） |
 | 城堡门 | **石英城堡门** | 右键或红石触发后，相连的同种城堡门依次消失，约 4 秒后重新出现（复刻暮色森林 Castle Door）；样式暂只提供石英块一种（暂不提供合成配方） |
 
@@ -25,7 +25,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - **环境控制（environment）**：解锁消音器、消音器(仿若无雨)
 - **压缩方块（compressed）**：解锁全部 32 种压缩方块
 - **物流（logistics）**：解锁垃圾桶
-- **防御（defense）**：解锁锥刺
+- **防御（defense）**：解锁 6 种锥刺
 - **诅咒之土（cursed）**：解锁诅咒之土
 - **城堡门（castle）**：解锁石英城堡门
 
@@ -48,7 +48,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 | `angel_block.yml` | `reach` / `sneak-reach` | `5.0` / `3.0` |
 | `sound_muffler.yml` | `radius` / `reduction` / `mute-threshold` / `particle` / `debug` | `8.0` / `0.9` / `0.02` / `true` / `false` |
 | `rain_muffler.yml` | `radius` | `64.0` |
-| `spikes.yml` | `damage` / `interval-ticks` / `particle` / `sound` | `2.0` / `10` / `true` / `true` |
+| `spikes.yml` | `interval-ticks` / `particle` / `sound` / `damage.<wood\|stone\|iron\|gold\|diamond\|creative>` | `10` / `true` / `true` / `1.0 / 2.0 / 4.0 / 2.0 / 8.0 / 8000.0` |
 | `cursed_earth.yml` | `interval-ticks` / `max-blocks-per-cycle` / `attempts-per-block` / `mob-cap-radius` / `mob-cap` / `light-threshold` / `light-conversion-ticks` / `light-damage` / `fire-chance` / `spread-chance` / `max-spreads-per-cycle` / `use-biome-spawns` / `mobs` | `10` / `32` / `1` / `64.0` / `32` / `7` / `20` / `2.0` / `0.25` / `0.25` / `16` / `true` / `ZOMBIE, SKELETON, CREEPER, SPIDER, WITCH` |
 
 修改后需重启或重载服务器生效。
@@ -79,7 +79,9 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 - 垃圾桶：`TrashCanBlock` 实现 `CargoRebarBlock`，六个面暴露 `input` 物流组，槽位为永不保存的 `LogisticSlot`（容量无限、写入即丢弃），因此可直接连接 Pylon 货管道或相邻货运方块；物流组不持久化，在 `postInitialise` 中按放置 / 加载两条路径重建。
 - 垃圾桶(流体)：`TrashCanFluidBlock` 实现 `FluidRebarBlock`，放置时六面各创建 `INPUT` 流体点，`fluidAmountRequested` 返回无限、`onFluidAdded` 直接丢弃。
 - 垃圾桶(能量)：`TrashCanEnergyBlock` 实现 `SimpleElectricRebarBlock`，放置时六面各创建 `ACCEPTOR` 电力端口；`postInitialise` 重新注册 `onAccept` 处理器返回全部传入功率，加载后依然生效。
-- 锥刺：`SpikesBlock` 实现 `EntityHolderRebarBlock`，用 8 个持久化 `BlockDisplay`（`POINTED_DRIPSTONE`、朝上、tip）配合缩放 / 旋转排布成尖刺；禁用默认方块贴图实体。`SpikesManager` 周期检查并伤害碰撞箱底部落在台阶顶面的活体（仙人掌类伤害来源，无击退，受护甲减免）。
+- 锥刺：复刻 ExU2 `BlockSpike`。`SpikesBlock` 实现 `EntityHolderRebarBlock`，物理方块是不可见的 `BARRIER`，可见模型由 9 个持久化 `BlockDisplay` 拼成——1 块 1/16 厚的底板 + 8 层逐级收缩的方块（缩放后堆叠成四棱锥，锥尖位于方块顶面中心），整体按放置时点击的面旋转；锥尖朝向持久化在方块 PDC（`spike_apex`）。`SpikesManager` 周期扫描触碰锥刺的活体并造成伤害（仙人掌类伤害来源，受护甲 / 抗性减免，无击退）。
+  - 各类型效果对齐 ExU2：木锥刺伤害只把生命值削到 1 点（不高于伤害量时不再受伤，永不致死）；石 / 铁锥刺杀死生物时清空经验但保留普通掉落；金锥刺不清空经验；钻石锥刺补发原版战利品表中「仅玩家击杀」的掉落（烈焰棒、蜘蛛眼、绿宝石等）并清空经验；创造锥刺用必杀伤害（无视护甲 / 抗性 / 无敌）秒杀且清空全部掉落。
+  - 创造锥刺生存模式下不可破坏，其余锥刺可被玩家挖掘（`BlockDamageEvent` 标记瞬间破坏，走 Rebar 正常掉落流程）。
 - 诅咒之土：`CursedEarthManager` 监听 Rebar 方块加载 / 卸载事件维护已加载方块集合，按 `interval-ticks` 周期处理：黑暗（上方亮度 ≤ `light-threshold`）时随机挑选方块，通过反射读取 `NATURAL_MOB_SPAWNS` 环境属性获得当前维度 + 群系的敌对生物刷怪表并按权重/群组数量生成（`use-biome-spawns` 读取失败时回退 `mobs` 列表），不检查附近玩家、不走原版自然刷怪条件（因此无视光照/卓越火把禁刷范围），同时按几率向周围普通泥土蔓延；受到光照时停止刷怪、对站在其上的活体造成 `light-damage` 伤害、按 `fire-chance` 在上方生成火焰，并在持续 `light-conversion-ticks` 后无掉落变回普通泥土（火焰是光源，会继续照亮邻近诅咒之土加速消失）。活塞推动由 Rebar 全局保护并额外显式监听拦截。
 - 城堡门：状态机与暮色森林 `CastleDoorBlock` 一致——触发后 `2 + rand(5)` tick（2–6 tick）消失，持续 80 tick，再经 `2 + rand(5)` tick 重新出现（相邻门连锁每级同样等待 `2 + rand(5)` tick）；右键或红石（强 / 弱充能均可）触发（手持任意城堡门物品时不触发，方便建造）；消失时只把物理方块临时设为结构空位，Rebar 方块数据与状态仍保留在原位（因此仍占用该位置、阻止方块与流体进入），状态与切换时刻持久化在方块 PDC，区块卸载 / 重启后继续恢复。开关门按暮色原始设定播放音效（`block.fire.extinguish` 近似），不生成粒子；消失期间在原位保留一个缩放为 0.125 倍的红色染色玻璃展示实体（经 `EntityHolderRebarBlock` 持久化），重新出现时移除。
 - 文本：`src/main/resources/lang/zh_CN.yml`、`en.yml`。

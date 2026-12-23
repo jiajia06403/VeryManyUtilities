@@ -20,9 +20,14 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * 锥刺配方，复刻 ExU2 `BlockSpike.SpikeType.addRecipes`：
  * 3 把对应材质的剑 + 3 个材料 + 1 个块 → 4 个锥刺，形状 `" S " / "SIS" / "IBI"`。
  *
- * 石锥刺的 `B` 是 Rebar 物品「压缩圆石」（质量与圆石相同，普通 MaterialChoice 会误匹配），
- * 因此与压缩方块配方一样使用 Rebar 的 `ItemChoice` 精确匹配，并让 Bukkit 配方全部使用
- * `RecipeChoice.exactChoice`（原版材料只匹配真正的原版物品，Rebar 物品按 key 精确匹配）。
+ * 与压缩方块配方同理，这里同时准备两份匹配规则：
+ * - Rebar 侧用 [ItemChoice]：原版材质只匹配真正的原版物品（不匹配同材质的 Rebar 物品），
+ *   标签原料展开成具体材质列表，Rebar 物品按 schema 精确匹配；
+ * - Bukkit 侧全部用 [RecipeChoice.exactChoice] 或标签匹配，避免 `MaterialChoice`
+ *   把「压缩圆石」当成普通圆石、把压缩方块当成普通方块。
+ *
+ * 木锥刺的剑在 26.3 已合并为单一物品 `minecraft:wooden_sword`，木板 / 原木则用标签匹配，
+ * 与 ExU2 的「任意木剑 + 任意木板 + 任意原木」一致。
  */
 internal object SpikeRecipes {
 
@@ -45,18 +50,21 @@ internal object SpikeRecipes {
         val ingot = type.recipeIngot ?: return
         val block = type.recipeBlock ?: return
 
-        val resolved = listOf(SLOT_SWORD to sword, SLOT_INGOT to ingot, SLOT_BLOCK to block)
-            .associate { (slot, ingredient) -> slot to (ingredient.resolve() ?: return) }
+        val ingredients = mapOf(
+            SLOT_SWORD to sword,
+            SLOT_INGOT to ingot,
+            SLOT_BLOCK to block,
+        )
 
         val key = NamespacedKey(VeryManyUtilitesAddon.instance, "crafting/spike_${type.id}")
-        val choices = resolved.mapValues { (_, ingredient) -> ingredient.toItemChoice() }
+
+        val choices = mutableMapOf<Char, ItemChoice?>()
+        ingredients.forEach { (slot, ingredient) -> choices[slot] = ingredient.toItemChoice() }
         val shape = CraftingRecipeShape.of(choices, PATTERN.toMutableList())
 
         val bukkitRecipe = ShapedRecipe(key, result).apply {
             shape(*PATTERN.toTypedArray())
-            resolved.forEach { (slot, ingredient) ->
-                setIngredient(slot, RecipeChoice.exactChoice(ingredient.exactStack()))
-            }
+            ingredients.forEach { (slot, ingredient) -> setIngredient(slot, ingredient.toRecipeChoice()) }
         }
 
         ShapedRecipeType.addRecipe(
@@ -71,26 +79,30 @@ internal object SpikeRecipes {
         )
     }
 
-    /** 解析后的配方原料。 */
-    private sealed interface ResolvedIngredient {
-        data class Vanilla(val material: Material) : ResolvedIngredient
-        data class Rebar(val schema: RebarItemSchema) : ResolvedIngredient
+    /** Rebar 配方匹配用：原版材质 / 标签匹配原版物品，Rebar 物品按 schema 精确匹配。 */
+    private fun SpikeIngredient.toItemChoice(): ItemChoice = when (this) {
+        is SpikeIngredient.Vanilla -> ItemChoice.fuzzy(ItemTypeWrapper(material))
+        is SpikeIngredient.Tagged -> ItemChoice.builder().apply {
+            tag.values.forEach { addFuzzy(ItemTypeWrapper(it)) }
+        }.build()
+
+        is SpikeIngredient.Rebar -> ItemChoice.fuzzy(ItemTypeWrapper(requireSchema()))
     }
 
-    private fun SpikeIngredient.resolve(): ResolvedIngredient? = when (this) {
-        is SpikeIngredient.Vanilla -> ResolvedIngredient.Vanilla(material)
-        is SpikeIngredient.Rebar -> RebarRegistry.ITEMS[key]?.let { ResolvedIngredient.Rebar(it) }
+    /** Bukkit 配方匹配用：单个具体物品；标签原料用标签匹配（压缩圆石等 Rebar 物品不会被误配）。 */
+    private fun SpikeIngredient.toRecipeChoice(): RecipeChoice = when (this) {
+        is SpikeIngredient.Vanilla -> RecipeChoice.exactChoice(ItemStack.of(material))
+        is SpikeIngredient.Tagged -> RecipeChoice.MaterialChoice(tag.values.toList())
+        is SpikeIngredient.Rebar -> RecipeChoice.exactChoice(requireSchema().createNewItemStack())
     }
 
-    /** Rebar 配方匹配：原版材质不匹配 Rebar 物品，Rebar 物品按其 schema 精确匹配。 */
-    private fun ResolvedIngredient.toItemChoice(): ItemChoice = when (this) {
-        is ResolvedIngredient.Vanilla -> ItemChoice.fuzzy(ItemTypeWrapper(material))
-        is ResolvedIngredient.Rebar -> ItemChoice.fuzzy(ItemTypeWrapper(schema))
-    }
+    private fun SpikeIngredient.Rebar.requireSchema(): RebarItemSchema =
+        requireNotNull(RebarRegistry.ITEMS[key]) { "未注册的 Rebar 物品: $key" }
 
-    /** Bukkit 配方匹配：单个具体物品，避免 MaterialChoice 造成同材质误判。 */
-    private fun ResolvedIngredient.exactStack(): ItemStack = when (this) {
-        is ResolvedIngredient.Vanilla -> ItemStack.of(material)
-        is ResolvedIngredient.Rebar -> schema.createNewItemStack()
+    /** 供调试 / 文档使用的材质列表（标签原料展开）。 */
+    internal fun materialsOf(ingredient: SpikeIngredient): List<Material> = when (ingredient) {
+        is SpikeIngredient.Vanilla -> listOf(ingredient.material)
+        is SpikeIngredient.Tagged -> ingredient.tag.values.toList()
+        is SpikeIngredient.Rebar -> emptyList()
     }
 }

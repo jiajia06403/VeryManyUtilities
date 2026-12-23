@@ -30,13 +30,15 @@ internal object SpikesConfig {
 
     val settings: Settings by lazy {
         val section = settingsSection()
+        val damageSection = section.getSection("damage")
         Settings(
             intervalTicks = section.get("interval-ticks", ConfigAdapter.LONG, 10L).coerceIn(1L, 200L),
             particle = section.get("particle", ConfigAdapter.BOOLEAN, true),
             sound = section.get("sound", ConfigAdapter.BOOLEAN, true),
             damages = SpikeType.entries.associateWith { type ->
-                section.get("damage.${type.id}", ConfigAdapter.DOUBLE, type.defaultDamage)
-                    .coerceIn(0.0, MAX_DAMAGE)
+                val value = damageSection?.get(type.id, ConfigAdapter.DOUBLE, type.defaultDamage)
+                    ?: type.defaultDamage
+                value.coerceIn(0.0, MAX_DAMAGE)
             },
         )
     }
