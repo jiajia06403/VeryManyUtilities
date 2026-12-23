@@ -83,8 +83,8 @@ class SpikesBlock : RebarBlock, EntityHolderRebarBlock {
         return when {
             placed.y - against.y == 1 -> BlockFace.UP
             placed.y - against.y == -1 -> BlockFace.DOWN
-            placed.z - against.z == 1 -> BlockFace.NORTH
-            placed.z - against.z == -1 -> BlockFace.SOUTH
+            placed.z - against.z == 1 -> BlockFace.SOUTH
+            placed.z - against.z == -1 -> BlockFace.NORTH
             placed.x - against.x == 1 -> BlockFace.EAST
             placed.x - against.x == -1 -> BlockFace.WEST
             else -> BlockFace.UP

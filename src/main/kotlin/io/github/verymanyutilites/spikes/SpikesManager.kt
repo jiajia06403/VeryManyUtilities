@@ -232,8 +232,8 @@ object SpikesManager : Listener {
         return when (apex.oppositeFace) {
             BlockFace.DOWN -> entityBox.maxY > blockBox.minY + CONTACT_EPSILON
             BlockFace.UP -> entityBox.minY < blockBox.maxY - CONTACT_EPSILON
-            BlockFace.NORTH -> entityBox.minZ < blockBox.maxZ - CONTACT_EPSILON
-            BlockFace.SOUTH -> entityBox.maxZ > blockBox.minZ + CONTACT_EPSILON
+            BlockFace.NORTH -> entityBox.maxZ > blockBox.minZ + CONTACT_EPSILON
+            BlockFace.SOUTH -> entityBox.minZ < blockBox.maxZ - CONTACT_EPSILON
             BlockFace.WEST -> entityBox.maxX > blockBox.minX + CONTACT_EPSILON
             BlockFace.EAST -> entityBox.minX < blockBox.maxX - CONTACT_EPSILON
             else -> true
