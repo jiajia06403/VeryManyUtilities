@@ -22,6 +22,134 @@ item:
       <arrow> Silences rain sounds and particles within %radius% blocks
       <arrow> Does not change the actual world weather
 
+  compressed_cobblestone_1:
+    name: "Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 9 Cobblestone"
+
+  compressed_cobblestone_2:
+    name: "Double Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 81 Cobblestone"
+
+  compressed_cobblestone_3:
+    name: "Triple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 729 Cobblestone"
+
+  compressed_cobblestone_4:
+    name: "Quadruple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 6,561 Cobblestone"
+
+  compressed_cobblestone_5:
+    name: "Quintuple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 59,049 Cobblestone"
+
+  compressed_cobblestone_6:
+    name: "Sextuple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 531,441 Cobblestone"
+
+  compressed_cobblestone_7:
+    name: "Septuple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 4,782,969 Cobblestone"
+
+  compressed_cobblestone_8:
+    name: "Octuple Compressed Cobblestone"
+    lore: "<arrow> Equivalent to 43,046,721 Cobblestone"
+
+  compressed_dirt_1:
+    name: "Compressed Dirt"
+    lore: "<arrow> Equivalent to 9 Dirt"
+
+  compressed_dirt_2:
+    name: "Double Compressed Dirt"
+    lore: "<arrow> Equivalent to 81 Dirt"
+
+  compressed_dirt_3:
+    name: "Triple Compressed Dirt"
+    lore: "<arrow> Equivalent to 729 Dirt"
+
+  compressed_dirt_4:
+    name: "Quadruple Compressed Dirt"
+    lore: "<arrow> Equivalent to 6,561 Dirt"
+
+  compressed_dirt_5:
+    name: "Quintuple Compressed Dirt"
+    lore: "<arrow> Equivalent to 59,049 Dirt"
+
+  compressed_dirt_6:
+    name: "Sextuple Compressed Dirt"
+    lore: "<arrow> Equivalent to 531,441 Dirt"
+
+  compressed_dirt_7:
+    name: "Septuple Compressed Dirt"
+    lore: "<arrow> Equivalent to 4,782,969 Dirt"
+
+  compressed_dirt_8:
+    name: "Octuple Compressed Dirt"
+    lore: "<arrow> Equivalent to 43,046,721 Dirt"
+
+  compressed_gravel_1:
+    name: "Compressed Gravel"
+    lore: "<arrow> Equivalent to 9 Gravel"
+
+  compressed_gravel_2:
+    name: "Double Compressed Gravel"
+    lore: "<arrow> Equivalent to 81 Gravel"
+
+  compressed_gravel_3:
+    name: "Triple Compressed Gravel"
+    lore: "<arrow> Equivalent to 729 Gravel"
+
+  compressed_gravel_4:
+    name: "Quadruple Compressed Gravel"
+    lore: "<arrow> Equivalent to 6,561 Gravel"
+
+  compressed_gravel_5:
+    name: "Quintuple Compressed Gravel"
+    lore: "<arrow> Equivalent to 59,049 Gravel"
+
+  compressed_gravel_6:
+    name: "Sextuple Compressed Gravel"
+    lore: "<arrow> Equivalent to 531,441 Gravel"
+
+  compressed_gravel_7:
+    name: "Septuple Compressed Gravel"
+    lore: "<arrow> Equivalent to 4,782,969 Gravel"
+
+  compressed_gravel_8:
+    name: "Octuple Compressed Gravel"
+    lore: "<arrow> Equivalent to 43,046,721 Gravel"
+
+  compressed_sand_1:
+    name: "Compressed Sand"
+    lore: "<arrow> Equivalent to 9 Sand"
+
+  compressed_sand_2:
+    name: "Double Compressed Sand"
+    lore: "<arrow> Equivalent to 81 Sand"
+
+  compressed_sand_3:
+    name: "Triple Compressed Sand"
+    lore: "<arrow> Equivalent to 729 Sand"
+
+  compressed_sand_4:
+    name: "Quadruple Compressed Sand"
+    lore: "<arrow> Equivalent to 6,561 Sand"
+
+  compressed_sand_5:
+    name: "Quintuple Compressed Sand"
+    lore: "<arrow> Equivalent to 59,049 Sand"
+
+  compressed_sand_6:
+    name: "Sextuple Compressed Sand"
+    lore: "<arrow> Equivalent to 531,441 Sand"
+
+  compressed_sand_7:
+    name: "Septuple Compressed Sand"
+    lore: "<arrow> Equivalent to 4,782,969 Sand"
+
+  compressed_sand_8:
+    name: "Octuple Compressed Sand"
+    lore: "<arrow> Equivalent to 43,046,721 Sand"
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
@@ -30,9 +158,11 @@ message:
 research:
   building: "Building Aids"
   environment: "Environment Control"
+  compressed: "Compressed Blocks"
 
 guide:
   page:
     utilities: "Very Many Utilites"
     building: "Building Aids"
     environment: "Environment Control"
+    compressed: "Compressed Blocks"

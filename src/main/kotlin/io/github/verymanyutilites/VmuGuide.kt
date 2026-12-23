@@ -27,6 +27,11 @@ object VmuGuide {
         RebarGuide.rootPage.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.QUARTZ_BLOCK), root)
     }
 
+    /** 供各功能模块挂载自己的分类页（位于 `utilities` 根页下）。 */
+    fun addCategory(page: SimpleStaticGuidePage, iconKey: NamespacedKey, fallback: Material) {
+        root.addPage(icon(iconKey, fallback), page)
+    }
+
     private fun addItem(page: SimpleStaticGuidePage, key: NamespacedKey) {
         RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
     }

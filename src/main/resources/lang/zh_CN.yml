@@ -22,6 +22,134 @@ item:
       <arrow> 消除周围 %radius% 格内的雨声与雨粒子
       <arrow> 不改变世界实际天气
 
+  compressed_cobblestone_1:
+    name: "压缩圆石"
+    lore: "<arrow> 相当于 9 个圆石"
+
+  compressed_cobblestone_2:
+    name: "二重压缩圆石"
+    lore: "<arrow> 相当于 81 个圆石"
+
+  compressed_cobblestone_3:
+    name: "三重压缩圆石"
+    lore: "<arrow> 相当于 729 个圆石"
+
+  compressed_cobblestone_4:
+    name: "四重压缩圆石"
+    lore: "<arrow> 相当于 6,561 个圆石"
+
+  compressed_cobblestone_5:
+    name: "五重压缩圆石"
+    lore: "<arrow> 相当于 59,049 个圆石"
+
+  compressed_cobblestone_6:
+    name: "六重压缩圆石"
+    lore: "<arrow> 相当于 531,441 个圆石"
+
+  compressed_cobblestone_7:
+    name: "七重压缩圆石"
+    lore: "<arrow> 相当于 4,782,969 个圆石"
+
+  compressed_cobblestone_8:
+    name: "八重压缩圆石"
+    lore: "<arrow> 相当于 43,046,721 个圆石"
+
+  compressed_dirt_1:
+    name: "压缩泥土"
+    lore: "<arrow> 相当于 9 个泥土"
+
+  compressed_dirt_2:
+    name: "二重压缩泥土"
+    lore: "<arrow> 相当于 81 个泥土"
+
+  compressed_dirt_3:
+    name: "三重压缩泥土"
+    lore: "<arrow> 相当于 729 个泥土"
+
+  compressed_dirt_4:
+    name: "四重压缩泥土"
+    lore: "<arrow> 相当于 6,561 个泥土"
+
+  compressed_dirt_5:
+    name: "五重压缩泥土"
+    lore: "<arrow> 相当于 59,049 个泥土"
+
+  compressed_dirt_6:
+    name: "六重压缩泥土"
+    lore: "<arrow> 相当于 531,441 个泥土"
+
+  compressed_dirt_7:
+    name: "七重压缩泥土"
+    lore: "<arrow> 相当于 4,782,969 个泥土"
+
+  compressed_dirt_8:
+    name: "八重压缩泥土"
+    lore: "<arrow> 相当于 43,046,721 个泥土"
+
+  compressed_gravel_1:
+    name: "压缩沙砾"
+    lore: "<arrow> 相当于 9 个沙砾"
+
+  compressed_gravel_2:
+    name: "二重压缩沙砾"
+    lore: "<arrow> 相当于 81 个沙砾"
+
+  compressed_gravel_3:
+    name: "三重压缩沙砾"
+    lore: "<arrow> 相当于 729 个沙砾"
+
+  compressed_gravel_4:
+    name: "四重压缩沙砾"
+    lore: "<arrow> 相当于 6,561 个沙砾"
+
+  compressed_gravel_5:
+    name: "五重压缩沙砾"
+    lore: "<arrow> 相当于 59,049 个沙砾"
+
+  compressed_gravel_6:
+    name: "六重压缩沙砾"
+    lore: "<arrow> 相当于 531,441 个沙砾"
+
+  compressed_gravel_7:
+    name: "七重压缩沙砾"
+    lore: "<arrow> 相当于 4,782,969 个沙砾"
+
+  compressed_gravel_8:
+    name: "八重压缩沙砾"
+    lore: "<arrow> 相当于 43,046,721 个沙砾"
+
+  compressed_sand_1:
+    name: "压缩沙子"
+    lore: "<arrow> 相当于 9 个沙子"
+
+  compressed_sand_2:
+    name: "二重压缩沙子"
+    lore: "<arrow> 相当于 81 个沙子"
+
+  compressed_sand_3:
+    name: "三重压缩沙子"
+    lore: "<arrow> 相当于 729 个沙子"
+
+  compressed_sand_4:
+    name: "四重压缩沙子"
+    lore: "<arrow> 相当于 6,561 个沙子"
+
+  compressed_sand_5:
+    name: "五重压缩沙子"
+    lore: "<arrow> 相当于 59,049 个沙子"
+
+  compressed_sand_6:
+    name: "六重压缩沙子"
+    lore: "<arrow> 相当于 531,441 个沙子"
+
+  compressed_sand_7:
+    name: "七重压缩沙子"
+    lore: "<arrow> 相当于 4,782,969 个沙子"
+
+  compressed_sand_8:
+    name: "八重压缩沙子"
+    lore: "<arrow> 相当于 43,046,721 个沙子"
+
 message:
   angel_block:
     occupied: "此处空间被实体占用，无法放置天使方块"
@@ -30,9 +158,11 @@ message:
 research:
   building: "建筑辅助"
   environment: "环境控制"
+  compressed: "压缩方块"
 
 guide:
   page:
     utilities: "超多实用设备"
     building: "建筑辅助"
     environment: "环境控制"
+    compressed: "压缩方块"

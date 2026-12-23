@@ -24,5 +24,12 @@ object VmuKeys {
     /** 环境控制：消音器等。 */
     val ENVIRONMENT: NamespacedKey by lazy { key("environment") }
 
+    // ---- 压缩方块 ----
+    /** 压缩方块分类（研究 / 指南页 key）。 */
+    val COMPRESSED: NamespacedKey by lazy { key("compressed") }
+
+    /** 压缩方块：`compressed_<type>_<tier>`，tier 为 1..8。 */
+    fun compressed(type: String, tier: Int): NamespacedKey = key("compressed_${type}_$tier")
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }

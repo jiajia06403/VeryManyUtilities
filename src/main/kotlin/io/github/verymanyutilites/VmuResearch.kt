@@ -27,7 +27,7 @@ object VmuResearch {
         )
     }
 
-    private fun register(
+    fun register(
         key: NamespacedKey,
         icon: Material,
         cost: Long,

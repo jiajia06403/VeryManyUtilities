@@ -2,6 +2,7 @@ package io.github.verymanyutilites
 
 import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.verymanyutilites.block.AngelBlockBreakListener
+import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.sound.SoundMufflerManager
 import org.bukkit.Material
@@ -42,6 +43,9 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         VmuRecipes.initialize()
         VmuResearch.initialize()
         VmuGuide.initialize()
+
+        // 各功能模块自带物品/方块/配方/研究/指南页注册。
+        CompressedBlocks.initialize()
     }
 
     override fun onDisable() {
