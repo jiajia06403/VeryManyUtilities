@@ -2,10 +2,14 @@ package io.github.verymanyutilites.castle
 
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
+import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
+import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.verymanyutilites.VmuKeys
 import org.bukkit.GameMode
+import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
@@ -20,15 +24,17 @@ import org.bukkit.persistence.PersistentDataType
  * 状态机与暮色森林 `CastleDoorBlock` 一致：
  * - [active]：已激活，等待下一次状态切换（[transitionAt] 时刻）；
  * - [vanished]：已暂时消失，物理方块为空气，但 Rebar 方块数据仍保留在原位，
- *   因此该位置依然被占用，到时间后会恢复为原方块；
- * - 状态与切换时刻写入 Rebar 方块 PDC，区块卸载 / 服务器重启后仍能恢复。
+ *   因此该位置依然被占用；消失期间原地保留一个 0.125 倍大小的红色染色玻璃展示实体，
+ *   到时间后恢复为原方块并移除展示实体；
+ * - 状态与切换时刻写入 Rebar 方块 PDC，展示实体通过 [EntityHolderRebarBlock] 持久化，
+ *   区块卸载 / 服务器重启后仍能恢复。
  *
  * 具体调度与相邻传播由 [CastleDoorManager] 统一处理。
  */
 class CastleDoorBlock(
     block: Block,
     context: BlockCreateContext,
-) : RebarBlock(block, context), InteractRebarBlockHandler {
+) : RebarBlock(block, context), InteractRebarBlockHandler, EntityHolderRebarBlock {
 
     /** 只使用原版方块材质，不需要 Rebar 的自定义方块贴图实体。 */
     override var disableBlockTextureEntity = true
@@ -62,6 +68,44 @@ class CastleDoorBlock(
     }
 
     /**
+     * 区块加载完成后按状态补齐 / 清理消失标记展示实体。
+     * 展示实体本身会随区块一起保存，这里只处理被外部移除或状态不一致的情况。
+     */
+    override fun postLoad() {
+        if (vanished) {
+            showVanishedMarker()
+        } else {
+            hideVanishedMarker()
+        }
+    }
+
+    /** 消失期间显示：原位置一个红色染色玻璃的展示实体，缩放为 0.125 倍。 */
+    internal fun showVanishedMarker() {
+        if (!isChunkLoaded) return
+        if (getHeldEntityUuid(MARKER_ENTITY) != null) return
+
+        val transform = TransformBuilder().scale(MARKER_SCALE, MARKER_SCALE, MARKER_SCALE)
+        val display = BlockDisplayBuilder()
+            .blockData(Material.RED_STAINED_GLASS.createBlockData())
+            .transformation(transform)
+            .viewRange(1.0f)
+            .persistent(true)
+            .build(block.location.toCenterLocation())
+
+        // 仅作占位标记：不受重力、不发声、不可被伤害。
+        display.setGravity(false)
+        display.setSilent(true)
+        display.setInvulnerable(true)
+        display.setPersistent(true)
+
+        addEntity(MARKER_ENTITY, display)
+    }
+
+    internal fun hideVanishedMarker() {
+        tryRemoveEntity(MARKER_ENTITY)
+    }
+
+    /**
      * 右键触发：与暮色森林一致，消失中或已激活时再次右键无效。
      * 无论是否成功触发都拦截本次交互，避免手持方块 / 物品在门上误用。
      */
@@ -78,5 +122,13 @@ class CastleDoorBlock(
         if (CastleDoorManager.tryActivate(this)) {
             player.swingHand(EquipmentSlot.HAND)
         }
+    }
+
+    companion object {
+        /** 消失标记展示实体在 [EntityHolderRebarBlock] 中的名字。 */
+        private const val MARKER_ENTITY = "vanish_marker"
+
+        /** 消失标记的缩放比例。 */
+        private const val MARKER_SCALE = 0.125
     }
 }

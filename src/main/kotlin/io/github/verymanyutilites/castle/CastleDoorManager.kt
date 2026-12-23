@@ -8,9 +8,6 @@ import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import org.bukkit.Material
-import org.bukkit.Particle
-import org.bukkit.Sound
-import org.bukkit.SoundCategory
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.event.EventHandler
@@ -27,10 +24,12 @@ import kotlin.random.Random
  * 时间参数：
  * - 触发后等待 `2 + rand(5)` tick（2..6 tick）才真正消失；
  * - 消失持续 80 tick（4 秒）；
- * - 之后先进入短暂激活态 `2 + rand(5)` tick，再真正重新出现（与暮色相同，期间会响两次出现音效）。
+ * - 之后先进入短暂激活态 `2 + rand(5)` tick，再真正重新出现（与暮色相同）。
  *
- * 消失中的门会把物理方块临时设为空气，块数据仍留在 Rebar 的 [BlockStorage] 中；
- * 状态与绝对切换时刻（`world.fullTime`）持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
+ * 开关门均不播放音效、不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
+ * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为空气，
+ * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.fullTime`）
+ * 持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
  */
 object CastleDoorManager : Listener {
 
@@ -111,6 +110,11 @@ object CastleDoorManager : Listener {
 
     private fun register(door: CastleDoorBlock, checkRedstoneNow: Boolean) {
         normalizePhysicalState(door)
+        if (door.vanished) {
+            door.showVanishedMarker()
+        } else {
+            door.hideVanishedMarker()
+        }
         // 已加载的常通电门不应在重载/重进时自动再次触发；新放置的门则允许被已有红石信号触发。
         door.wasPowered = if (checkRedstoneNow) door.block.isBlockPowered else false
         doors.add(door)
@@ -182,13 +186,12 @@ object CastleDoorManager : Listener {
                 // 第二阶段：真正重新出现。
                 door.vanished = false
                 door.active = false
+                door.hideVanishedMarker()
                 block.setType(door.schema.material, false)
-                playReappearSound(block)
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
                 door.transitionAt = world.fullTime + activationDelay()
-                playReappearSound(block)
             }
             return
         }
@@ -199,9 +202,8 @@ object CastleDoorManager : Listener {
         door.vanished = true
         door.active = false
         block.setType(Material.AIR, false)
+        door.showVanishedMarker()
         door.transitionAt = world.fullTime + VANISH_TICKS
-        playVanishSound(block)
-        spawnVanishParticles(block)
 
         // 触发相邻的同种城堡门（六个正交方向，连锁传播由每个门消失时继续扩散）。
         for (face in FACES) {
@@ -211,34 +213,5 @@ object CastleDoorManager : Listener {
             if (neighbor.key != door.key) continue
             tryActivate(neighbor)
         }
-    }
-
-    // ---- 声音与粒子（与暮色一致：消失/出现均使用 block.fire.extinguish）----
-
-    private fun playVanishSound(block: Block) {
-        block.world.playSound(
-            block.location.toCenterLocation(),
-            Sound.BLOCK_FIRE_EXTINGUISH,
-            SoundCategory.BLOCKS,
-            0.125f,
-            random.nextFloat() * 0.25f + 1.75f,
-        )
-    }
-
-    private fun playReappearSound(block: Block) {
-        block.world.playSound(
-            block.location.toCenterLocation(),
-            Sound.BLOCK_FIRE_EXTINGUISH,
-            SoundCategory.BLOCKS,
-            0.125f,
-            random.nextFloat() * 0.25f + 1.25f,
-        )
-    }
-
-    private fun spawnVanishParticles(block: Block) {
-        val world = block.world
-        val center = block.location.toCenterLocation()
-        // 暮色为 4×4×4 的黑色湮灭粒子；原版用黑色墨汁粒子近似覆盖整个方块空间。
-        world.spawnParticle(Particle.SQUID_INK, center, 64, 0.5, 0.5, 0.5, 0.0)
     }
 }
