@@ -94,5 +94,5 @@ object AngelBlockBreakListener : Listener {
     }
 
     private fun dropStackOf(angel: AngelBlockBlock): ItemStack =
-        angel.defaultItem?.createNewItemStack() ?: ItemStack.of(Material.QUARTZ_BLOCK)
+        angel.defaultItem?.createNewItemStack() ?: ItemStack.of(Material.BLACK_WOOL)
 }

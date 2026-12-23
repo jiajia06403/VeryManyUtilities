@@ -9,6 +9,7 @@ import io.github.verymanyutilites.VmuKeys
 import io.github.verymanyutilites.block.AngelBlockBlock
 import io.github.verymanyutilites.formatNumber
 import net.kyori.adventure.text.Component
+import org.bukkit.Bukkit
 import org.bukkit.util.BoundingBox
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -23,6 +24,8 @@ import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -34,6 +37,11 @@ import kotlin.math.floor
  * 这样保护插件（领地、冒险模式等）依旧能通过 `BlockPlaceEvent` 拦截。
  */
 class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHandler {
+
+    companion object {
+        /** 每个玩家最近一次处理右键的 tick，用于过滤一次右键触发的重复事件。 */
+        private val lastHandledTick = ConcurrentHashMap<UUID, Int>()
+    }
 
     override fun getPlaceholders(): List<RebarArgument> {
         val settings = VmuConfig.angelBlock
@@ -57,6 +65,12 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         event.setUseItemInHand(Event.Result.DENY)
         event.setUseInteractedBlock(Event.Result.DENY)
 
+        // 对着方块右键时，服务端在方块交互被拒绝后还会补发一次 RIGHT_CLICK_AIR，
+        // 同一次点击会连续触发多个事件；按 tick 去重，一次点击只放置一个方块。
+        val tick = Bukkit.getCurrentTick()
+        if (lastHandledTick[player.uniqueId] == tick) return
+        lastHandledTick[player.uniqueId] = tick
+
         val held = player.inventory.getItem(EquipmentSlot.HAND) ?: return
         val settings = VmuConfig.angelBlock
         val maxDistance = if (player.isSneaking) settings.sneakReach else settings.reach
@@ -75,7 +89,7 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
 
         val oldState = target.blockData
         val replacedState = target.state
-        target.setBlockData(Material.QUARTZ_BLOCK.createBlockData(), false)
+        target.setBlockData(Material.BLACK_WOOL.createBlockData(), false)
 
         @Suppress("DEPRECATION")
         val placeEvent = BlockPlaceEvent(
@@ -111,7 +125,7 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         }
 
         val center = target.location.add(0.5, 0.5, 0.5)
-        world.playSound(center, Material.QUARTZ_BLOCK.createBlockData().soundGroup.placeSound, SoundCategory.BLOCKS, 1.0f, 0.85f)
+        world.playSound(center, Material.BLACK_WOOL.createBlockData().soundGroup.placeSound, SoundCategory.BLOCKS, 1.0f, 0.85f)
         player.swingHand(EquipmentSlot.HAND)
     }
 

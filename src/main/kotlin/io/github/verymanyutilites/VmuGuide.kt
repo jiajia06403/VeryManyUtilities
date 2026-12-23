@@ -21,10 +21,10 @@ object VmuGuide {
         addItem(environmentPage, VmuKeys.SOUND_MUFFLER)
         addItem(environmentPage, VmuKeys.RAIN_MUFFLER)
 
-        root.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.QUARTZ_BLOCK), buildingPage)
+        root.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.BLACK_WOOL), buildingPage)
         root.addPage(icon(VmuKeys.SOUND_MUFFLER, Material.WHITE_WOOL), environmentPage)
 
-        RebarGuide.rootPage.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.QUARTZ_BLOCK), root)
+        RebarGuide.rootPage.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.BLACK_WOOL), root)
     }
 
     /** 供各功能模块挂载自己的分类页（位于 `utilities` 根页下）。 */
