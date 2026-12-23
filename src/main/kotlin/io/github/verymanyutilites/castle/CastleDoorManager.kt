@@ -16,15 +16,15 @@ import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.scheduler.BukkitTask
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.random.Random
 
 /**
  * 城堡门调度管理器：逐 tick 推进状态机，行为与暮色森林 `CastleDoorBlock` 一致。
  *
  * 时间参数：
- * - 触发后等待 `2 + rand(5)` tick（2..6 tick）才真正消失；
+ * - 触发后固定等待 2 tick 才真正消失（去掉随机抖动，避免卡顿感）；
  * - 消失持续 80 tick（4 秒）；
- * - 之后先进入短暂激活态 `2 + rand(5)` tick，再真正重新出现（与暮色相同）。
+ * - 之后先进入短暂激活态 2 tick，再真正重新出现；
+ * - 相邻门的连锁激活延迟 ×2（4 tick / 级）。
  *
  * 开关门均不播放音效、不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
  * 0.125 倍大小的红色染色玻璃展示实体。消失中的门会把物理方块临时设为空气，
@@ -35,9 +35,8 @@ object CastleDoorManager : Listener {
 
     private const val VANISH_TICKS = 80L
 
-    /** 与暮色一致：`2 + random.nextInt(5)`，即 2..6 tick。 */
-    private const val ACTIVATION_DELAY_BASE = 2
-    private const val ACTIVATION_DELAY_RANDOM_BOUND = 5
+    /** 固定激活延迟（tick）：避免随机延迟造成忽快忽慢的卡顿感。 */
+    private const val ACTIVATION_DELAY_TICKS = 2L
 
     /** 相邻门连锁激活的延迟倍率：开启传播速度放慢为原来的一半（每级延迟 ×2）。 */
     private const val PROPAGATION_DELAY_MULTIPLIER = 2
@@ -54,8 +53,6 @@ object CastleDoorManager : Listener {
 
     /** 当前已加载的城堡门方块。 */
     private val doors = ConcurrentHashMap.newKeySet<CastleDoorBlock>()
-
-    private val random = Random.Default
 
     private var task: BukkitTask? = null
 
@@ -147,8 +144,7 @@ object CastleDoorManager : Listener {
         return true
     }
 
-    private fun activationDelay(): Long =
-        (ACTIVATION_DELAY_BASE + random.nextInt(ACTIVATION_DELAY_RANDOM_BOUND)).toLong()
+    private fun activationDelay(): Long = ACTIVATION_DELAY_TICKS
 
     // ---- 每 tick 调度 ----
 
@@ -197,7 +193,7 @@ object CastleDoorManager : Listener {
                 door.hideVanishedMarker()
                 block.setType(door.schema.material, false)
             } else {
-                // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
+                // 80 tick 结束：先进入短暂激活态，2 tick 后才真正出现。
                 door.active = true
                 door.transitionAt = world.fullTime + activationDelay()
             }
