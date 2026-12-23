@@ -57,7 +57,7 @@ Rebar 的附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部�
 ./gradlew runServer
 ```
 
-需要先创建 `run/eula.txt` 并写入 `eula=true`。
+需要先创建 `run/eula.txt` 并写入 `eula=true`。首次运行需联网下载 Paper 运行时；若网络无法访问 Mojang，可将同版本已运行目录的 `run/cache/mojang_26.3.jar` 与 `run/libraries` 复制到本项目的 `run/` 下再执行。`run/` 已加入 `.gitignore`，请勿删除其中的运行时缓存。
 
 ## 实现说明
 
