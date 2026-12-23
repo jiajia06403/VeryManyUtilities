@@ -80,10 +80,19 @@ tasks.runServer {
     // run-paper 会把 Gradle daemon 的 stdin 传给服务器；非交互终端下立即 EOF，
     // JLine 捕获 EndOfFileException 后无限循环打印 `>` 刷屏。关闭 JLine 回退到 BufferedReader。
     jvmArgs("-Dterminal.jline=false")
-    // run-paper 3.0.2 的 preExec() 强制 setStandardInput(System.in)。
-    // 从 VSCode 交互终端启动时，该终端 stdin 句柄会让 java.exe 启动即失败（exit value 5）；
-    // 在 preExec() 之前把 daemon 的 System.in 换为空流，使服务器启动与终端 stdin 解耦。
+    // Gradle daemon 会把客户端（VSCode 终端）的环境变量传给 JavaExec 子进程；
+    // VSCode 注入的 VSCODE_* / EFC_* / =C: 等变量会使 java.exe 在 JVM 初始化前
+    // 直接以 exit code 5 退出且无任何输出。仅保留服务端运行必需的系统变量。
     doFirst {
         System.setIn(InputStream.nullInputStream())
+        val keep = setOf(
+            "PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "USERPROFILE", "APPDATA",
+            "LOCALAPPDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "PROGRAMDATA",
+            "COMMONPROGRAMFILES", "COMMONPROGRAMFILES(X86)", "HOMEDRIVE", "HOMEPATH",
+            "USERNAME", "USERDOMAIN", "COMPUTERNAME", "COMSPEC", "PATHEXT", "OS",
+            "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS", "JAVA_HOME", "PUBLIC",
+            "ALLUSERSPROFILE"
+        )
+        setEnvironment(environment.filterKeys { it.uppercase() in keep })
     }
 }
