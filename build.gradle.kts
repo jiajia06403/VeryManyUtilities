@@ -1,3 +1,5 @@
+import java.io.InputStream
+
 plugins {
     java
     kotlin("jvm") version "2.3.0"
@@ -78,4 +80,10 @@ tasks.runServer {
     // run-paper 会把 Gradle daemon 的 stdin 传给服务器；非交互终端下立即 EOF，
     // JLine 捕获 EndOfFileException 后无限循环打印 `>` 刷屏。关闭 JLine 回退到 BufferedReader。
     jvmArgs("-Dterminal.jline=false")
+    // run-paper 3.0.2 的 preExec() 强制 setStandardInput(System.in)。
+    // 从 VSCode 交互终端启动时，该终端 stdin 句柄会让 java.exe 启动即失败（exit value 5）；
+    // 在 preExec() 之前把 daemon 的 System.in 换为空流，使服务器启动与终端 stdin 解耦。
+    doFirst {
+        System.setIn(InputStream.nullInputStream())
+    }
 }
