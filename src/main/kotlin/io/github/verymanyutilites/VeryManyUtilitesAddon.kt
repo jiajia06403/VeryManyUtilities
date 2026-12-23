@@ -2,12 +2,14 @@ package io.github.verymanyutilites
 
 import io.github.pylonmc.rebar.addon.RebarAddon
 import io.github.verymanyutilites.block.AngelBlockBreakListener
+import io.github.verymanyutilites.castle.CastleDoor
+import io.github.verymanyutilites.castle.CastleDoorManager
 import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.cursed.CursedEarth
-import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.spikes.Spikes
-import io.github.verymanyutilites.sound.SoundMufflerManager
 import io.github.verymanyutilites.trash.TrashCan
+import io.github.verymanyutilites.sound.RainMufflerManager
+import io.github.verymanyutilites.sound.SoundMufflerManager
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
@@ -52,10 +54,12 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         TrashCan.initialize()
         Spikes.initialize()
         CursedEarth.initialize()
+        CastleDoor.initialize()
     }
 
     override fun onDisable() {
         SoundMufflerManager.shutdown()
         RainMufflerManager.shutdown()
+        CastleDoorManager.shutdown()
     }
 }

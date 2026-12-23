@@ -22,6 +22,13 @@ item:
       <arrow> Silences rain sounds and particles within %radius% blocks
       <arrow> Does not change the actual world weather
 
+  castle_door_quartz:
+    name: "Quartz Castle Door"
+    lore: |-
+      <arrow> Trigger by right-clicking or applying a redstone signal
+      <arrow> Connected castle doors of the same type vanish in sequence
+      <arrow> Reappears automatically after about 4 seconds
+
   compressed_cobblestone_1:
     name: "Compressed Cobblestone"
     lore: "<arrow> Equivalent to 9 Cobblestone"
@@ -183,6 +190,7 @@ research:
   logistics: "Logistics"
   defense: "Defense"
   cursed: "Cursed Earth"
+  castle: "Castle Door"
 
 guide:
   page:
@@ -193,3 +201,4 @@ guide:
     logistics: "Logistics"
     defense: "Defense"
     cursed: "Cursed Earth"
+    castle: "Castle Door"

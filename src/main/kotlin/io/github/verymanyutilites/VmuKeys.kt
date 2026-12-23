@@ -49,5 +49,17 @@ object VmuKeys {
     /** 诅咒之土分类（研究 / 指南页 key，避免与物品 key 重名）。 */
     val CURSED: NamespacedKey by lazy { key("cursed") }
 
+    // ---- 城堡门 ----
+    /** 城堡门：`castle_door_<style>`，目前仅 `quartz`。 */
+    fun castleDoor(style: String): NamespacedKey = key("castle_door_$style")
+
+    /** 城堡门分类（研究 / 指南页 key）。 */
+    val CASTLE: NamespacedKey by lazy { key("castle") }
+
+    /** 城堡门持久化状态 key。 */
+    val CASTLE_DOOR_ACTIVE: NamespacedKey by lazy { key("castle_door_active") }
+    val CASTLE_DOOR_VANISHED: NamespacedKey by lazy { key("castle_door_vanished") }
+    val CASTLE_DOOR_TRANSITION: NamespacedKey by lazy { key("castle_door_transition") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }
