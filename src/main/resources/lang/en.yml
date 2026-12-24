@@ -24,7 +24,6 @@ item:
     lore: |-
       <arrow> Tired of torches everywhere? This costly torch stops mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light level
       <arrow> Does not interfere with special spawns such as dungeon spawners or cursed earth
-      <arrow> Place on a solid block
 
   castle_door_frame:
     name: "Castle Door Frame"
@@ -229,9 +228,9 @@ item:
     name: "Division Sigil"
     lore: |-
       <arrow> State: %state%%uses_text%
-      <arrow> Cannot be crafted, only found in dungeon chests; useless until activated via the Activation Ritual
-      <arrow> Shift+right-click an enchanting table for ritual requirements; once active: craft unstable ingots
-      <arrow> Pseudo-Inversion Sigil: sneak-right-click a beacon to begin the stabilization ritual, infinite uses
+      <arrow> Cannot be crafted, only found in dungeon chests or dropped by the Wither
+      <arrow> Sneak+right-click an enchanting table to check the Activation Ritual requirements
+      <arrow> Sneak+right-click a beacon to check the Pseudo-Inversion Ritual requirements
 
   unstable_ingot:
     name: "Unstable Ingot"
@@ -239,7 +238,6 @@ item:
       <arrow> A strange metal cut from iron and diamond with a Division Sigil, and the cornerstone of mighty tools
       <red><bold>⚠ Highly unstable: explodes if not used within 10 seconds of crafting!
       <red>Leaving the crafting screen or dropping it also sets it off
-      <arrow> The blast breaks no blocks, but ignores armor and is almost always fatal
       <arrow> Tools made from it are stable and never explode
 
   unstable_nugget:
@@ -271,7 +269,7 @@ item:
   erosion_shovel:
     name: "Erosion Shovel"
     lore: |-
-      <arrow> Instantly digs soft blocks and any sand/gravel above, with no drops
+      <arrow> Instantly digs soft blocks and clears away sand and gravel above, with no drops
       <arrow> Unbreakable
 
   reversing_hoe:
@@ -301,7 +299,7 @@ message:
     uses_infinite: " · Remaining uses: ∞"
     activated: "The Division Sigil has been activated!"
     pseudo_ready: "Everything is prepared."
-    altar_header: "=== Ritual Of Inversion ==="
+    altar_header: "=== Activation Ritual ==="
     altar_time: "Time requirement: %status% Midnight"
     altar_redstone: "Redstone circle: %status% 8 redstone dust around the enchanting table, each on dirt/grass (%count%/8)"
     altar_grass: "Natural earth: %status% Dirt/grass under the altar and redstone, plus a 5×5 dirt ring (%missing% missing)"

@@ -24,7 +24,6 @@ item:
     lore: |-
       <arrow> 厌倦了遍地插满火把？这根昂贵的火把可无视光照强度，在 %shape% 范围（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）内禁止刷怪
       <arrow> 不会妨碍地牢刷怪笼、诅咒之土等特殊生成方式
-      <arrow> 只能放在实心方块上方
 
   castle_door_frame:
     name: "城堡门框架"
@@ -229,9 +228,9 @@ item:
     name: "分割徽章"
     lore: |-
       <arrow> 状态：%state%%uses_text%
-      <arrow> 无法合成，只能在地牢箱子中找到；初始状态毫无用处，需通过「激活仪式」激活
-      <arrow> 手持徽章 Shift+右键附魔台查看仪式要求；激活后可合成不稳定金属
-      <arrow> 伪逆徽章：潜行右键信标开启稳定仪式，无限使用
+      <arrow> 无法合成，只能在地牢箱子中找到，或者由凋灵掉落
+      <arrow> 手持徽章 潜行+右键 附魔台查看激活仪式要求
+      <arrow> 手持徽章 潜行+右键 信标查看伪逆仪式要求
 
   unstable_ingot:
     name: "不稳定金属锭"
@@ -239,7 +238,6 @@ item:
       <arrow> 用分割徽章切割铁与钻石得到的奇异金属，诸多强大工具的基石
       <red><bold>⚠ 极不稳定：合成后 10 秒内未使用就会发生大爆炸！
       <red>退出合成界面或丢在地上同样会引爆
-      <arrow> 爆炸不破坏方块，但无视护甲，几乎必死
       <arrow> 用它制作的工具却相当稳定，不会爆炸
 
   unstable_nugget:
@@ -271,7 +269,7 @@ item:
   erosion_shovel:
     name: "侵蚀之铲"
     lore: |-
-      <arrow> 瞬间挖掘柔软方块及上方沙子/沙砾，无掉落
+      <arrow> 瞬间挖掘柔软方块并消除上方的沙子与沙砾，不会掉落
       <arrow> 无限耐久
 
   reversing_hoe:
@@ -301,7 +299,7 @@ message:
     uses_infinite: " · 剩余使用次数：∞"
     activated: "分割徽章已被激活！"
     pseudo_ready: "一切就绪。"
-    altar_header: "=== 逆化仪式==="
+    altar_header: "=== 激活仪式==="
     altar_time: "时间要求：%status% 午夜"
     altar_redstone: "红石圈：%status% 附魔台周围 8 个红石粉且下方为泥土/草方块（%count%/8）"
     altar_grass: "泥土祭坛：%status% 祭坛与红石下方及外圈 5×5 需为泥土或草方块（缺少 %missing% 处）"
@@ -315,7 +313,7 @@ message:
     table_pseudo: "这枚徽章已经是伪逆徽章，无需再进行仪式。"
     beacon_inactive: "这枚分割徽章尚未激活；请手持它 Shift+右键 附魔台查看并完成激活仪式。"
     beacon_pseudo: "这枚徽章已经是伪逆徽章，无需再进行仪式。"
-    pseudo_header: "=== 伪逆仪式（Ritual Of Pseudo-Reversion）==="
+    pseudo_header: "=== 伪逆仪式==="
     pseudo_difficulty_peaceful: "难度：✗ 仪式不能在和平难度进行"
     pseudo_dimension_ok: "维度：✓ 末地"
     pseudo_time_unlimited: "时间：不限"
