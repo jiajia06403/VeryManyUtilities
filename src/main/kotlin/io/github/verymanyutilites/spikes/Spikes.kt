@@ -1,10 +1,8 @@
 package io.github.verymanyutilites.spikes
 
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
-import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuGuide
 import io.github.verymanyutilites.VmuKeys
@@ -18,8 +16,6 @@ import org.bukkit.Material
  * 研究分类（defense）与指南页，并启动周期性伤害管理器。
  */
 object Spikes {
-
-    private val defensePage = SimpleStaticGuidePage(VmuKeys.DEFENSE)
 
     fun initialize() {
         registerItemsAndBlocks()
@@ -49,18 +45,19 @@ object Spikes {
     }
 
     private fun registerResearch() {
+        // 防御研究同时解锁 6 种锥刺与卓越火炬（卓越火炬由 MagnumTorch 模块注册）。
         VmuResearch.register(
             VmuKeys.DEFENSE,
             Material.IRON_BLOCK,
             cost = 25,
-            unlocks = SpikeType.entries.map { it.key },
+            unlocks = SpikeType.entries.map { it.key } + VmuKeys.MAGNUM_TORCH,
         )
     }
 
     private fun registerGuide() {
         for (type in SpikeType.entries) {
-            RebarRegistry.ITEMS[type.key]?.createNewItemStack()?.let { defensePage.addItem(it) }
+            VmuGuide.addItem(VmuGuide.defensePage, type.key)
         }
-        VmuGuide.addCategory(defensePage, SpikeType.IRON.key, Material.IRON_BLOCK)
+        VmuGuide.addCategory(VmuGuide.defensePage, SpikeType.IRON.key, Material.IRON_BLOCK)
     }
 }

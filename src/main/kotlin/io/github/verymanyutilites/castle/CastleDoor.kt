@@ -23,8 +23,14 @@ object CastleDoor {
         registerItemsAndBlocks()
         CastleDoorManager.initialize(VeryManyUtilitesAddon.instance)
         CastleDoorRecipeListener.initialize(VeryManyUtilitesAddon.instance)
-        CastleDoorRecipes.initialize()
-        registerResearchAndGuide()
+        // 完整方块集合基于碰撞箱判定，需要世界已加载；插件 enable 时世界可能尚未创建，
+        // 推迟到下一 tick 再注册依赖该集合的配方 / 研究 / 指南，避免退化为 isOccluding
+        // 而把玻璃、树叶等透明完整方块排除掉。
+        val plugin = VeryManyUtilitesAddon.instance
+        plugin.server.scheduler.runTask(plugin, Runnable {
+            CastleDoorRecipes.initialize()
+            registerResearchAndGuide()
+        })
     }
 
     private fun registerItemsAndBlocks() {

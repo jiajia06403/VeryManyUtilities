@@ -72,5 +72,36 @@ object VmuKeys {
     val CASTLE_DOOR_VANISHED: NamespacedKey by lazy { key("castle_door_vanished") }
     val CASTLE_DOOR_TRANSITION: NamespacedKey by lazy { key("castle_door_transition") }
 
+    // ---- 卓越火炬 ----
+    val MAGNUM_TORCH: NamespacedKey by lazy { key("magnum_torch") }
+
+    // ---- 分割徽章 / 不稳定金属 ----
+    /** 分割徽章 / 伪逆徽章（同一物品 key，状态存于 PDC）。 */
+    val DIVISION_SIGIL: NamespacedKey by lazy { key("division_sigil") }
+    val UNSTABLE_INGOT: NamespacedKey by lazy { key("unstable_ingot") }
+    val UNSTABLE_NUGGET: NamespacedKey by lazy { key("unstable_nugget") }
+    val MOBIUS_INGOT: NamespacedKey by lazy { key("mobius_ingot") }
+
+    /** 不稳定金属工具（声呐护目镜、建筑之杖按项目排除项不实现）。 */
+    val HEALING_AXE: NamespacedKey by lazy { key("healing_axe") }
+    val DESTRUCTION_PICKAXE: NamespacedKey by lazy { key("destruction_pickaxe") }
+    val EROSION_SHOVEL: NamespacedKey by lazy { key("erosion_shovel") }
+    val REVERSING_HOE: NamespacedKey by lazy { key("reversing_hoe") }
+    val ETHERIC_SWORD: NamespacedKey by lazy { key("etheric_sword") }
+
+    /** 不稳定金属分类（研究 / 指南页 key）。 */
+    val UNSTABLE: NamespacedKey by lazy { key("unstable") }
+
+    /** 徽章状态：0 未激活 / 1 已激活 / 2 伪逆。 */
+    val SIGIL_STATE: NamespacedKey by lazy { key("sigil_state") }
+    /** 徽章剩余使用次数（已激活 256；伪逆无限）。 */
+    val SIGIL_USES: NamespacedKey by lazy { key("sigil_uses") }
+    /** 不稳定金属锭的引爆时刻（世界 tick）。 */
+    val UNSTABLE_EXPIRES_AT: NamespacedKey by lazy { key("unstable_expires_at") }
+    /** 不稳定金属锭是否 freshly crafted（关闭合成界面时触发爆炸）。 */
+    val UNSTABLE_FRESH: NamespacedKey by lazy { key("unstable_fresh") }
+    /** 伪逆仪式生成的增益怪物标记。 */
+    val PSEUDO_RITUAL_MOB: NamespacedKey by lazy { key("pseudo_ritual_mob") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }

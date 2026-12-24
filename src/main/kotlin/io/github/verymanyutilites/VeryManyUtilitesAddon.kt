@@ -9,8 +9,11 @@ import io.github.verymanyutilites.cursed.CursedEarth
 import io.github.verymanyutilites.spikes.Spikes
 import io.github.verymanyutilites.spikes.SpikesManager
 import io.github.verymanyutilites.trash.TrashCan
+import io.github.verymanyutilites.unstable.Unstable
 import io.github.verymanyutilites.sound.RainMufflerManager
 import io.github.verymanyutilites.sound.SoundMufflerManager
+import io.github.verymanyutilites.torch.MagnumTorch
+import io.github.verymanyutilites.torch.MagnumTorchManager
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
@@ -53,15 +56,19 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         // 各功能模块自带物品/方块/配方/研究/指南页注册。
         CompressedBlocks.initialize()
         TrashCan.initialize()
+        MagnumTorch.initialize()
         Spikes.initialize()
         CursedEarth.initialize()
         CastleDoor.initialize()
+        Unstable.initialize()
     }
 
     override fun onDisable() {
         SoundMufflerManager.shutdown()
         RainMufflerManager.shutdown()
+        MagnumTorchManager.shutdown()
         CastleDoorManager.shutdown()
         SpikesManager.shutdown()
+        Unstable.shutdown()
     }
 }

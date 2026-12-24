@@ -16,6 +16,9 @@ object VmuGuide {
     private val buildingPage = SimpleStaticGuidePage(VmuKeys.BUILDING)
     private val environmentPage = SimpleStaticGuidePage(VmuKeys.ENVIRONMENT)
 
+    /** 防御分类页：锥刺与卓越火炬共用。 */
+    val defensePage = SimpleStaticGuidePage(VmuKeys.DEFENSE)
+
     fun initialize() {
         addItem(buildingPage, VmuKeys.ANGEL_BLOCK)
         addItem(environmentPage, VmuKeys.SOUND_MUFFLER)
@@ -32,7 +35,7 @@ object VmuGuide {
         root.addPage(icon(iconKey, fallback), page)
     }
 
-    private fun addItem(page: SimpleStaticGuidePage, key: NamespacedKey) {
+    fun addItem(page: SimpleStaticGuidePage, key: NamespacedKey) {
         RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
     }
 

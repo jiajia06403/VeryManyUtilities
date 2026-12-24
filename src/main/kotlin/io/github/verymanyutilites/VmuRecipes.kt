@@ -13,6 +13,7 @@ object VmuRecipes {
         registerAngelBlock()
         registerSoundMuffler()
         registerRainMuffler()
+        registerMagnumTorch()
     }
 
     private fun recipeKey(name: String): NamespacedKey =
@@ -74,6 +75,28 @@ object VmuRecipes {
             ingredients = mapOf(
                 'W' to Material.WHITE_WOOL,
                 'N' to Material.NOTE_BLOCK,
+            ),
+        )
+    }
+
+    /**
+     * 卓越火炬：以原版材料象征映射 ExU 的 QED 配方（药水 → 金苹果、奢华吊顶灯 → 萤石/信标）。
+     *
+     * 形状 `"RGR" / "GGG" / "OLO"`：
+     * 金苹果 ×2 + 萤石 ×4 + 信标 ×1 + 橡木原木 ×2 → 卓越火炬 ×1。
+     */
+    private fun registerMagnumTorch() {
+        shaped(
+            "magnum_torch",
+            VmuKeys.MAGNUM_TORCH,
+            "RGR",
+            "GGG",
+            "OLO",
+            ingredients = mapOf(
+                'R' to Material.GOLDEN_APPLE,
+                'G' to Material.GLOWSTONE,
+                'O' to Material.OAK_LOG,
+                'L' to Material.BEACON,
             ),
         )
     }

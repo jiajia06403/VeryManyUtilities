@@ -8,6 +8,7 @@ import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilites.VmuKeys
+import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.text.Component
 import org.bukkit.Axis
@@ -195,8 +196,14 @@ object CastleDoorVariants {
             if (!material.isBlock || material.asItemType() == null) return@filter false
             val blockType = material.asBlockType() ?: return@filter false
             if (!blockType.hasCollision()) return@filter false
-            // 正常启动时世界已加载，可精确检查碰撞箱；极端情况下退化为不透明方块判定。
-            if (origin == null) return@filter blockType.isOccluding
+            // 正常启动时世界已加载，可精确检查碰撞箱；若此时尚无世界说明调用时机过早，
+            // 只能退化为不透明方块判定（会漏掉玻璃 / 树叶等透明完整方块），记录警告便于排查。
+            if (origin == null) {
+                VeryManyUtilitesAddon.instance.logger.warning(
+                    "解析城堡门完整方块集合时世界尚未加载，透明完整方块将暂时不可用"
+                )
+                return@filter blockType.isOccluding
+            }
             runCatching {
                 val boxes = material.createBlockData().getCollisionShape(origin).boundingBoxes
                 boxes.size == 1 && boxes.single().let { box ->

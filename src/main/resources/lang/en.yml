@@ -23,6 +23,15 @@ item:
       <arrow> Silences rain sounds and particles within %radius% blocks
       <arrow> Does not change the actual world weather
 
+  magnum_torch:
+    name: "Magnum Torch"
+    lore: |-
+      <arrow> Prevents natural mob spawning in a %shape% area, ignoring light level
+      <arrow> Horizontal radius: %horizontal_radius% blocks, vertical radius: %vertical_radius% blocks
+      <arrow> Does not affect spawners, spawn eggs, raids or cursed earth
+      <arrow> Can only be placed on top of a solid block
+      <arrow> Right-click with an empty hand to display the area
+
   castle_door_frame:
     name: "Castle Door Frame"
     lore: |-
@@ -239,10 +248,100 @@ item:
       <arrow> Reverting damages creatures standing on it and may ignite fire blocks
       <arrow> Fire is also a light source and accelerates the disappearance
 
+  division_sigil:
+    name: "Division Sigil"
+    lore: |-
+      <arrow> State: %state% · Remaining uses: %uses%
+      <arrow> Found rarely in dungeon chests or dropped by the Wither; cannot be crafted
+      <arrow> Activate it by sacrificing a creature at a dirt altar at midnight
+      <arrow> Once active: disenchant items / craft unstable ingots and semi-stable nuggets
+      <arrow> Pseudo-Inversion Sigil (infinite uses): crafts Mobius "unstable/stable" ingots
+
+  unstable_ingot:
+    name: "Unstable Ingot"
+    lore: |-
+      <arrow> Crafted from an iron ingot, a diamond and a Division Sigil
+      <arrow> Must be used within 10 seconds or it explodes
+      <arrow> Closing the crafting screen or dropping it also triggers the explosion
+      <arrow> The blast breaks no blocks but deals fatal armor-piercing damage
+      <arrow> Used to craft unstable metal tools (the finished tools are stable)
+
+  unstable_nugget:
+    name: "Semi-stable Nugget"
+    lore: |-
+      <arrow> Crafted from a gold nugget, a diamond and a Division Sigil; safe and stackable
+      <arrow> 9 nuggets craft 1 stable Unstable Ingot
+      <arrow> The stable ingot never explodes and can be used safely
+
+  mobius_ingot:
+    name: "Mobius \"Unstable/Stable\" Ingot"
+    lore: |-
+      <arrow> Crafted with a Pseudo-Inversion Sigil instead of a Division Sigil; never explodes
+      <arrow> Stackable up to 64
+      <arrow> Used for advanced recipes such as the Super Builder's Wand
+
+  healing_axe:
+    name: "Healing Axe"
+    lore: |-
+      <arrow> Slowly restores hunger while held
+      <arrow> Deals bonus damage to undead but reflects half of it back to you
+      <arrow> Instantly cures zombie villagers into villagers
+      <arrow> Non-undead targets (except cats) take no damage and receive regeneration instead
+      <arrow> Unbreakable
+
+  destruction_pickaxe:
+    name: "Destruction Pickaxe"
+    lore: |-
+      <arrow> Mines stone-like blocks extremely fast (about 5x a diamond pickaxe)
+      <arrow> Roughly as fast as bare hands on everything else
+      <arrow> Destroys blocks completely without dropping any items
+      <arrow> Unbreakable
+
+  erosion_shovel:
+    name: "Erosion Shovel"
+    lore: |-
+      <arrow> Instantly digs dirt, sand, gravel and other soft blocks
+      <arrow> Also erases sand and gravel stacked above
+      <arrow> Destroys blocks completely without dropping any items
+      <arrow> Unbreakable
+
+  reversing_hoe:
+    name: "Reversing Hoe"
+    lore: |-
+      <arrow> Right-click farmland → dirt, dirt → grass block, cobblestone → stone
+      <arrow> Right-click a mature crop → immature
+      <arrow> Turns blocks back into their earlier forms
+      <arrow> Unbreakable
+
+  etheric_sword:
+    name: "Etheric Sword"
+    lore: |-
+      <arrow> Deals slightly more damage than a diamond sword
+      <arrow> Deals magic damage that ignores armor
+      <arrow> Attacking never costs durability; unbreakable
+
 message:
   angel_block:
     occupied: "That space is occupied by an entity"
     blocked: "Cannot place an angel block here"
+
+  sigil:
+    state:
+      inactive: "Inactive"
+      active: "Active"
+      pseudo: "Pseudo-Inversion"
+    activated: "The Division Sigil has been activated! The surrounding land has been cursed."
+    pseudo_ready: "Everything is prepared."
+    pseudo_started: "The ritual has begun: slay all the hastened monsters!"
+    pseudo_done: "The ritual is complete. You obtained the Pseudo-Inversion Sigil."
+    pseudo_failed: "The ritual failed: you died and everything you offered is lost."
+
+  magnum_torch:
+    area: "Magnum Torch area: %shape%, horizontal radius %horizontal_radius% blocks, vertical radius %vertical_radius% blocks"
+    shape:
+      ellipsoid: "ellipsoid"
+      cylinder: "cylinder"
+      cuboid: "cuboid"
 
 research:
   building: "Building Aids"
@@ -252,6 +351,7 @@ research:
   defense: "Defense"
   cursed: "Cursed Earth"
   castle: "Castle Door"
+  unstable: "Division Sigil & Unstable Metal"
 
 guide:
   page:
@@ -263,3 +363,4 @@ guide:
     defense: "Defense"
     cursed: "Cursed Earth"
     castle: "Castle Door"
+    unstable: "Division Sigil & Unstable Metal"
