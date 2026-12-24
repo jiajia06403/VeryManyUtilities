@@ -1,5 +1,6 @@
 package io.github.verymanyutilities.cursed
 
+import com.destroystokyo.paper.event.server.ServerTickEndEvent
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
@@ -42,7 +43,7 @@ import kotlin.random.Random
  * - 黑暗（上方亮度不高于 [CursedEarthConfig.CursedEarthSettings.lightThreshold]）：
  *   - 无视玩家是否在附近，直接在方块上方生成生物；生成列表来自当前维度 + 群系的自然刷怪设定
  *     （反射读取 `NATURAL_MOB_SPAWNS`），不走原版自然刷怪条件，因此也无视光照/卓越火把禁刷范围；
- *   - 自动向周围的普通泥土与草方块蔓延。
+ *   - 自动向周围的普通泥土与草方块蔓延（按原版随机刻抽样，每次随机刻按 `spread-chance` 判定）。
  * - 光照（阳光/火把/其他光源）：
  *   - 停止刷怪并开始退化：对站在其上方的生物造成伤害、有几率在其上方点燃火焰，持续一段时间后变回普通泥土；
  *   - 火焰本身是光源，会继续照亮周边诅咒之土，加速整片区域消失。
@@ -59,6 +60,17 @@ object CursedEarthManager : Listener {
     )
 
     private val blocks = ConcurrentHashMap.newKeySet<CursedBlockPoint>()
+
+    /** 16×16×16 分段坐标（[worldId] 同 [CursedBlockPoint]）。 */
+    private data class SectionKey(
+        val worldId: UUID,
+        val x: Int,
+        val y: Int,
+        val z: Int,
+    )
+
+    /** 每个含已加载诅咒之土的分段 → 分段内全部诅咒之土坐标，随机刻按分段随机抽样。 */
+    private val sections = ConcurrentHashMap<SectionKey, MutableSet<CursedBlockPoint>>()
 
     /**
      * 每个处于光照下的诅咒之土首次进入光照的世界刻（用于计算退化时间，与抽样频率无关）。
@@ -78,6 +90,7 @@ object CursedEarthManager : Listener {
         task?.cancel()
         task = null
         blocks.clear()
+        sections.clear()
         lightProgress.clear()
         spawnCooldownUntil.clear()
         BiomeSpawnTable.clear()
@@ -99,6 +112,7 @@ object CursedEarthManager : Listener {
         task?.cancel()
         task = null
         blocks.clear()
+        sections.clear()
         lightProgress.clear()
         spawnCooldownUntil.clear()
         BiomeSpawnTable.clear()
@@ -144,15 +158,32 @@ object CursedEarthManager : Listener {
     }
 
     private fun register(block: Block) {
-        blocks.add(CursedBlockPoint(block.world.uid, block.x, block.y, block.z))
+        val point = CursedBlockPoint(block.world.uid, block.x, block.y, block.z)
+        blocks.add(point)
+        sections.computeIfAbsent(sectionKeyOf(point)) { ConcurrentHashMap.newKeySet() }.add(point)
     }
 
     private fun unregister(block: Block) {
-        val point = CursedBlockPoint(block.world.uid, block.x, block.y, block.z)
+        unregisterPoint(CursedBlockPoint(block.world.uid, block.x, block.y, block.z))
+    }
+
+    private fun unregisterPoint(point: CursedBlockPoint) {
         blocks.remove(point)
         lightProgress.remove(point)
         spawnCooldownUntil.remove(point)
+        val key = sectionKeyOf(point)
+        sections.computeIfPresent(key) { _, members ->
+            members.remove(point)
+            if (members.isEmpty()) null else members
+        }
     }
+
+    private fun sectionKeyOf(point: CursedBlockPoint) = SectionKey(
+        point.worldId,
+        point.x shr 4,
+        point.y shr 4,
+        point.z shr 4,
+    )
 
     // ---- 周期逻辑 ----
 
@@ -163,15 +194,10 @@ object CursedEarthManager : Listener {
 
         // 每周期有界抽样，避免诅咒之土扩散到数千块后全量遍历导致卡顿。
         val snapshot = blocks.toList()
-        val scanLimit = maxOf(
-            CursedEarthConfig.MAX_BLOCKS_PER_CYCLE * 8,
-            CursedEarthConfig.MAX_SPREADS_PER_CYCLE * 8,
-            128,
-        )
+        val scanLimit = maxOf(CursedEarthConfig.MAX_BLOCKS_PER_CYCLE * 8, 128)
         val sample = if (snapshot.size > scanLimit) snapshot.shuffled(random).take(scanLimit) else snapshot
         val spawnCandidates = ArrayList<CursedBlockPoint>()
         val enemyCounts = HashMap<UUID, Int>()
-        var spreadBudget = CursedEarthConfig.MAX_SPREADS_PER_CYCLE
 
         for (point in sample) {
             val world = Bukkit.getWorld(point.worldId) ?: continue
@@ -179,9 +205,7 @@ object CursedEarthManager : Listener {
 
             val block = world.getBlockAt(point.x, point.y, point.z)
             if (BlockStorage.get(block) !is CursedEarthBlock) {
-                blocks.remove(point)
-                lightProgress.remove(point)
-                spawnCooldownUntil.remove(point)
+                unregisterPoint(point)
                 continue
             }
 
@@ -193,11 +217,6 @@ object CursedEarthManager : Listener {
                 handleLightExposure(world, block, above, point, settings)
             } else {
                 lightProgress.remove(point)
-                if (spreadBudget > 0 && random.nextDouble() < settings.spreadChance) {
-                    if (trySpread(world, block)) {
-                        spreadBudget--
-                    }
-                }
                 val cooldownUntil = spawnCooldownUntil[point]
                 if (cooldownUntil == null || world.gameTime >= cooldownUntil) {
                     if (cooldownUntil != null) spawnCooldownUntil.remove(point)
@@ -215,6 +234,57 @@ object CursedEarthManager : Listener {
                 groupsLeft--
             }
         }
+    }
+
+    // ---- 随机刻（蔓延） ----
+
+    /**
+     * 按原版随机刻规则驱动蔓延：每个 16×16×16 分段每 tick 用 `randomTickSpeed` 次有放回抽样
+     * 选中随机位置，命中诅咒之土时触发一次随机刻。Paper 没有自定义方块的随机刻钩子，
+     * 这里按同样的抽样分布自行抽取；`randomTickSpeed` 为 0 时不蔓延。
+     */
+    @EventHandler
+    fun onServerTickEnd(event: ServerTickEndEvent) {
+        if (sections.isEmpty()) return
+        val settings = CursedEarthConfig.settings
+        var spreadBudget = CursedEarthConfig.MAX_SPREADS_PER_TICK
+        for ((section, members) in sections) {
+            if (spreadBudget <= 0) break
+            val world = Bukkit.getWorld(section.worldId) ?: continue
+            if (!world.isChunkLoaded(section.x, section.z)) continue
+            val randomTickSpeed = world.getGameRuleValue(GameRules.RANDOM_TICK_SPEED)
+            if (randomTickSpeed <= 0) continue
+            repeat(randomTickSpeed) {
+                if (spreadBudget <= 0) return
+                val point = CursedBlockPoint(
+                    section.worldId,
+                    (section.x shl 4) + random.nextInt(16),
+                    (section.y shl 4) + random.nextInt(16),
+                    (section.z shl 4) + random.nextInt(16),
+                )
+                if (point !in members) return@repeat
+                if (randomTick(world, point, settings)) {
+                    spreadBudget--
+                }
+            }
+        }
+    }
+
+    /** 单个诅咒之土的一次随机刻：仍为诅咒之土且处于黑暗中时，按几率尝试蔓延。 */
+    private fun randomTick(
+        world: World,
+        point: CursedBlockPoint,
+        settings: CursedEarthConfig.CursedEarthSettings,
+    ): Boolean {
+        val block = world.getBlockAt(point.x, point.y, point.z)
+        if (BlockStorage.get(block) !is CursedEarthBlock) {
+            unregisterPoint(point)
+            return false
+        }
+        val above = block.getRelative(BlockFace.UP)
+        if (above.getLightLevel().toInt() > settings.lightThreshold) return false
+        if (random.nextDouble() >= settings.spreadChance) return false
+        return trySpread(world, block)
     }
 
     // ---- 光照退化 ----
@@ -344,8 +414,7 @@ object CursedEarthManager : Listener {
         // 方块仍在且仍是诅咒之土；否则清理陈旧记录。
         val block = world.getBlockAt(point.x, point.y, point.z)
         if (BlockStorage.get(block) !is CursedEarthBlock) {
-            blocks.remove(point)
-            spawnCooldownUntil.remove(point)
+            unregisterPoint(point)
             return false
         }
 

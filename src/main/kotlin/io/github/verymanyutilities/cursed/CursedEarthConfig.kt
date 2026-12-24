@@ -16,11 +16,11 @@ import java.util.Locale
  *
  * 读取顺序：Rebar 设置文件 `settings/cursed_earth.yml` → 内置资源文件 → 代码内置默认值。
  * 任一配置项缺失或非法时回退到该配置项的默认值。
- * 内部节流参数（周期、抽样数、刷怪上限、蔓延上限）不是玩法配置，直接在代码中固定。
+ * 内部节流参数（周期、抽样数、刷怪上限、每 tick 蔓延上限）不是玩法配置，直接在代码中固定。
  */
 object CursedEarthConfig {
 
-    /** 主周期（tick）：刷怪、蔓延、光照转化检查都按这个间隔执行。 */
+    /** 主周期（tick）：刷怪与光照退化检查按这个间隔执行（蔓延由原版随机刻驱动）。 */
     const val INTERVAL_TICKS = 10L
 
     /** 每个周期最多尝试刷怪的方块数（按随机顺序尝试，成功刷怪达到上限后停止）。 */
@@ -48,8 +48,8 @@ object CursedEarthConfig {
     /** 统计半径内允许的敌对生物数量上限。 */
     const val MOB_CAP = 32
 
-    /** 每个周期最多执行多少次蔓延。 */
-    const val MAX_SPREADS_PER_CYCLE = 16
+    /** 每 tick 最多成功执行多少次蔓延（随机刻抽中后仍受此上限保护）。 */
+    const val MAX_SPREADS_PER_TICK = 8
 
     data class CursedEarthSettings(
         /** 上方亮度大于该值即视为处于光照环境（0..15，原版 ExU 为 7）。 */
@@ -60,7 +60,7 @@ object CursedEarthConfig {
         val lightDamage: Double,
         /** 光照转化过程中每个周期的点燃几率（0..1）。 */
         val fireChance: Double,
-        /** 黑暗中每个方块每周期的蔓延几率（0..1）。 */
+        /** 黑暗中每个方块每次随机刻的蔓延几率（0..1）。 */
         val spreadChance: Double,
         /** 是否按当前维度与群系的自然刷怪设定生成生物。 */
         val useBiomeSpawns: Boolean,
