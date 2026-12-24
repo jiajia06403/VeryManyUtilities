@@ -1,4 +1,4 @@
-# VeryManyUtilites · 超多实用设备
+# VeryManyUtilities · 超多实用设备
 
 Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分内容，并加入更多实用物品。
 
@@ -106,7 +106,7 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 
 ## 配置
 
-配置文件位于 `plugins/Rebar/settings/verymanyutilites/`，修改后重启或重载服务器生效。
+配置文件位于 `plugins/Rebar/settings/verymanyutilities/`，修改后重启或重载服务器生效。
 
 | 文件 | 主要配置项 |
 |---|---|
@@ -121,6 +121,6 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 ## 构建与本地测试
 
 ```bash
-./gradlew build        # 产物：build/libs/VeryManyUtilites-<version>.jar
+./gradlew build        # 产物：build/libs/VeryManyUtilities-<version>.jar
 ./gradlew runServer    # 本地测试服务器（需先创建 run/eula.txt 并写入 eula=true）
 ```

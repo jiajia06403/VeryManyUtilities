@@ -1,1 +1,1 @@
-rootProject.name = "VeryManyUtilites"
+rootProject.name = "VeryManyUtilities"

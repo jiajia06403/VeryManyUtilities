@@ -1,0 +1,76 @@
+package io.github.verymanyutilities
+
+import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.verymanyutilities.block.AngelBlockBreakListener
+import io.github.verymanyutilities.castle.CastleDoor
+import io.github.verymanyutilities.castle.CastleDoorManager
+import io.github.verymanyutilities.compressed.CompressedBlocks
+import io.github.verymanyutilities.cursed.CursedEarth
+import io.github.verymanyutilities.cursed.CursedEarthManager
+import io.github.verymanyutilities.spikes.Spikes
+import io.github.verymanyutilities.spikes.SpikesManager
+import io.github.verymanyutilities.trash.TrashCan
+import io.github.verymanyutilities.unstable.Unstable
+import io.github.verymanyutilities.sound.RainMufflerManager
+import io.github.verymanyutilities.sound.SoundMufflerManager
+import io.github.verymanyutilities.torch.MagnumTorch
+import io.github.verymanyutilities.torch.MagnumTorchManager
+import org.bukkit.Material
+import org.bukkit.plugin.java.JavaPlugin
+import java.util.Locale
+
+/**
+ * 插件入口。
+ *
+ * 注册顺序与 RebarIllumination 一致：物品 → 方块 → 配方 → 研究 → 指南。
+ */
+class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
+
+    companion object {
+        lateinit var instance: VeryManyUtilitiesAddon
+            private set
+    }
+
+    override val javaPlugin: JavaPlugin
+        get() = this
+
+    override val defaultLanguage: Locale
+        get() = Locale.ENGLISH
+
+    override val material: Material
+        get() = Material.QUARTZ_BLOCK
+
+    override fun onEnable() {
+        instance = this
+        registerWithRebar()
+
+        server.pluginManager.registerEvents(AngelBlockBreakListener, this)
+        SoundMufflerManager.initialize(this)
+        RainMufflerManager.initialize(this)
+
+        VmuItems.initialize()
+        VmuBlocks.initialize()
+        VmuRecipes.initialize()
+        VmuResearch.initialize()
+        VmuGuide.initialize()
+
+        // 各功能模块自带物品/方块/配方/研究/指南页注册。
+        CompressedBlocks.initialize()
+        TrashCan.initialize()
+        MagnumTorch.initialize()
+        Spikes.initialize()
+        CursedEarth.initialize()
+        CastleDoor.initialize()
+        Unstable.initialize()
+    }
+
+    override fun onDisable() {
+        SoundMufflerManager.shutdown()
+        RainMufflerManager.shutdown()
+        MagnumTorchManager.shutdown()
+        CastleDoorManager.shutdown()
+        SpikesManager.shutdown()
+        CursedEarthManager.shutdown()
+        Unstable.shutdown()
+    }
+}

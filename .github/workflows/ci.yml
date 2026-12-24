@@ -44,6 +44,6 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VeryManyUtilites-ci
+          name: VeryManyUtilities-ci
           path: build/libs/*.jar
           retention-days: 7

@@ -1,0 +1,42 @@
+package io.github.verymanyutilities.spikes
+
+import io.github.pylonmc.rebar.config.ConfigSection
+import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import io.github.verymanyutilities.VmuKeys
+import io.github.verymanyutilities.loadSettingsSection
+
+/**
+ * 锥刺的配置（`settings/spikes.yml`）。
+ *
+ * 与 [io.github.verymanyutilities.VmuConfig] 一样，首次读取后缓存，修改后需重启（或重载插件）生效。
+ * 各类型伤害默认值复刻 ExU2（木 1 / 石 2 / 铁 4 / 金 2 / 钻石 8 / 创造 8000）。
+ */
+internal object SpikesConfig {
+
+    /** 伤害触发间隔（tick，20 tick = 1 秒；ExU2 为 10 tick = 0.5 秒）。 */
+    const val INTERVAL_TICKS = 10L
+
+    data class Settings(
+        /** 各类型每次触发造成的伤害量（1 颗心 = 2.0）。 */
+        val damages: Map<SpikeType, Double>,
+    ) {
+        fun damage(type: SpikeType): Double = damages[type] ?: type.defaultDamage
+    }
+
+    private const val MAX_DAMAGE = 100_000.0
+
+    val settings: Settings by lazy {
+        val section = settingsSection()
+        val damageSection = section.getSection("damage")
+        Settings(
+            damages = SpikeType.entries.associateWith { type ->
+                val value = damageSection?.get(type.id, ConfigAdapter.DOUBLE, type.defaultDamage)
+                    ?: type.defaultDamage
+                value.coerceIn(0.0, MAX_DAMAGE)
+            },
+        )
+    }
+
+    private fun settingsSection(): ConfigSection =
+        loadSettingsSection(VmuKeys.SPIKES, "spikes") ?: error("Missing bundled settings/spikes.yml")
+}
