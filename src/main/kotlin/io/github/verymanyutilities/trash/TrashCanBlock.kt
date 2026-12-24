@@ -1,14 +1,18 @@
 package io.github.verymanyutilities.trash
 
 import io.github.pylonmc.rebar.block.RebarBlock
+import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.CargoRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
+import io.github.pylonmc.rebar.block.interfaces.VirtualInventoryRebarBlock
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.logistics.LogisticGroup
 import io.github.pylonmc.rebar.logistics.LogisticGroupType
 import io.github.pylonmc.rebar.logistics.slot.LogisticSlot
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
+import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Particle
 import org.bukkit.Sound
@@ -20,12 +24,16 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataContainer
+import xyz.xenondevs.invui.inventory.VirtualInventory
+import xyz.xenondevs.invui.inventory.event.UpdateReason
 
 /**
  * 垃圾桶方块：
  * - 实现 [CargoRebarBlock]，六个面都暴露名为 `input` 的输入物流组，
  *   任何送入该组的物品都会被 [TrashLogisticSlot] 立即吞掉，因此可接入 Pylon 的货运管道
  *   （CargoDuct）以及其它直接相邻的货运方块。
+ * - 还实现 [VirtualInventoryRebarBlock]，额外暴露一个 1 格标准虚拟库存，兼容只认
+ *   `VirtualInventoryRebarBlock` 的搬运实现（物品写进去后下一 tick 清空）。
  * - 实现 [InteractRebarBlockHandler]，玩家手持物品右键时销毁主手的整组物品。
  *
  * Rebar 生命周期说明（对照 `CargoRebarBlock` / `LogisticRebarBlock` 与 `BlockStorage`）：
@@ -40,7 +48,23 @@ import org.bukkit.persistence.PersistentDataContainer
  *   注意 `LogisticRebarBlock` 的物流组不写入 PDC，每次加载都要重新创建，所以不能放在 load 构造里，
  *   而是放在同时覆盖放置与加载两种路径的 `postInitialise()` 中。
  */
-class TrashCanBlock : RebarBlock, CargoRebarBlock, InteractRebarBlockHandler {
+class TrashCanBlock : RebarBlock, CargoRebarBlock, VirtualInventoryRebarBlock, InteractRebarBlockHandler {
+
+    /**
+     * 给只认 [VirtualInventoryRebarBlock] 的搬运实现用的标准 1 格库存。
+     *
+     * 不能直接用 [TrashLogisticSlot] 顶替：那些实现写 Inventory 后会回读数量判断成功，
+     * 而 `TrashLogisticSlot.set` 是 no-op，回读永远是空。所以这里放一个真的虚拟库存，
+     * 写入成功后留到下一 tick 再清空。物流组那条路仍然即时销毁。
+     */
+    private val compatInventory = VirtualInventory(1)
+    private var compatClearScheduled = false
+
+    init {
+        compatInventory.addPostUpdateHandler { event ->
+            if (event.newItem != null) scheduleCompatClear()
+        }
+    }
 
     /** 创造构造函数：在 `RebarBlockPlaceEvent` 之前登记所有货运面与转运速率。 */
     @Suppress("unused")
@@ -55,7 +79,32 @@ class TrashCanBlock : RebarBlock, CargoRebarBlock, InteractRebarBlockHandler {
     @Suppress("unused")
     constructor(block: Block, pdc: PersistentDataContainer) : super(block, pdc)
 
+    private fun scheduleCompatClear() {
+        if (compatClearScheduled) return
+        compatClearScheduled = true
+        Bukkit.getScheduler().runTask(VeryManyUtilitiesAddon.instance, Runnable {
+            compatClearScheduled = false
+            compatInventory.setItem(UpdateReason.SUPPRESSED, 0, null)
+        })
+    }
+
+    override fun getVirtualInventories(): Map<String, VirtualInventory> =
+        mapOf(COMPAT_INVENTORY to compatInventory)
+
+    override fun onBlockBreak(drops: MutableList<ItemStack>, context: BlockBreakContext) {
+        // 垃圾桶不留掉落物（覆盖 VirtualInventoryRebarBlock 默认的"吐出库存"）。
+        compatInventory.setItem(UpdateReason.SUPPRESSED, 0, null)
+    }
+
     override fun postInitialise() {
+        // 读盘恢复的虚拟库存物品不经过 postUpdateHandler（Rebar 用 SUPPRESSED 强制 set）。
+        // 这里补一刀清空，避免它留在兼容槽里过夜。
+        if (compatInventory.getItems().any { it != null }) {
+            for (slot in 0 until compatInventory.size) {
+                compatInventory.setItem(UpdateReason.SUPPRESSED, slot, null)
+            }
+        }
+
         // 物流组不持久化，放置与加载两条路径都需要重建；重复初始化时避免重复注册报错。
         if (getLogisticGroup(INPUT_GROUP) == null) {
             createLogisticGroup(
@@ -135,6 +184,7 @@ class TrashCanBlock : RebarBlock, CargoRebarBlock, InteractRebarBlockHandler {
 
     companion object {
         const val INPUT_GROUP = "input"
+        const val COMPAT_INVENTORY = "inventory"
 
         /** 每个 cargo tick 最多输出物品数；垃圾桶只接收不输出，设置一个常规值即可。 */
         const val CARGO_TRANSFER_RATE = 64
