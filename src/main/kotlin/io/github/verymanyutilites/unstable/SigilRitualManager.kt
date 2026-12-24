@@ -535,12 +535,7 @@ object SigilRitualManager : Listener {
     private fun sendPseudoStatus(player: Player, status: RitualStatus, center: Block) {
         player.sendMessage(t("pseudo_header"))
         if (!status.difficultyOk) player.sendMessage(t("pseudo_difficulty_peaceful"))
-        when {
-            status.inEnd -> player.sendMessage(t("pseudo_dimension_ok"))
-            center.world.environment == World.Environment.NORMAL -> player.sendMessage(t("pseudo_dimension_overworld"))
-            center.world.environment == World.Environment.NETHER -> player.sendMessage(t("pseudo_dimension_nether"))
-            else -> player.sendMessage(t("pseudo_dimension_other", arg("world", center.world.name)))
-        }
+        if (status.inEnd) player.sendMessage(t("pseudo_dimension_ok"))
         player.sendMessage(t("pseudo_time_unlimited"))
         player.sendMessage(
             t(
