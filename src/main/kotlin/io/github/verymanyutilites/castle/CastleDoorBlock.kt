@@ -11,9 +11,11 @@ import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.verymanyutilites.VmuKeys
 import net.kyori.adventure.translation.GlobalTranslator
+import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.block.Block
+import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Player
 import org.bukkit.event.Event
 import org.bukkit.event.EventPriority
@@ -49,9 +51,21 @@ class CastleDoorBlock(
     /** 填入的完整方块；null 表示空框架。 */
     internal var fillMaterial: Material? = CastleDoorVariants.fillOf(context.item)
 
+    /** 按放置时的方向保存的填充方块状态（BlockData 字符串）；无朝向或不适用时为 null。 */
+    internal var fillState: String? = CastleDoorVariants.placementState(fillMaterial, context)
+
     /** 可见时的物理方块材质。 */
     internal val visibleMaterial: Material
         get() = fillMaterial ?: CastleDoorVariants.FRAME_MATERIAL
+
+    /** 可见时应使用的方块状态：优先采用放置时保存的朝向，否则用默认状态。 */
+    internal fun visibleBlockData(): BlockData {
+        val material = visibleMaterial
+        val stored = fillState?.let { state ->
+            runCatching { Bukkit.createBlockData(state) }.getOrNull()
+        }
+        return if (stored != null && stored.material == material) stored else material.createBlockData()
+    }
 
     /** 对应暮色森林的 `active` 状态。 */
     internal var active: Boolean = false
@@ -73,6 +87,7 @@ class CastleDoorBlock(
         fillMaterial = pdc.get(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING)
             ?.let { Material.matchMaterial(it) }
             ?.takeIf { it in CastleDoorVariants.FULL_CUBE_MATERIALS }
+        fillState = pdc.get(CastleDoorVariants.FILL_STATE_KEY, PersistentDataType.STRING)
         active = pdc.get(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         vanished = pdc.get(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         transitionAt = pdc.get(VmuKeys.CASTLE_DOOR_TRANSITION, PersistentDataType.LONG) ?: -1L
@@ -80,6 +95,7 @@ class CastleDoorBlock(
 
     override fun write(pdc: PersistentDataContainer) {
         fillMaterial?.let { pdc.set(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING, it.name) }
+        fillState?.let { pdc.set(CastleDoorVariants.FILL_STATE_KEY, PersistentDataType.STRING, it) }
         pdc.set(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE, if (active) 1 else 0)
         pdc.set(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE, if (vanished) 1 else 0)
         pdc.set(VmuKeys.CASTLE_DOOR_TRANSITION, PersistentDataType.LONG, transitionAt)

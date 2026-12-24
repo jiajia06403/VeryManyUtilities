@@ -1,5 +1,6 @@
 package io.github.verymanyutilites.castle
 
+import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
@@ -9,9 +10,16 @@ import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilites.VmuKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.text.Component
+import org.bukkit.Axis
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
+import org.bukkit.block.BlockFace
+import org.bukkit.block.data.BlockData
+import org.bukkit.block.data.Directional
+import org.bukkit.block.data.Orientable
+import org.bukkit.block.data.Rotatable
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 
@@ -78,6 +86,65 @@ object CastleDoorVariants {
      */
     fun blockArgument(fill: Material): RebarArgument =
         RebarArgument.of(BLOCK_PLACEHOLDER, blockNameComponent(fill))
+
+    /** 填入方块朝向状态（BlockData 字符串）的持久化 key，存放在方块 PDC。 */
+    val FILL_STATE_KEY: NamespacedKey =
+        NamespacedKey(VmuKeys.CASTLE_DOOR_FILL.namespace, "castle_door_fill_state")
+
+    /**
+     * 按玩家放置时的朝向计算填入方块的 BlockData（序列化字符串）。
+     *
+     * 只对带朝向属性的完整方块（原木/柱子/玄武岩等 `Orientable`、熔炉/釉陶等 `Directional`、
+     * 活塞/侦测器等可竖直朝向的 `Directional`）返回状态；无朝向方块返回 null。
+     * 规则对齐原版放置：
+     * - `Orientable`（原木等）：沿点击面的轴向；点击面未知时保持默认 Y 轴；
+     * - `Directional`：水平朝向方块朝向玩家（[BlockCreateContext.facing] 已是视线反向），
+     *   可竖直朝向的方块按视线俯仰取 [BlockCreateContext.facingVertical]；
+     * - 其余 `Rotatable`：按水平朝向。
+     */
+    fun placementState(material: Material?, context: BlockCreateContext): String? {
+        if (material == null) return null
+        val place = context as? BlockCreateContext.PlayerPlace ?: return null
+        val data = material.createBlockData()
+        val clickedFace = runCatching { place.block.getFace(place.event.blockAgainst) }
+            .getOrNull()
+            ?.takeIf { it in FACE_DIRECTIONS }
+
+        var oriented = false
+        if (data is Orientable) {
+            val axis = clickedFace?.let(::faceAxis) ?: Axis.Y
+            if (axis in data.axes) data.axis = axis
+            oriented = data.axes.size > 1
+        }
+        if (data is Directional) {
+            val vertical = BlockFace.UP in data.faces || BlockFace.DOWN in data.faces
+            val desired = if (vertical) context.facingVertical else context.facing
+            if (desired in data.faces) {
+                data.facing = desired
+                oriented = true
+            }
+        }
+        if (data is Rotatable) {
+            data.rotation = context.facing
+            oriented = true
+        }
+        return if (oriented) data.getAsString(false) else null
+    }
+
+    private fun faceAxis(face: BlockFace): Axis = when (face) {
+        BlockFace.EAST, BlockFace.WEST -> Axis.X
+        BlockFace.UP, BlockFace.DOWN -> Axis.Y
+        else -> Axis.Z
+    }
+
+    private val FACE_DIRECTIONS = setOf(
+        BlockFace.NORTH,
+        BlockFace.SOUTH,
+        BlockFace.EAST,
+        BlockFace.WEST,
+        BlockFace.UP,
+        BlockFace.DOWN,
+    )
 
     /** 匹配任意城堡门（框架 / 已填充）的配方原料选择器，忽略 PDC 变体差异。 */
     fun anyDoorChoice(): ItemChoice? {

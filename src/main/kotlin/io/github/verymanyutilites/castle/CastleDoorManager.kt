@@ -140,13 +140,19 @@ object CastleDoorManager : Listener {
     private fun isPowered(block: Block): Boolean =
         block.isBlockPowered || block.isBlockIndirectlyPowered
 
-    /** 校正物理方块：消失中必须是结构空位，否则必须是当前填充（或空框架）的方块材质。 */
+    /** 校正物理方块：消失中必须是结构空位，否则必须是当前填充（或空框架）的方块状态（含放置朝向）。 */
     private fun normalizePhysicalState(door: CastleDoorBlock) {
         if (!door.isChunkLoaded) return
         val block = door.block
-        val expected = if (door.vanished) Material.STRUCTURE_VOID else door.visibleMaterial
-        if (block.type != expected) {
-            block.setType(expected, false)
+        if (door.vanished) {
+            if (block.type != Material.STRUCTURE_VOID) {
+                block.setType(Material.STRUCTURE_VOID, false)
+            }
+        } else {
+            val data = door.visibleBlockData()
+            if (block.blockData != data) {
+                block.setBlockData(data, false)
+            }
         }
     }
 
@@ -214,7 +220,7 @@ object CastleDoorManager : Listener {
                 door.vanished = false
                 door.active = false
                 door.hideVanishedMarker()
-                block.setType(door.visibleMaterial, false)
+                block.setBlockData(door.visibleBlockData(), false)
                 // 恢复瞬间必须把红石边沿判定重置为「已通电」：
                 // 门恢复成可被红石充能的方块后，若红石仍接着电，下一 tick 会被当成上升沿，
                 // 门刚恢复就再次消失。暮色森林不存在该问题，因为它的门在消失期间依然是原方块，
