@@ -43,7 +43,8 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock, InteractRebarBlockH
 
     private fun spawnDisplay() {
         if (!isChunkLoaded) return
-        // 以方块中心为缩放原点：柄底 y=0 缩放后位于 0.5-0.5*2.2=-0.6，上移 0.1 后与方块底面齐平。
+        // 以方块中心为缩放原点：柄底 y=0 缩放后位于 0.5-0.5*SCALE_VERTICAL，
+        // 再下移 BASE_OFFSET 使其与方块底面（下方支撑方块顶面）齐平。
         val transform = TransformBuilder()
             .translate(0.0, BASE_OFFSET, 0.0)
             .scale(SCALE_HORIZONTAL, SCALE_VERTICAL, SCALE_HORIZONTAL)
@@ -78,13 +79,13 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock, InteractRebarBlockH
         private const val TORCH_DISPLAY = "torch_display"
         private const val VIEW_RANGE = 1.0f
 
-        /** 横向放大倍率：保持细长火炬比例。 */
-        private const val SCALE_HORIZONTAL = 1.8
+        /** 横向放大倍率：原版火把柄宽 2 像素 → 4 像素（比普通火把宽 1 倍）。 */
+        private const val SCALE_HORIZONTAL = 2.0
 
-        /** 纵向放大倍率：拉长成卓越火炬的高杆轮廓。 */
-        private const val SCALE_VERTICAL = 2.2
+        /** 纵向放大倍率：比普通火把高 1.4 倍（1.3~1.5 倍区间）。 */
+        private const val SCALE_VERTICAL = 1.4
 
-        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）。 */
-        private const val BASE_OFFSET = 0.1
+        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）：0.5*1.4 - 1.0 = -0.3。 */
+        private const val BASE_OFFSET = 0.5 * SCALE_VERTICAL - 1.0
     }
 }
