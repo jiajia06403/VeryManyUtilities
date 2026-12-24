@@ -24,6 +24,7 @@ import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.world.EntitiesLoadEvent
 import org.bukkit.event.world.EntitiesUnloadEvent
 import org.bukkit.inventory.CraftingInventory
+import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -83,11 +84,33 @@ object UnstableExplosionManager : Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onDrop(event: PlayerDropItemEvent) {
         val item = event.itemDrop
-        if (!UnstableMetals.isIngot(item.itemStack)) return
+        val stack = item.itemStack
+        if (!UnstableMetals.isIngot(stack)) return
         event.isCancelled = true
         // 取消掉落后再引爆，避免原物品留在地上。
         item.remove()
+        // 生存模式服务端在触发事件前已把物品移出快捷栏；创造模式走创造槽位包，
+        // 取消事件不会清掉服务端槽位，需手动移除，否则金属锭会留在背包里。
+        if (event.player.gameMode == GameMode.CREATIVE) {
+            consumeIngot(event.player, stack)
+        }
         detonate(event.player.location)
+    }
+
+    /** 从玩家背包移除与 [dropped] 匹配的一个不稳定金属锭（找不到时退而移除首个金属锭）。 */
+    private fun consumeIngot(player: Player, dropped: ItemStack) {
+        val inventory = player.inventory
+        var fallback = -1
+        for (slot in 0 until inventory.size) {
+            val stack = inventory.getItem(slot) ?: continue
+            if (!UnstableMetals.isIngot(stack)) continue
+            if (stack.isSimilar(dropped)) {
+                inventory.setItem(slot, null)
+                return
+            }
+            if (fallback == -1) fallback = slot
+        }
+        if (fallback != -1) inventory.setItem(fallback, null)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
