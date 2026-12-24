@@ -72,7 +72,6 @@ class CastleDoorBlock(
         fillMaterial = pdc.get(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING)
             ?.let { Material.matchMaterial(it) }
             ?.takeIf { it in CastleDoorVariants.FULL_CUBE_MATERIALS }
-            ?: CastleDoorVariants.legacyFillOfKey(key)
         active = pdc.get(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         vanished = pdc.get(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE)?.let { it.toInt() != 0 } ?: false
         transitionAt = pdc.get(VmuKeys.CASTLE_DOOR_TRANSITION, PersistentDataType.LONG) ?: -1L
@@ -145,7 +144,7 @@ class CastleDoorBlock(
         }
     }
 
-    /** 破坏 / 中键拾取时按当前填充重建物品（含旧版石英门迁移为新格式）。 */
+    /** 破坏 / 中键拾取时按当前填充重建物品。 */
     override fun getDropItem(context: BlockBreakContext): ItemStack? =
         CastleDoorVariants.stack(fillMaterial) ?: super.getDropItem(context)
 

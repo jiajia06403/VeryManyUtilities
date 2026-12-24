@@ -11,7 +11,6 @@ import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.Location
 import org.bukkit.Material
-import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 
@@ -22,17 +21,11 @@ import org.bukkit.persistence.PersistentDataType
  * 填充方块由物品 / 方块 PDC 的 [VmuKeys.CASTLE_DOOR_FILL] 决定：
  * - 无该键：空框架，物理方块为 [FRAME_MATERIAL]；
  * - 有该键：完整填充，物理方块直接切换为对应方块材质，物品显示名拼接该方块的本地化名称。
- *
- * 旧版 `castle_door_quartz`（石英城堡门）仍保留注册以兼容既有存档，
- * 读取时按 [LEGACY_QUARTZ_KEY] 回退为石英块填充，被拆出 / 破坏后迁移为新格式。
  */
 object CastleDoorVariants {
 
     /** 空框架的基础材质（物品与方块注册材质必须一致）。 */
     val FRAME_MATERIAL: Material = Material.IRON_BLOCK
-
-    /** 旧版单一样式城堡门的 key。 */
-    val LEGACY_QUARTZ_KEY: NamespacedKey by lazy { VmuKeys.castleDoor("quartz") }
 
     /**
      * 可作为填充物的「完整方块」集合：有对应物品形态、有碰撞且碰撞箱恰好为 1×1×1 的方块。
@@ -42,25 +35,18 @@ object CastleDoorVariants {
      */
     val FULL_CUBE_MATERIALS: Set<Material> by lazy { resolveFullCubeMaterials() }
 
-    /** stack 是否为城堡门框架或任意填充后的城堡门（含旧版石英城堡门）。 */
+    /** stack 是否为城堡门框架或任意填充后的城堡门。 */
     fun isDoorStack(stack: ItemStack?): Boolean {
         val key = RebarItemSchema.fromStack(stack)?.key ?: return false
-        return key == VmuKeys.CASTLE_DOOR_FRAME || key == LEGACY_QUARTZ_KEY
+        return key == VmuKeys.CASTLE_DOOR_FRAME
     }
 
-    /** 读取物品 PDC 中填入的方块；旧版石英城堡门回退为石英块。 */
-    fun fillOf(stack: ItemStack?): Material? {
-        val key = RebarItemSchema.fromStack(stack)?.key ?: return null
-        val pdcFill = stack?.persistentDataContainer
+    /** 读取物品 PDC 中填入的方块。 */
+    fun fillOf(stack: ItemStack?): Material? =
+        stack?.persistentDataContainer
             ?.get(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING)
             ?.let { Material.matchMaterial(it) }
             ?.takeIf { it in FULL_CUBE_MATERIALS }
-        return pdcFill ?: legacyFillOfKey(key)
-    }
-
-    /** 旧版按 key 区分样式的填充回退。 */
-    fun legacyFillOfKey(key: NamespacedKey): Material? =
-        if (key == LEGACY_QUARTZ_KEY) Material.QUARTZ_BLOCK else null
 
     /** 空框架物品。 */
     fun frameStack(): ItemStack? =
@@ -80,12 +66,11 @@ object CastleDoorVariants {
             Component.translatable(FILLED_NAME_KEY, blockNameComponent(fill))
         }
 
-    /** 匹配任意城堡门（框架 / 已填充 / 旧版）的配方原料选择器，忽略 PDC 变体差异。 */
+    /** 匹配任意城堡门（框架 / 已填充）的配方原料选择器，忽略 PDC 变体差异。 */
     fun anyDoorChoice(): ItemChoice? {
         val builder = ItemChoice.builder()
         val main = RebarRegistry.ITEMS[VmuKeys.CASTLE_DOOR_FRAME] ?: return null
         builder.addFuzzy(ItemTypeWrapper(main))
-        RebarRegistry.ITEMS[LEGACY_QUARTZ_KEY]?.let { builder.addFuzzy(ItemTypeWrapper(it)) }
         return builder.build()
     }
 

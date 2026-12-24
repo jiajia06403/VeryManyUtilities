@@ -36,13 +36,6 @@ item:
     filled_name: "%s城堡门"
     fill_lore: "<arrow> 内部方块：%s"
 
-  castle_door_quartz:
-    name: "石英城堡门"
-    lore: |-
-      <arrow> 空手右键或通入红石信号触发
-      <arrow> 相连的城堡门会依次消失
-      <arrow> 约 4 秒后自动重新出现
-
   compressed_cobblestone_1:
     name: "压缩圆石"
     lore: "<arrow> 相当于 9 个圆石"

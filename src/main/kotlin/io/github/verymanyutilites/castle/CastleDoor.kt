@@ -34,14 +34,6 @@ object CastleDoor {
             ItemStackBuilder.rebar(CastleDoorVariants.FRAME_MATERIAL, frameKey).build(),
         ).withBlock(frameKey)
         RebarBlock.register(CastleDoorBlock::class.java, CastleDoorVariants.FRAME_MATERIAL, frameKey)
-
-        // 旧版石英城堡门仍注册以支持既有存档；无填充 PDC 时按石英块处理，隐藏于指南。
-        val legacyKey = CastleDoorVariants.LEGACY_QUARTZ_KEY
-        RebarItem.register(
-            CastleDoorItem::class.java,
-            ItemStackBuilder.rebar(Material.QUARTZ_BLOCK, legacyKey).build(),
-        ).withBlock(legacyKey).hideFromGuide()
-        RebarBlock.register(CastleDoorBlock::class.java, Material.QUARTZ_BLOCK, legacyKey)
     }
 
     private fun registerResearchAndGuide() {

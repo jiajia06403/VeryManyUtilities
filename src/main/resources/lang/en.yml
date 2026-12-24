@@ -36,13 +36,6 @@ item:
     filled_name: "%s Castle Door"
     fill_lore: "<arrow> Filled with: %s"
 
-  castle_door_quartz:
-    name: "Quartz Castle Door"
-    lore: |-
-      <arrow> Trigger by right-clicking with an empty hand or applying a redstone signal
-      <arrow> Connected castle doors vanish in sequence
-      <arrow> Reappears automatically after about 4 seconds
-
   compressed_cobblestone_1:
     name: "Compressed Cobblestone"
     lore: "<arrow> Equivalent to 9 Cobblestone"
