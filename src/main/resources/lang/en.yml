@@ -5,16 +5,14 @@ item:
     name: "Angel Block"
     lore: |-
       <arrow> Can be placed in mid-air
-      <arrow> Left-click to break instantly and collect directly into your inventory
-      <arrow> Max placement distance: %reach% blocks
-      <arrow> While sneaking: %sneak_reach% blocks
+      <arrow> Left-click to break and collect directly
+      <arrow> Max reach: %reach% blocks (%sneak_reach% while sneaking)
 
   sound_muffler:
     name: "Sound Muffler"
     lore: |-
-      <arrow> Reduces sound volume within %radius% blocks by %reduction%
-      <arrow> One muffler ≈ ×0.1 perceived volume, they stack
-      <arrow> Sounds below %threshold% volume are muted completely
+      <arrow> Reduces volume within %radius% blocks by %reduction%, stacks
+      <arrow> Mutes sounds below %threshold%
       <arrow> Does not affect music or records
 
   rain_muffler:
@@ -26,20 +24,16 @@ item:
   magnum_torch:
     name: "Magnum Torch"
     lore: |-
-      <arrow> Prevents natural mob spawning in a %shape% area, ignoring light level
-      <arrow> Horizontal radius: %horizontal_radius% blocks, vertical radius: %vertical_radius% blocks
+      <arrow> Stops natural mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light
       <arrow> Does not affect spawners, spawn eggs, raids or cursed earth
-      <arrow> Can only be placed on top of a solid block
-      <arrow> Right-click with an empty hand to display the area
+      <arrow> Place on a solid block; right-click with an empty hand to show the area
 
   castle_door_frame:
     name: "Castle Door Frame"
     lore: |-
-      <arrow> Craft with any full block to fill it into a castle door
-      <arrow> Craft a filled castle door alone to take the block back out
-      <arrow> Trigger by right-clicking with an empty hand or applying a redstone signal
-      <arrow> Connected castle doors vanish in sequence
-      <arrow> Reappears automatically after about 4 seconds
+      <arrow> Craft with a full block to fill; craft alone to remove the block
+      <arrow> Empty-hand right-click or redstone triggers it; connected doors vanish in sequence
+      <arrow> Reappears after ~4 seconds
 
   castle_door:
     filled_name: "%block% Castle Door"
@@ -176,77 +170,63 @@ item:
   trash_can:
     name: "Trash Can"
     lore: |-
-      <arrow> Right-click with an item to destroy the entire held stack
-      <arrow> Accepts items from cargo ducts and adjacent cargo blocks
-      <arrow> Anything sent in through logistics is destroyed instantly
+      <arrow> Right-click with an item to destroy the whole stack
+      <arrow> Items from cargo ducts or logistics are destroyed instantly
 
   trash_can_fluid:
     name: "Trash Can (Fluid)"
     lore: |-
-      <arrow> Accepts fluids from fluid pipes on all six faces
-      <arrow> Any fluid piped in is destroyed instantly
-      <arrow> Has no right-click interaction
+      <arrow> Accepts fluid from pipes on all six faces
+      <arrow> Piped-in fluid is destroyed instantly
 
   trash_can_energy:
     name: "Trash Can (Energy)"
     lore: |-
-      <arrow> Accepts surplus electricity from wires on all six faces
-      <arrow> Any power sent in is destroyed instantly
-      <arrow> Only draws surplus power after consumers are satisfied
+      <arrow> Draws surplus power from wires on all six faces
+      <arrow> Power sent in is destroyed instantly
 
   spike_wood:
     name: "Wooden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Never kills: stops hurting once health is at or below the damage amount
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Never kills: stops hurting at low health
 
   spike_stone:
     name: "Stone Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Mobs killed by it drop no experience
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Kills drop no experience
 
   spike_iron:
     name: "Iron Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Mobs killed by it drop no experience
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Kills drop no experience
 
   spike_gold:
     name: "Golden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Mobs killed by it drop experience
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Kills drop experience
 
   spike_diamond:
     name: "Diamond Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Mobs killed by it drop 'player-kill only' items
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Kills drop "player-kill only" items
 
   spike_creative:
     name: "Creative Spikes"
     lore: |-
-      <arrow> Deals %damage% damage to living entities touching it
-      <arrow> Strikes again every %interval% seconds
-      <arrow> Instantly kills anything it touches, without any drops
-      <arrow> Cannot be broken in survival mode
+      <arrow> Deals %damage% damage on touch, every %interval% s
+      <arrow> Instant kill, no drops; unbreakable in survival
 
   cursed_earth:
     name: "Cursed Earth"
     lore: |-
-      <arrow> Rapidly spawns mobs in darkness using the current dimension and biome spawn table
-      <arrow> Ignores light level and mob-spawning suppression such as Magnum Torches
-      <arrow> Spreads to nearby dirt
-      <arrow> Cannot be pushed by pistons or sticky pistons
-      <arrow> In light (sunlight/torches/etc.) it stops spawning and quickly reverts to dirt
-      <arrow> Reverting damages creatures standing on it and may ignite fire blocks
-      <arrow> Fire is also a light source and accelerates the disappearance
+      <arrow> Rapidly spawns mobs in darkness, ignoring light and spawn suppression
+      <arrow> Spreads to nearby dirt; cannot be pushed by pistons
+      <arrow> In light it stops spawning and reverts to dirt, damaging mobs on it; fire speeds this up
 
   ritual_beacon:
     name: "Ritual Beacon"
@@ -258,73 +238,62 @@ item:
     name: "Division Sigil"
     lore: |-
       <arrow> State: %state%%uses_text%
-      <arrow> Found rarely in dungeon chests or dropped by the Wither; cannot be crafted
-      <arrow> Activate it by sacrificing a creature at a dirt altar at midnight
-      <arrow> Once active: disenchant items / craft unstable ingots and semi-stable nuggets
-      <arrow> Pseudo-Inversion Sigil (infinite uses): crafts Mobius "unstable/stable" ingots
+      <arrow> Rare dungeon/Wither drop, not craftable
+      <arrow> Midnight dirt altar sacrifice to activate: disenchant, craft unstable ingots/nuggets
+      <arrow> Pseudo-Inversion Sigil (infinite): crafts Mobius "unstable/stable" ingots
 
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
-      <arrow> Crafted from an iron ingot, a diamond and a Division Sigil
-      <arrow> Must be used within 10 seconds or it explodes
-      <arrow> Closing the crafting screen or dropping it also triggers the explosion
-      <arrow> The blast breaks no blocks but deals fatal armor-piercing damage
-      <arrow> Used to craft unstable metal tools (the finished tools are stable)
+      <arrow> Iron ingot + diamond + Division Sigil; explodes 10s after crafting
+      <arrow> Closing the screen or dropping it also triggers it; no block damage, fatal armor-piercing blast
+      <arrow> Used to craft stable unstable metal tools
 
   unstable_nugget:
     name: "Semi-stable Nugget"
     lore: |-
-      <arrow> Crafted from a gold nugget, a diamond and a Division Sigil; safe and stackable
-      <arrow> 9 nuggets craft 1 stable Unstable Ingot
-      <arrow> The stable ingot never explodes and can be used safely
+      <arrow> Gold nugget + diamond + Division Sigil; safe and stackable
+      <arrow> 9 nuggets → 1 stable Unstable Ingot (never explodes)
 
   mobius_ingot:
     name: "Mobius \"Unstable/Stable\" Ingot"
     lore: |-
-      <arrow> Crafted with a Pseudo-Inversion Sigil instead of a Division Sigil; never explodes
-      <arrow> Stackable up to 64
-      <arrow> Used for advanced recipes such as the Super Builder's Wand
+      <arrow> Crafted with a Pseudo-Inversion Sigil; never explodes, stacks to 64
+      <arrow> Used in advanced recipes such as the Super Builder's Wand
 
   healing_axe:
     name: "Healing Axe"
     lore: |-
       <arrow> Slowly restores hunger while held
-      <arrow> Deals bonus damage to undead but reflects half of it back to you
-      <arrow> Instantly cures zombie villagers into villagers
-      <arrow> Non-undead targets (except cats) take no damage and receive regeneration instead
+      <arrow> Bonus damage to undead with half reflected; instantly cures zombie villagers
+      <arrow> Non-undead (except cats) take no damage and gain regeneration
       <arrow> Unbreakable
 
   destruction_pickaxe:
     name: "Destruction Pickaxe"
     lore: |-
-      <arrow> Instantly mines stone-like blocks
-      <arrow> Roughly as fast as bare hands on everything else
-      <arrow> Destroys blocks completely without dropping any items
+      <arrow> Instantly mines stone-like blocks; hand speed on everything else
+      <arrow> Destroys blocks with no drops
       <arrow> Unbreakable
 
   erosion_shovel:
     name: "Erosion Shovel"
     lore: |-
-      <arrow> Instantly digs dirt, sand, gravel and other soft blocks
-      <arrow> Also erases sand and gravel stacked above
-      <arrow> Destroys blocks completely without dropping any items
+      <arrow> Instantly digs soft blocks and any sand/gravel above, with no drops
       <arrow> Unbreakable
 
   reversing_hoe:
     name: "Reversing Hoe"
     lore: |-
-      <arrow> Right-click farmland → dirt, dirt → grass block, cobblestone → stone
-      <arrow> Right-click a mature crop → immature
-      <arrow> Turns blocks back into their earlier forms
+      <arrow> Right-click farmland → dirt, dirt → grass, cobblestone → stone
+      <arrow> Right-click mature crops → immature
       <arrow> Unbreakable
 
   etheric_sword:
     name: "Etheric Sword"
     lore: |-
-      <arrow> Deals slightly more damage than a diamond sword
-      <arrow> Deals magic damage that ignores armor
-      <arrow> Attacking never costs durability; unbreakable
+      <arrow> Slightly stronger than a diamond sword; magic damage ignores armor
+      <arrow> Unbreakable
 
 message:
   angel_block:

@@ -6,14 +6,12 @@ item:
     lore: |-
       <arrow> 可以凭空放置在空中
       <arrow> 左键瞬间破坏并直接收入背包
-      <arrow> 最远放置距离 %reach% 格
-      <arrow> 潜行时最远 %sneak_reach% 格
+      <arrow> 最远放置距离 %reach% 格（潜行 %sneak_reach% 格）
 
   sound_muffler:
     name: "消音器"
     lore: |-
-      <arrow> 削减周围 %radius% 格内 %reduction% 的音量
-      <arrow> 单个消音器 ≈ 听感 ×0.1，多个叠加
+      <arrow> 削减周围 %radius% 格内 %reduction% 音量，可叠加
       <arrow> 音量低于 %threshold% 时完全静音
       <arrow> 不影响音乐与唱片
 
@@ -26,20 +24,16 @@ item:
   magnum_torch:
     name: "卓越火炬"
     lore: |-
-      <arrow> 在 %shape% 范围内无视光照等级阻止生物自然生成
-      <arrow> 水平半径 %horizontal_radius% 格，垂直半径 %vertical_radius% 格
+      <arrow> 在 %shape% 范围内（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）无视光照阻止自然刷怪
       <arrow> 不影响刷怪笼、刷怪蛋、袭击与诅咒之土
-      <arrow> 只能放置在实心方块正上方
-      <arrow> 空手右键可查看作用范围
+      <arrow> 需放在实心方块上方；空手右键查看范围
 
   castle_door_frame:
     name: "城堡门框架"
     lore: |-
-      <arrow> 与任意完整方块合成，将其填入城堡门
-      <arrow> 单独放入已填充的城堡门，可拆出内部方块
-      <arrow> 空手右键或通入红石信号触发
-      <arrow> 相连的城堡门会依次消失
-      <arrow> 约 4 秒后自动重新出现
+      <arrow> 与完整方块合成填入，单独合成可拆出方块
+      <arrow> 空手右键或红石信号触发，相连门依次消失
+      <arrow> 约 4 秒后自动恢复
 
   castle_door:
     filled_name: "%block%城堡门"
@@ -176,77 +170,63 @@ item:
   trash_can:
     name: "垃圾桶"
     lore: |-
-      <arrow> 手持物品右键可直接销毁整组物品
-      <arrow> 支持货运管道与相邻货运方块输入
-      <arrow> 通过物流送入的物品会被立即销毁
+      <arrow> 手持物品右键销毁整组
+      <arrow> 货运管道或物流送入的物品立即销毁
 
   trash_can_fluid:
     name: "垃圾桶(流体)"
     lore: |-
-      <arrow> 六个面均可连接流体管道输入
-      <arrow> 流入的任何流体都会被立即销毁
-      <arrow> 没有右键交互
+      <arrow> 六面均可接流体管道
+      <arrow> 流入的流体立即销毁
 
   trash_can_energy:
     name: "垃圾桶(能量)"
     lore: |-
-      <arrow> 六个面均可连接电线输入
-      <arrow> 输入的任何电力都会被立即销毁
-      <arrow> 仅在其它机器用电满足后吸收多余电力
+      <arrow> 六面接电线，仅吸收多余电力
+      <arrow> 输入的电力立即销毁
 
   spike_wood:
     name: "木锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 不会致死：生命值不高于伤害量时不再受伤
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 不会致死：低血量时停止伤害
 
   spike_stone:
     name: "石锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 被它杀死的生物不会掉落经验
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 击杀不掉落经验
 
   spike_iron:
     name: "铁锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 被它杀死的生物不会掉落经验
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 击杀不掉落经验
 
   spike_gold:
     name: "金锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 被它杀死的生物会掉落经验
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 击杀掉落经验
 
   spike_diamond:
     name: "钻石锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 被它杀死的生物会掉落「仅玩家击杀」的物品
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 击杀掉落「仅玩家击杀」物品
 
   spike_creative:
     name: "创造锥刺"
     lore: |-
-      <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
-      <arrow> 每 %interval% 秒触发一次
-      <arrow> 直接秒杀触碰到的生物，且不产生任何掉落
-      <arrow> 生存模式下无法被破坏
+      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
+      <arrow> 秒杀且无掉落；生存模式无法破坏
 
   cursed_earth:
     name: "诅咒之土"
     lore: |-
-      <arrow> 处于黑暗中时会快速刷新当前维度与群系可生成的生物
-      <arrow> 无视光照限制，也会无视卓越火把等禁刷范围
-      <arrow> 自动向周围的泥土蔓延
-      <arrow> 无法被活塞与粘性活塞推动
-      <arrow> 处于光照下（阳光/火把等）时停止刷怪，并很快变回普通泥土
-      <arrow> 退化时会伤害站在其上的生物，并有几率燃起火焰
-      <arrow> 火焰同样是光源，会加速周围诅咒之土消失
+      <arrow> 黑暗中快速刷怪，无视光照与禁刷范围
+      <arrow> 向周围泥土蔓延；无法被活塞推动
+      <arrow> 见光停止刷怪并退化回泥土，伤害其上生物；火焰加速退化
 
   ritual_beacon:
     name: "仪式信标"
@@ -259,56 +239,47 @@ item:
     lore: |-
       <arrow> 状态：%state%%uses_text%
       <arrow> 地牢宝箱或凋灵稀有掉落，无法合成
-      <arrow> 午夜在泥土祭坛上献祭生物即可激活
-      <arrow> 激活后：祛除附魔 / 合成不稳定金属 / 合成不稳定金属粒
-      <arrow> 伪逆徽章（无限耐久）：用于合成莫比乌斯"稳定/不稳定"锭
+      <arrow> 午夜泥土祭坛献祭激活：祛附魔、合成不稳定金属/金属粒
+      <arrow> 伪逆徽章（无限耐久）：合成莫比乌斯"稳定/不稳定"锭
 
   unstable_ingot:
     name: "不稳定金属锭"
     lore: |-
-      <arrow> 由铁锭、钻石与分割徽章在工作台合成
-      <arrow> 合成后 10 秒内必须用掉，否则会爆炸
-      <arrow> 退出合成界面或丢在地上也会立刻爆炸
-      <arrow> 爆炸不会破坏方块，但无视护甲造成致命伤害
-      <arrow> 用于合成不稳定金属工具（成品稳定、不爆炸）
+      <arrow> 铁锭+钻石+分割徽章合成，10 秒内必须用掉
+      <arrow> 退出合成界面或丢弃也会引爆；不破坏方块，但无视护甲致命
+      <arrow> 用于合成稳定的不稳定金属工具
 
   unstable_nugget:
     name: "不稳定金属粒"
     lore: |-
-      <arrow> 由金粒、钻石与分割徽章合成，安全且可堆叠
-      <arrow> 9 粒可合成 1 个稳定的不稳定金属锭
-      <arrow> 稳定锭不会爆炸，可安心用于合成工具
+      <arrow> 金粒+钻石+分割徽章合成，安全可堆叠
+      <arrow> 9 粒 → 1 稳定锭，不会爆炸
 
   mobius_ingot:
     name: "莫比乌斯\"稳定/不稳定\"锭"
     lore: |-
-      <arrow> 用伪逆徽章代替分割徽章合成，不会爆炸
-      <arrow> 可堆叠至 64
-      <arrow> 可用于合成创造模式建筑之杖等高级物品
+      <arrow> 伪逆徽章合成，不爆炸，可堆叠至 64
+      <arrow> 用于合成创造模式建筑之杖等高级物品
 
   healing_axe:
     name: "治愈之斧"
     lore: |-
-      <arrow> 手持时缓慢恢复饥饿值
-      <arrow> 攻击亡灵生物有额外伤害，但自身承受一半反噬
-      <arrow> 攻击僵尸村民会直接将其治愈为村民
-      <arrow> 攻击非亡灵生物（猫除外）不造成伤害，改为给予生命恢复
+      <arrow> 手持缓慢恢复饥饿值
+      <arrow> 攻击亡灵额外伤害，自身承受一半反噬；僵尸村民直接治愈
+      <arrow> 非亡灵（猫除外）不受伤害，改为获得生命恢复
       <arrow> 无限耐久
 
   destruction_pickaxe:
     name: "毁灭之镐"
     lore: |-
-      <arrow> 挖掘石头类方块极快（约钻石镐的 5 倍）
-      <arrow> 挖掘其他方块速度接近徒手
-      <arrow> 挖掘不会掉落任何物品，直接彻底摧毁
+      <arrow> 瞬间挖掘石头类方块，其他接近徒手
+      <arrow> 无掉落，直接摧毁
       <arrow> 无限耐久
 
   erosion_shovel:
     name: "侵蚀之铲"
     lore: |-
-      <arrow> 瞬间挖掘泥土、沙子、沙砾等柔软方块
-      <arrow> 会连带消除上方一列的沙子与沙砾
-      <arrow> 挖掘不会掉落任何物品
+      <arrow> 瞬间挖掘柔软方块及上方沙子/沙砾，无掉落
       <arrow> 无限耐久
 
   reversing_hoe:
@@ -316,15 +287,13 @@ item:
     lore: |-
       <arrow> 右键耕地 → 泥土、泥土 → 草方块、圆石 → 石头
       <arrow> 右键成熟作物 → 未成熟
-      <arrow> 让方块回到更早的形态
       <arrow> 无限耐久
 
   etheric_sword:
     name: "天域之剑"
     lore: |-
-      <arrow> 伤害略高于钻石剑
-      <arrow> 造成魔法伤害，无视护甲
-      <arrow> 攻击不消耗耐久，无限耐久
+      <arrow> 伤害略高于钻石剑，魔法伤害无视护甲
+      <arrow> 无限耐久
 
 message:
   angel_block:
