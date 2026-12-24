@@ -29,6 +29,8 @@ import org.bukkit.inventory.meta.PotionMeta
 import org.bukkit.potion.PotionType
 import org.bukkit.scheduler.BukkitTask
 import org.bukkit.util.BoundingBox
+import java.lang.reflect.Field
+import java.lang.reflect.Method
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ThreadLocalRandom
@@ -193,6 +195,12 @@ object SpikesManager : Listener {
             .withDamageLocation(center)
             .build()
 
+        // ExU2 金锥刺的 `recentlyHit = 100`：26.3 中经验掉落要求 NMS
+        // `lastHurtByPlayerMemoryTime > 0`，锥刺无攻击者，需显式置位，否则永远不掉经验。
+        if (type.special == SpikeSpecial.GOLDEN_XP) {
+            markRecentlyHitByPlayer(entity)
+        }
+
         val id = entity.uniqueId
         pendingKills[id] = type
         try {
@@ -249,6 +257,45 @@ object SpikesManager : Listener {
         }
         return true
     }
+
+    /**
+     * 等价于 ExU2 金锥刺的 `entityIn.recentlyHit = 100`：
+     * 26.3 的 `LivingEntity.dropExperience` 要求 `lastHurtByPlayerMemoryTime > 0`，
+     * 而锥刺伤害没有攻击者，不置位时 [EntityDeathEvent.droppedExp] 恒为 0。
+     * 只写记忆时间、不设置 `lastHurtByPlayer`，因此不会误触发「仅玩家击杀」类战利品。
+     */
+    private fun markRecentlyHitByPlayer(entity: LivingEntity) {
+        if (reflectionFailed) return
+        try {
+            val getter = handleMethod ?: entity.javaClass.getMethod("getHandle").also { handleMethod = it }
+            val handle = getter.invoke(entity) ?: error("NMS handle is null")
+            val field = memoryTimeFields.getOrPut(handle.javaClass) { findField(handle.javaClass, "lastHurtByPlayerMemoryTime") }
+                ?: error("NMS LivingEntity.lastHurtByPlayerMemoryTime not found")
+            field.setInt(handle, PLAYER_HURT_MEMORY_TICKS)
+        } catch (e: ReflectiveOperationException) {
+            reflectionFailed = true
+            VeryManyUtilitesAddon.instance.logger.warning("无法设置锥刺经验掉落标记: ${e.message}")
+        } catch (e: IllegalStateException) {
+            reflectionFailed = true
+            VeryManyUtilitesAddon.instance.logger.warning("无法设置锥刺经验掉落标记: ${e.message}")
+        }
+    }
+
+    private fun findField(clazz: Class<*>, name: String): Field? {
+        var current: Class<*>? = clazz
+        while (current != null) {
+            try {
+                return current.getDeclaredField(name).apply { isAccessible = true }
+            } catch (_: NoSuchFieldException) {
+                current = current.superclass
+            }
+        }
+        return null
+    }
+
+    private var handleMethod: Method? = null
+    private val memoryTimeFields = ConcurrentHashMap<Class<*>, Field?>()
+    private var reflectionFailed = false
 
     // ---- 击杀特判（金锥刺经验 / 钻石锥刺掉落 / 创造锥刺无掉落）----
 
@@ -357,4 +404,7 @@ object SpikesManager : Listener {
 
     /** 创造锥刺单次结算最多尝试的击杀次数（同 ExU2）。 */
     private const val CREATIVE_HIT_ATTEMPTS = 100
+
+    /** 金锥刺经验掉落标记的持续 tick（同 ExU2 `recentlyHit = 100` / Paper `setKiller`）。 */
+    private const val PLAYER_HURT_MEMORY_TICKS = 100
 }
