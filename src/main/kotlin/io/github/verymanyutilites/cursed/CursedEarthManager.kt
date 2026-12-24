@@ -83,7 +83,7 @@ object CursedEarthManager : Listener {
             plugin.logger.warning("扫描已加载的诅咒之土失败: ${error.message}")
         }
 
-        val interval = CursedEarthConfig.settings.intervalTicks
+        val interval = CursedEarthConfig.INTERVAL_TICKS
         task = plugin.server.scheduler.runTaskTimer(plugin, Runnable { tick(plugin) }, interval, interval)
     }
 
@@ -153,11 +153,15 @@ object CursedEarthManager : Listener {
 
         // 每周期有界抽样，避免诅咒之土扩散到数千块后全量遍历导致卡顿。
         val snapshot = blocks.toList()
-        val scanLimit = maxOf(settings.maxBlocksPerCycle * 8, settings.maxSpreadsPerCycle * 8, 128)
+        val scanLimit = maxOf(
+            CursedEarthConfig.MAX_BLOCKS_PER_CYCLE * 8,
+            CursedEarthConfig.MAX_SPREADS_PER_CYCLE * 8,
+            128,
+        )
         val sample = if (snapshot.size > scanLimit) snapshot.shuffled(random).take(scanLimit) else snapshot
         val spawnCandidates = ArrayList<CursedBlockPoint>()
         val enemyCounts = HashMap<UUID, Int>()
-        var spreadBudget = settings.maxSpreadsPerCycle
+        var spreadBudget = CursedEarthConfig.MAX_SPREADS_PER_CYCLE
 
         for (point in sample) {
             val world = Bukkit.getWorld(point.worldId) ?: continue
@@ -188,7 +192,7 @@ object CursedEarthManager : Listener {
         }
 
         if (spawnCandidates.isEmpty()) return
-        val selected = spawnCandidates.shuffled(random).take(settings.maxBlocksPerCycle)
+        val selected = spawnCandidates.shuffled(random).take(CursedEarthConfig.MAX_BLOCKS_PER_CYCLE)
         for (point in selected) {
             trySpawnAt(point, settings, enemyCounts)
         }
@@ -337,11 +341,11 @@ object CursedEarthManager : Listener {
         // 不再检查附近是否有玩家：只要区块已加载且处于黑暗中，无论玩家是否在附近都会刷怪。
         // 同一世界每周期只统计一次敌对生物数量，避免每个候选块重复大半径扫描。
         var enemyCount = enemyCounts.getOrPut(point.worldId) {
-            world.getNearbyLivingEntities(spawnLocation, settings.mobCapRadius) { it is Enemy }.size
+            world.getNearbyLivingEntities(spawnLocation, CursedEarthConfig.MOB_CAP_RADIUS) { it is Enemy }.size
         }
 
-        repeat(settings.attemptsPerBlock) {
-            if (enemyCount >= settings.mobCap) return
+        repeat(CursedEarthConfig.ATTEMPTS_PER_BLOCK) {
+            if (enemyCount >= CursedEarthConfig.MOB_CAP) return
             val entry = pickWeighted(entries)
             val groupCount = if (entry.minCount == entry.maxCount) {
                 entry.minCount
@@ -350,7 +354,7 @@ object CursedEarthManager : Listener {
             }.coerceAtLeast(1)
 
             repeat(groupCount) {
-                if (enemyCount >= settings.mobCap) return
+                if (enemyCount >= CursedEarthConfig.MOB_CAP) return
                 if (spawnMob(world, spawnLocation, entry.type)) {
                     enemyCount++
                 }

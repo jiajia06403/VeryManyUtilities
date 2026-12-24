@@ -13,13 +13,10 @@ import io.github.verymanyutilites.loadSettingsSection
  */
 internal object SpikesConfig {
 
+    /** 伤害触发间隔（tick，20 tick = 1 秒；ExU2 为 10 tick = 0.5 秒）。 */
+    const val INTERVAL_TICKS = 10L
+
     data class Settings(
-        /** 伤害触发间隔（tick，20 tick = 1 秒；默认 10 tick = 0.5 秒，同 ExU2）。 */
-        val intervalTicks: Long,
-        /** 造成伤害时是否产生粒子。 */
-        val particle: Boolean,
-        /** 造成伤害时是否播放音效。 */
-        val sound: Boolean,
         /** 各类型每次触发造成的伤害量（1 颗心 = 2.0）。 */
         val damages: Map<SpikeType, Double>,
     ) {
@@ -32,9 +29,6 @@ internal object SpikesConfig {
         val section = settingsSection()
         val damageSection = section.getSection("damage")
         Settings(
-            intervalTicks = section.get("interval-ticks", ConfigAdapter.LONG, 10L).coerceIn(1L, 200L),
-            particle = section.get("particle", ConfigAdapter.BOOLEAN, true),
-            sound = section.get("sound", ConfigAdapter.BOOLEAN, true),
             damages = SpikeType.entries.associateWith { type ->
                 val value = damageSection?.get(type.id, ConfigAdapter.DOUBLE, type.defaultDamage)
                     ?: type.defaultDamage

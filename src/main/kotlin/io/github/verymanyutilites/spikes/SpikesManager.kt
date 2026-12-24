@@ -65,7 +65,7 @@ object SpikesManager : Listener {
 
         plugin.server.pluginManager.registerEvents(this, plugin)
 
-        val interval = SpikesConfig.settings.intervalTicks
+        val interval = SpikesConfig.INTERVAL_TICKS
         task = plugin.server.scheduler.runTaskTimer(
             plugin,
             Runnable { applySpikeDamage() },
@@ -150,22 +150,18 @@ object SpikesManager : Listener {
             }
 
             if (!damagedAny) continue
-            if (settings.particle) {
-                world.spawnParticle(
-                    Particle.CRIT,
-                    block.x + 0.5, block.y + 0.75, block.z + 0.5,
-                    5, 0.22, 0.18, 0.22, 0.05,
-                )
-            }
-            if (settings.sound) {
-                world.playSound(
-                    center,
-                    Sound.BLOCK_POINTED_DRIPSTONE_HIT,
-                    SoundCategory.BLOCKS,
-                    0.7f,
-                    1.25f,
-                )
-            }
+            world.spawnParticle(
+                Particle.CRIT,
+                block.x + 0.5, block.y + 0.75, block.z + 0.5,
+                5, 0.22, 0.18, 0.22, 0.05,
+            )
+            world.playSound(
+                center,
+                Sound.BLOCK_POINTED_DRIPSTONE_HIT,
+                SoundCategory.BLOCKS,
+                0.7f,
+                1.25f,
+            )
         }
     }
 

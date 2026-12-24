@@ -13,7 +13,7 @@ class SpikesItem(stack: ItemStack) : RebarItem(stack) {
         val settings = SpikesConfig.settings
         return listOf(
             RebarArgument.of("damage", formatNumber(settings.damage(type))),
-            RebarArgument.of("interval", formatNumber(settings.intervalTicks / 20.0)),
+            RebarArgument.of("interval", formatNumber(SpikesConfig.INTERVAL_TICKS / 20.0)),
         )
     }
 }

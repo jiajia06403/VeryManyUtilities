@@ -42,7 +42,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * 客户端把单条声音的增益限制在 0~1（数据包里的 `volume > 1` 只扩大可听范围，不会更响），
  * 所以衰减时先取有效响度 `min(volume, 1)` 再乘系数，保证「单个消音器 = 听感 ×0.1」；
- * 衰减后低于 `mute-threshold`（默认 0.02）的声音整包丢弃，即完全消音。
+ * 衰减后低于 [MUTE_THRESHOLD]（0.02）的声音整包丢弃，即完全消音。
  *
  * 音乐 / 唱片（`music_disc.*`）/ 界面 / 语音 / 天气 / 总音量不受影响；
  * 音符盒等同样属于 `records` 分类但不是唱片的声音仍会被消音。
@@ -72,7 +72,7 @@ object SoundMufflerManager : Listener {
     private const val LEVEL_EVENT_JUKEBOX_STOP = 1011
 
     /** 衰减后音量低于该值的极轻声音（如远处脚步）直接丢弃，避免 90% 衰减后仍可听见。 */
-    private const val DEFAULT_MUTE_THRESHOLD = 0.02f
+    const val MUTE_THRESHOLD = 0.02f
 
     /** 完全不受消音器影响的声音类别（小写，取自 `SoundSource.toString()`）。 */
     private val IGNORED_SOURCES = setOf("music", "voice", "ui", "weather")
@@ -91,26 +91,14 @@ object SoundMufflerManager : Listener {
         val z: Double,
         val radiusSq: Double,
         val reduction: Double,
-        val smoke: Boolean,
     )
 
     private val mufflers = ConcurrentHashMap<UUID, CopyOnWriteArrayList<MufflerPoint>>()
     private val playerWorlds = ConcurrentHashMap<UUID, UUID>()
     private val smokeCooldowns = ConcurrentHashMap<MufflerPoint, Long>()
 
-    /** 衰减后低于该音量的声音整包丢弃（完全消音），由配置文件 `mute-threshold` 决定。 */
-    @Volatile
-    private var muteThreshold: Float = DEFAULT_MUTE_THRESHOLD
-
-    /** 是否输出消音明细日志（配置文件 `debug`）。 */
-    @Volatile
-    private var debugLogging: Boolean = false
-
     fun initialize(plugin: VeryManyUtilitesAddon) {
         plugin.server.pluginManager.registerEvents(this, plugin)
-        val settings = VmuConfig.soundMuffler
-        muteThreshold = settings.muteThreshold.toFloat()
-        debugLogging = settings.debug
         // 兼容 /reload 或热启用：给已经在线的玩家补注入。
         plugin.server.onlinePlayers.forEach { player ->
             playerWorlds[player.uniqueId] = player.world.uid
@@ -161,7 +149,6 @@ object SoundMufflerManager : Listener {
             z = block.z + 0.5,
             radiusSq = settings.radius * settings.radius,
             reduction = settings.reduction,
-            smoke = settings.smoke,
         )
         val list = mufflers.computeIfAbsent(point.worldId) { CopyOnWriteArrayList() }
         list.removeIf { samePosition(it, point) }
@@ -298,7 +285,6 @@ object SoundMufflerManager : Listener {
             val factor = muffleFactor(list, x, y, z) ?: return Outcome.Pass
             val currentVolume = volumeOf(msg) ?: return Outcome.Pass
             val newVolume = mutedVolume(currentVolume, factor) ?: return Outcome.Drop
-            if (debugLogging) logMuffle(msg, currentVolume, newVolume)
 
             // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
             // 构造失败时只丢弃当前玩家的这一包（静音降级），绝不原地修改共享包。
@@ -393,17 +379,7 @@ object SoundMufflerManager : Listener {
         private fun mutedVolume(currentVolume: Float, factor: Double): Float? {
             val effective = currentVolume.coerceIn(0.0f, 1.0f)
             val volume = (effective * factor).toFloat()
-            return if (volume < muteThreshold) null else volume
-        }
-
-        /** 调试用：输出被消音的声音与衰减前后的音量。 */
-        private fun logMuffle(msg: Any, before: Float, after: Float) {
-            val id = soundIdOf(msg) ?: "?"
-            runCatching {
-                VeryManyUtilitesAddon.instance.logger.info(
-                    "[消音器] $id 音量 $before → $after"
-                )
-            }
+            return if (volume < MUTE_THRESHOLD) null else volume
         }
     }
 
@@ -475,7 +451,6 @@ object SoundMufflerManager : Listener {
     }
 
     private fun scheduleSmoke(point: MufflerPoint) {
-        if (!point.smoke) return
         val now = System.currentTimeMillis()
         // 快速路径：绝大多数声音都落在冷却窗口内，避免每条声音都分配 compute lambda。
         val previous = smokeCooldowns[point]

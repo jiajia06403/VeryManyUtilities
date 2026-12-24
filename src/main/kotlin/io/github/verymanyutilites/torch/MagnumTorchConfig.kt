@@ -31,12 +31,6 @@ internal object MagnumTorchConfig {
         val verticalRadius: Double,
         /** 作用区域形状。 */
         val shape: Shape,
-        /** 命中时是否调用 `PreCreatureSpawnEvent#setShouldAbortSpawn(true)` 提前结束该区块本轮刷怪尝试。 */
-        val abortChunkSpawn: Boolean,
-        /** 空手右键时是否用粒子显示边界。 */
-        val boundaryParticle: Boolean,
-        /** 是否在控制台输出被拦截的自然刷怪（调试用）。 */
-        val debug: Boolean,
     )
 
     val settings: Settings by lazy {
@@ -47,9 +41,6 @@ internal object MagnumTorchConfig {
             shape = runCatching {
                 Shape.valueOf(section.get("shape", ConfigAdapter.STRING, "ellipsoid").uppercase())
             }.getOrDefault(Shape.ELLIPSOID),
-            abortChunkSpawn = section.get("abort-chunk-spawn", ConfigAdapter.BOOLEAN, true),
-            boundaryParticle = section.get("boundary-particle", ConfigAdapter.BOOLEAN, true),
-            debug = section.get("debug", ConfigAdapter.BOOLEAN, false),
         )
     }
 

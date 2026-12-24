@@ -66,9 +66,6 @@ internal object MagnumTorchManager : Listener {
     /** 方块位置 → 已登记的火炬，避免放置/加载事件重复登记并支持精确反注册。 */
     private val points = ConcurrentHashMap<BlockKey, TorchPoint>()
 
-    @Volatile
-    private var lastDebugLogMs = 0L
-
     fun initialize(plugin: VeryManyUtilitesAddon) {
         shutdown()
         plugin.server.pluginManager.registerEvents(this, plugin)
@@ -165,10 +162,7 @@ internal object MagnumTorchManager : Listener {
         if (!isSuppressed(loc.world.uid, loc.x, loc.y, loc.z)) return
 
         event.isCancelled = true
-        if (MagnumTorchConfig.settings.abortChunkSpawn) {
-            event.setShouldAbortSpawn(true)
-        }
-        logBlocked(loc.world, loc.x, loc.y, loc.z, event.type.name)
+        event.setShouldAbortSpawn(true)
     }
 
     /** Paper API 约定：PreCreatureSpawnEvent 仅覆盖部分情况，必须保留 CreatureSpawnEvent 兜底。 */
@@ -179,7 +173,6 @@ internal object MagnumTorchManager : Listener {
         if (!isSuppressed(loc.world.uid, loc.x, loc.y, loc.z)) return
 
         event.isCancelled = true
-        logBlocked(loc.world, loc.x, loc.y, loc.z, event.entityType.name)
     }
 
     private fun isSuppressed(worldId: UUID, x: Double, y: Double, z: Double): Boolean {
@@ -208,16 +201,6 @@ internal object MagnumTorchManager : Listener {
         }
     }
 
-    private fun logBlocked(world: World, x: Double, y: Double, z: Double, type: String) {
-        if (!MagnumTorchConfig.settings.debug) return
-        val now = System.currentTimeMillis()
-        if (now - lastDebugLogMs < DEBUG_LOG_INTERVAL_MS) return
-        lastDebugLogMs = now
-        VeryManyUtilitesAddon.instance.logger.info(
-            "[卓越火炬] 阻止自然刷怪 $type @ ${world.name} ${floor(x).toInt()}, ${floor(y).toInt()}, ${floor(z).toInt()}"
-        )
-    }
-
     // ---- 空手右键：展示范围 ----
 
     fun showArea(player: Player, block: org.bukkit.block.Block) {
@@ -231,9 +214,7 @@ internal object MagnumTorchManager : Listener {
                 RebarArgument.of("shape", Component.translatable(shapeKey)).asTranslationArgument(),
             )
         )
-        if (settings.boundaryParticle) {
-            spawnBoundary(player, block.location.toCenterLocation(), settings)
-        }
+        spawnBoundary(player, block.location.toCenterLocation(), settings)
     }
 
     private fun spawnBoundary(player: Player, center: Location, settings: MagnumTorchConfig.Settings) {
@@ -305,6 +286,4 @@ internal object MagnumTorchManager : Listener {
     private fun particle(world: World, x: Double, y: Double, z: Double, dust: Particle.DustOptions) {
         world.spawnParticle(Particle.DUST, x, y, z, 1, 0.0, 0.0, 0.0, dust)
     }
-
-    private const val DEBUG_LOG_INTERVAL_MS = 10_000L
 }

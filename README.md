@@ -112,11 +112,11 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 | 文件 | 主要配置项 |
 |---|---|
 | `angel_block.yml` | `reach`（默认 5.0）、`sneak-reach`（3.0） |
-| `sound_muffler.yml` | `radius`（8.0）、`reduction`（0.9）、`mute-threshold`（0.02）、`particle`、`debug` |
+| `sound_muffler.yml` | `radius`（8.0）、`reduction`（0.9） |
 | `rain_muffler.yml` | `radius`（64.0） |
-| `spikes.yml` | `interval-ticks`（10）、`particle`、`sound`、各类型 `damage` |
-| `cursed_earth.yml` | 刷怪周期、蔓延速度、范围、光照阈值、伤害、火焰概率、生物列表等 |
-| `magnum_torch.yml` | `horizontal-radius`（64.0）、`vertical-radius`（32.0）、`shape`（ellipsoid）、`abort-chunk-spawn`、`boundary-particle`、`debug` |
+| `spikes.yml` | 各类型 `damage` |
+| `cursed_earth.yml` | 光照阈值、退化时长与伤害、火焰/蔓延概率、群系刷怪开关、回退生物列表 |
+| `magnum_torch.yml` | `horizontal-radius`（64.0）、`vertical-radius`（32.0）、`shape`（ellipsoid） |
 | `unstable.yml` | 爆炸倒计时、爆炸威力、徽章掉率、使用次数、仪式门槛等 |
 
 ## 构建与本地测试

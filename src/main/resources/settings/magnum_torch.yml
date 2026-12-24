@@ -9,14 +9,3 @@ vertical-radius: 32.0
 
 # 作用范围形状：ellipsoid（椭球，ExU 默认）| cylinder（圆柱）| cuboid（长方体）
 shape: ellipsoid
-
-# 命中 PreCreatureSpawnEvent 时是否提前结束该区块本轮剩余自然刷怪尝试。
-# 开启可显著降低大范围禁刷时的 CPU 开销；若开启 Paper 的 per-player-mob-spawns
-# 后发现邻近可刷怪区域被连带抑制，可改为 false。
-abort-chunk-spawn: true
-
-# 空手右键卓越火炬时是否用粒子显示作用范围边界
-boundary-particle: true
-
-# 是否在控制台输出被拦截的自然刷怪（每 10 秒最多一条，调试用）
-debug: false
