@@ -234,6 +234,9 @@ item:
       <arrow> 手持徽章 <insn>潜行 + 右键点击附魔台</insn> 查看激活仪式要求
       <arrow> 手持徽章 <insn>潜行 + 右键点击信标</insn> 查看伪逆仪式要求
 
+  ritual_beacon:
+    name: "仪式信标"
+
   unstable_ingot:
     name: "不稳定金属锭"
     lore: |-

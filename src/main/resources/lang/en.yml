@@ -234,6 +234,9 @@ item:
       <arrow> Hold the sigil and <insn>sneak + right-click an enchanting table</insn> to check the Activation Ritual
       <arrow> Hold the sigil and <insn>sneak + right-click a beacon</insn> to check the Pseudo-Inversion Ritual
 
+  ritual_beacon:
+    name: "Ritual Beacon"
+
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
