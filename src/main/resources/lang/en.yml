@@ -169,7 +169,7 @@ item:
     lore: |-
       <arrow> A quick, efficient way to get rid of unwanted items
       <arrow> Right-click with an item to destroy the whole stack
-      <arrow> Items inserted from pipes or cargo are destroyed instantly
+      <arrow> Items inserted by the cargo system are destroyed instantly
 
   trash_can_fluid:
     name: "Trash Can (Fluid)"
@@ -186,52 +186,44 @@ item:
   spike_wood:
     name: "Wooden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Never kills: stops hurting at low health
+      <arrow> Deals %damage% damage on touch
+      <arrow> Never kills
 
   spike_stone:
     name: "Stone Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Kills drop no experience
+      <arrow> Deals %damage% damage on touch
+      <arrow> No experience drops
 
   spike_iron:
     name: "Iron Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Kills drop no experience
+      <arrow> Deals %damage% damage on touch
+      <arrow> No experience drops
 
   spike_gold:
     name: "Golden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Kills drop experience
+      <arrow> Deals %damage% damage on touch
+      <arrow> Drops experience
 
   spike_diamond:
     name: "Diamond Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Kills drop "player-kill only" items
+      <arrow> Deals %damage% damage on touch
+      <arrow> Loot that normally requires a player kill also drops
 
   spike_creative:
     name: "Creative Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch, every %interval% s
-      <arrow> Instant kill, no drops; unbreakable in survival
+      <arrow> Deals %damage% damage on touch
+      <arrow> No loot drops
 
   cursed_earth:
     name: "Cursed Earth"
     lore: |-
       <arrow> In darkness it spawns mobs rapidly even when no player is nearby, and spreads to dirt and grass
-      <arrow> In light it stops spawning and gradually decays back to dirt
-      <arrow> Decay is dangerous: damages creatures on it, and the light spreads to destroy more cursed earth
-      <arrow> Cannot be pushed by pistons
-
-  ritual_beacon:
-    name: "Ritual Beacon"
-    lore: |-
-      <arrow> Multiblock core of the Pseudo-Inversion ritual
-      <arrow> Built from a vanilla beacon; Shift+right-click with an activated sigil to register
+      <arrow> Decays when the light is too high
 
   division_sigil:
     name: "Division Sigil"
@@ -244,22 +236,22 @@ item:
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
-      <arrow> Iron ingot + diamond + Division Sigil; extremely unstable, must be used within 10 seconds
-      <arrow> Closing the crafting screen or dropping it also triggers an explosion
-      <arrow> The blast breaks no blocks, but deals fatal armor-piercing damage
-      <arrow> Tools made from it are stable and do not explode
+      <arrow> A strange metal cut from iron and diamond with a Division Sigil
+      <arrow> Highly unstable: explodes if not used within 10 seconds of crafting!
+      <arrow> Leaving the crafting screen or dropping it also triggers the blast
+      <arrow> The blast breaks no blocks, but ignores armor and is almost always fatal
+      <arrow> Tools made from it are stable and never explode
 
   unstable_nugget:
     name: "Semi-stable Nugget"
     lore: |-
-      <arrow> Small, but packed with the energy of diamond cutting; safe and stackable
-      <arrow> 9 nuggets → 1 "stable" Unstable Ingot, never explodes
+      <arrow> Small, yet holds the energy of diamond cutting; safe and stackable
 
   mobius_ingot:
     name: "Mobius \"Unstable/Stable\" Ingot"
     lore: |-
-      <arrow> An upgraded Unstable Ingot that never explodes, stacks to 64
-      <arrow> Used to craft powerful everyday tools
+      <arrow> An upgraded Unstable Ingot that never explodes
+      <arrow> Used to craft more powerful tools
 
   healing_axe:
     name: "Healing Axe"

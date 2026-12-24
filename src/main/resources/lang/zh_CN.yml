@@ -169,7 +169,7 @@ item:
     lore: |-
       <arrow> 快捷高效地销毁不想要的物品
       <arrow> 手持物品右键销毁整组
-      <arrow> 管道或货运送入的物品立即销毁
+      <arrow> 货运系统送入的物品立即销毁
 
   trash_can_fluid:
     name: "垃圾桶(流体)"
@@ -186,52 +186,44 @@ item:
   spike_wood:
     name: "木锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 不会致死：低血量时停止伤害
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 不致死
 
   spike_stone:
     name: "石锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 击杀不掉落经验
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 不掉落经验
 
   spike_iron:
     name: "铁锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 击杀不掉落经验
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 不掉落经验
 
   spike_gold:
     name: "金锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 击杀掉落经验
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 会掉落经验
 
   spike_diamond:
     name: "钻石锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 击杀掉落「仅玩家击杀」物品
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 需要玩家击杀才能出现的战利品也会掉落
 
   spike_creative:
     name: "创造锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害，每 %interval% 秒一次
-      <arrow> 秒杀且无掉落；生存模式无法破坏
+      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 不会掉落战利品
 
   cursed_earth:
     name: "诅咒之土"
     lore: |-
       <arrow> 黑暗中即便玩家不在附近也会快速刷怪，并向周围泥土与草方块蔓延
-      <arrow> 达到一定亮度时停止刷怪，逐渐退化成泥土
-      <arrow> 退化过程很危险：伤害站在上面的生物，光线还会加速周围诅咒之土消失
-      <arrow> 无法被活塞推动
-
-  ritual_beacon:
-    name: "仪式信标"
-    lore: |-
-      <arrow> 伪逆仪式的多方块核心
-      <arrow> 用原版信标搭建，手持已激活徽章 Shift+右键登记
+      <arrow> 亮度过高时会退化
 
   division_sigil:
     name: "分割徽章"
@@ -244,22 +236,22 @@ item:
   unstable_ingot:
     name: "不稳定金属锭"
     lore: |-
-      <arrow> 铁锭+钻石+分割徽章合成；极不稳定，10 秒内必须用掉
+      <arrow> 用分割徽章切割铁与钻石得到的奇异金属
+      <arrow> 极不稳定：合成后 10 秒内未使用就会发生大爆炸！
       <arrow> 退出合成界面或丢在地上也会爆炸
-      <arrow> 爆炸不破坏方块，但无视护甲造成致命伤害
-      <arrow> 用它们制作的工具相当稳定，不会爆炸
+      <arrow> 爆炸不破坏方块，但无视护甲，几乎必死
+      <arrow> 用它制成的工具却相当稳定，不会爆炸
 
   unstable_nugget:
     name: "不稳定金属粒"
     lore: |-
       <arrow> 虽小却蕴含钻石切割的能量，安全且可堆叠
-      <arrow> 9 粒 → 1 个「稳定的」不稳定金属锭，不会爆炸
 
   mobius_ingot:
     name: "莫比乌斯\"稳定/不稳定\"锭"
     lore: |-
-      <arrow> 不稳定金属的升级版，不会爆炸，可堆叠至 64
-      <arrow> 可用于制作强大的常用工具
+      <arrow> 不稳定金属的升级版，不会爆炸
+      <arrow> 可用于制作更强大的工具
 
   healing_axe:
     name: "治愈之斧"
