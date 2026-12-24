@@ -8,7 +8,9 @@ import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.JoinConfiguration
 import org.bukkit.Bukkit
+import org.bukkit.Difficulty
 import org.bukkit.Location
 import org.bukkit.Material
 import org.bukkit.Particle
@@ -73,36 +75,72 @@ object SigilRitualManager : Listener {
         var missingSigilWarned: Boolean = false,
     )
 
+    private data class ChestReport(
+        val present: Boolean,
+        val count: Int,
+        val required: Int = TOTAL_OFFERINGS,
+        val missingItems: List<Material> = emptyList(),
+        val missingPotions: Int = 0,
+        val currentEffects: List<Component> = emptyList(),
+        val missingDiscs: Int = 0,
+        val missingClassicDiscs: List<Material> = emptyList(),
+    ) {
+        val ok: Boolean get() = present && count >= required
+    }
+
     private data class RitualStatus(
         val inEnd: Boolean,
+        val difficultyOk: Boolean,
         val formed: Boolean,
         val redstone: Int,
         val string: Int,
         val chests: Int,
-        val north: Int,
-        val east: Int,
-        val south: Int,
-        val west: Int,
+        val north: ChestReport,
+        val east: ChestReport,
+        val south: ChestReport,
+        val west: ChestReport,
     ) {
         val prepared: Boolean
-            get() = inEnd && formed && chests == 4 &&
-                north == TOTAL_OFFERINGS && east == TOTAL_OFFERINGS &&
-                south == TOTAL_OFFERINGS && west == TOTAL_OFFERINGS
+            get() = inEnd && difficultyOk && formed &&
+                north.ok && east.ok && south.ok && west.ok
+    }
+
+    private data class AltarStatus(
+        val timeOk: Boolean,
+        val redstoneOk: Boolean,
+        val redstoneCount: Int,
+        val grassOk: Boolean,
+        val grassMissing: Int,
+        val darknessOk: Boolean,
+        val lightLevel: Int,
+        val moonOk: Boolean,
+        val blocker: Block?,
+    ) {
+        val structureOk: Boolean
+            get() = redstoneOk && grassOk && darknessOk && moonOk
+        val valid: Boolean
+            get() = timeOk && structureOk
     }
 
     private val pseudoRituals = HashMap<UUID, RitualState>()
     private var task: BukkitTask? = null
 
-    private val northItems = setOf(
+    private val northItems = listOf(
         Material.STONE, Material.GLASS, Material.CHARCOAL, Material.GOLD_INGOT,
         Material.IRON_INGOT, Material.COOKED_PORKCHOP, Material.COOKED_BEEF,
         Material.TERRACOTTA, Material.COOKED_CHICKEN, Material.GREEN_DYE,
         Material.BAKED_POTATO, Material.COOKED_COD,
     )
-    private val southItems = setOf(
+    private val southItems = listOf(
         Material.DIRT, Material.GRASS_BLOCK, Material.SAND, Material.GRAVEL, Material.CLAY,
         Material.COAL_ORE, Material.IRON_ORE, Material.GOLD_ORE, Material.REDSTONE_ORE,
         Material.DIAMOND_ORE, Material.EMERALD_ORE, Material.LAPIS_ORE,
+    )
+    private val classicDiscs = listOf(
+        Material.MUSIC_DISC_13, Material.MUSIC_DISC_CAT, Material.MUSIC_DISC_BLOCKS,
+        Material.MUSIC_DISC_CHIRP, Material.MUSIC_DISC_FAR, Material.MUSIC_DISC_MALL,
+        Material.MUSIC_DISC_MELLOHI, Material.MUSIC_DISC_STAL, Material.MUSIC_DISC_STRAD,
+        Material.MUSIC_DISC_WARD, Material.MUSIC_DISC_11, Material.MUSIC_DISC_WAIT,
     )
 
     private val altarRedstoneOffsets = listOf(
@@ -225,30 +263,50 @@ object SigilRitualManager : Listener {
     }
 
     private fun isValidAltar(altar: Block, lightThreshold: Int): Boolean {
-        if (!isDirt(altar.getRelative(BlockFace.DOWN).type)) return false
+        val status = inspectAltar(altar, lightThreshold)
+        return status.redstoneOk && status.grassOk && status.darknessOk && status.moonOk
+    }
 
-        for ((dx, dz) in altarRedstoneOffsets) {
-            val redstone = altar.getRelative(dx, 0, dz)
-            if (redstone.type != Material.REDSTONE_WIRE) return false
-            if (!isDirt(redstone.getRelative(BlockFace.DOWN).type)) return false
+    /** 统计激活祭坛的各项条件，供祭坛校验与 Shift+右键附魔台的逐项提示共用。 */
+    private fun inspectAltar(altar: Block, lightThreshold: Int): AltarStatus {
+        val timeOk = DivisionSigilItem.isMidnight(altar.world.time, UnstableConfig.settings.midnightWindow)
+        val redstoneCount = altarRedstoneOffsets.count { (dx, dz) ->
+            altar.getRelative(dx, 0, dz).type == Material.REDSTONE_WIRE
         }
-
-        // 外侧至少再多一圈泥土 / 草地。
+        val redstoneBelowMissing = altarRedstoneOffsets.count { (dx, dz) ->
+            !isDirt(altar.getRelative(dx, 0, dz).getRelative(BlockFace.DOWN).type)
+        }
+        val baseOk = isDirt(altar.getRelative(BlockFace.DOWN).type)
+        var outerMissing = 0
         for (dx in -2..2) {
             for (dz in -2..2) {
                 if (abs(dx) <= 1 && abs(dz) <= 1) continue
-                if (!isDirt(altar.getRelative(dx, 0, dz).type)) return false
+                if (!isDirt(altar.getRelative(dx, 0, dz).type)) outerMissing++
             }
         }
-
-        // 附魔台必须露天，且周围亮度不能过高。
-        val above = altar.getRelative(BlockFace.UP)
-        if (above.getLightLevel().toInt() > lightThreshold) return false
+        val grassOk = baseOk && redstoneBelowMissing == 0 && outerMissing == 0
+        val grassMissing = (if (baseOk) 0 else 1) + redstoneBelowMissing + outerMissing
+        val lightLevel = altar.getRelative(BlockFace.UP).getLightLevel().toInt()
+        val darknessOk = lightLevel <= lightThreshold
+        var blocker: Block? = null
         for (y in altar.y + 1 until altar.world.maxHeight) {
-            val b = altar.world.getBlockAt(altar.x, y, altar.z)
-            if (b.type.isSolid) return false
+            val above = altar.world.getBlockAt(altar.x, y, altar.z)
+            if (above.type.isSolid) {
+                blocker = above
+                break
+            }
         }
-        return true
+        return AltarStatus(
+            timeOk = timeOk,
+            redstoneOk = redstoneCount == altarRedstoneOffsets.size,
+            redstoneCount = redstoneCount,
+            grassOk = grassOk,
+            grassMissing = grassMissing,
+            darknessOk = darknessOk,
+            lightLevel = lightLevel,
+            moonOk = blocker == null,
+            blocker = blocker,
+        )
     }
 
     private fun isDirt(material: Material): Boolean =
@@ -294,92 +352,298 @@ object SigilRitualManager : Listener {
         return placed as? RitualBeaconBlock
     }
 
-    private fun chestInventory(beacon: RitualBeaconBlock, label: String): Inventory? {
-        val block = beacon.getMultiblockBlock(label) ?: return null
-        if (block.type != Material.CHEST) return null
-        return (block.state as? Container)?.inventory
-    }
-
-    private fun inspectRitual(beacon: RitualBeaconBlock): RitualStatus {
-        val block = beacon.block
-        if (!isEndWorld(block.world)) return RitualStatus(false, false, 0, 0, 0, 0, 0, 0, 0)
+    private fun inspectRitual(center: Block, beacon: RitualBeaconBlock?): RitualStatus {
+        val world = center.world
         val redstone = RitualBeaconBlock.REDSTONE_OFFSETS.count { (dx, dz) ->
-            block.getRelative(dx, 0, dz).type == Material.REDSTONE_WIRE
+            center.getRelative(dx, 0, dz).type == Material.REDSTONE_WIRE
         }
         val string = RitualBeaconBlock.STRING_OFFSETS.count { (dx, dz) ->
-            block.getRelative(dx, 0, dz).type == Material.TRIPWIRE
+            center.getRelative(dx, 0, dz).type == Material.TRIPWIRE
         }
-        val chests = RitualBeaconBlock.CHEST_LABELS.map { chestInventory(beacon, it) }
+        val chestBlocks = RitualBeaconBlock.CHEST_LABELS.mapIndexed { index, label ->
+            val (dx, dz) = RitualBeaconBlock.CHEST_OFFSETS[index]
+            val block = beacon?.getMultiblockBlock(label) ?: center.getRelative(dx, 0, dz)
+            block.takeIf { it.type == Material.CHEST }
+        }
+        val chests = chestBlocks.count { it != null }
+        val inventories = chestBlocks.map { block -> block?.let { (it.state as? Container)?.inventory } }
+        val rawFormed = redstone == RitualBeaconBlock.REDSTONE_OFFSETS.size &&
+            string == RitualBeaconBlock.STRING_OFFSETS.size &&
+            chests == RitualBeaconBlock.CHEST_LABELS.size
         return RitualStatus(
-            inEnd = true,
-            // 结构是否成形以 Rebar 多方块系统为准（含跨区块加载与幽灵方块状态）。
-            formed = beacon.isFormedAndFullyLoaded(),
+            inEnd = isEndWorld(world),
+            difficultyOk = world.difficulty != Difficulty.PEACEFUL,
+            // 已登记时以 Rebar 多方块系统为准（含跨区块加载与幽灵方块状态）。
+            formed = if (beacon != null) beacon.isFormedAndFullyLoaded() else rawFormed,
             redstone = redstone,
             string = string,
-            chests = chests.count { it != null },
-            north = chests[0]?.let(::countNorth) ?: 0,
-            east = chests[1]?.let(::countEast) ?: 0,
-            south = chests[2]?.let(::countSouth) ?: 0,
-            west = chests[3]?.let(::countWest) ?: 0,
+            chests = chests,
+            north = northReport(chestBlocks[0] != null, inventories[0]),
+            east = eastReport(chestBlocks[1] != null, inventories[1]),
+            south = southReport(chestBlocks[2] != null, inventories[2]),
+            west = westReport(chestBlocks[3] != null, inventories[3]),
         )
     }
 
-    private fun countNorth(inv: Inventory): Int =
-        inv.contents.filterNotNull().map { it.type }.toSet().count { it in northItems }
-
-    private fun countSouth(inv: Inventory): Int =
-        inv.contents.filterNotNull().map { it.type }.toSet().count { it in southItems }
-
-    /** 12 种效果不同的药水：按实际药水效果类型去重。 */
-    private fun countEast(inv: Inventory): Int {
-        val effects = HashSet<String>()
-        for (stack in inv.contents) {
-            if (stack == null || stack.type !in potionTypes) continue
-            val data = stack.getData(DataComponentTypes.POTION_CONTENTS) ?: continue
-            for (effect in data.allEffects()) {
-                effects.add(effect.type.key.toString())
-            }
-        }
-        return effects.size.coerceAtMost(TOTAL_OFFERINGS)
+    private fun northReport(present: Boolean, inv: Inventory?): ChestReport {
+        if (!present) return ChestReport(false, 0)
+        if (inv == null) return ChestReport(true, 0, missingItems = northItems)
+        val types = inv.contents.filterNotNull().map { it.type }.toSet()
+        return ChestReport(
+            present = true,
+            count = types.count { it in northItems },
+            missingItems = northItems.filter { it !in types },
+        )
     }
 
-    /** 12 张不同的音乐唱片。 */
-    private fun countWest(inv: Inventory): Int =
-        inv.contents.filterNotNull().map { it.type }.filter { it.name.startsWith("MUSIC_DISC_") }
-            .toSet().size.coerceAtMost(TOTAL_OFFERINGS)
+    private fun southReport(present: Boolean, inv: Inventory?): ChestReport {
+        if (!present) return ChestReport(false, 0)
+        if (inv == null) return ChestReport(true, 0, missingItems = southItems)
+        val types = inv.contents.filterNotNull().map { it.type }.toSet()
+        return ChestReport(
+            present = true,
+            count = types.count { it in southItems },
+            missingItems = southItems.filter { it !in types },
+        )
+    }
+
+    /** 12 种效果不同的药水：按实际药水效果类型去重，并列出已计入的效果。 */
+    private fun eastReport(present: Boolean, inv: Inventory?): ChestReport {
+        if (!present) return ChestReport(false, 0)
+        val effects = LinkedHashMap<String, PotionEffectType>()
+        if (inv != null) {
+            for (stack in inv.contents) {
+                if (stack == null || stack.type !in potionTypes) continue
+                val data = stack.getData(DataComponentTypes.POTION_CONTENTS) ?: continue
+                for (effect in data.allEffects()) {
+                    effects.putIfAbsent(effect.type.key.toString(), effect.type)
+                }
+            }
+        }
+        return ChestReport(
+            present = true,
+            count = effects.size.coerceAtMost(TOTAL_OFFERINGS),
+            missingPotions = (TOTAL_OFFERINGS - effects.size).coerceAtLeast(0),
+            currentEffects = effects.values.take(TOTAL_OFFERINGS)
+                .map { Component.translatable(it.translationKey()) },
+        )
+    }
+
+    /** 12 张不同的音乐唱片；同时列出经典 12 张中尚未放入的唱片作为提示。 */
+    private fun westReport(present: Boolean, inv: Inventory?): ChestReport {
+        if (!present) return ChestReport(false, 0)
+        val types = inv?.contents?.filterNotNull()?.map { it.type }
+            ?.filter { it.name.startsWith("MUSIC_DISC_") }?.toSet() ?: emptySet()
+        return ChestReport(
+            present = true,
+            count = types.size.coerceAtMost(TOTAL_OFFERINGS),
+            missingDiscs = (TOTAL_OFFERINGS - types.size).coerceAtLeast(0),
+            missingClassicDiscs = classicDiscs.filter { it !in types },
+        )
+    }
 
     private val potionTypes = setOf(Material.POTION, Material.SPLASH_POTION, Material.LINGERING_POTION)
 
-    private fun progressMessage(status: RitualStatus): Component = Component.translatable(
-        "verymanyutilites.message.sigil.pseudo_progress",
-        RebarArgument.of("redstone", status.redstone),
-        RebarArgument.of("string", status.string),
-        RebarArgument.of("chests", status.chests),
-        RebarArgument.of("north", status.north),
-        RebarArgument.of("east", status.east),
-        RebarArgument.of("south", status.south),
-        RebarArgument.of("west", status.west),
-    )
+    // ---- 条件提示：文案与格式化 ----
 
-    // ---- 伪逆仪式：进度查询 ----
+    private fun flag(ok: Boolean): String = if (ok) "✓" else "✗"
+
+    private fun joinNames(parts: List<Component>): Component =
+        if (parts.isEmpty()) Component.empty()
+        else Component.join(JoinConfiguration.separator(Component.text("、")), parts)
+
+    private fun materialName(material: Material): Component =
+        Component.translatable(material.translationKey())
+
+    private fun arg(name: String, value: String): RebarArgument = RebarArgument.of(name, value)
+    private fun arg(name: String, value: Int): RebarArgument = RebarArgument.of(name, value)
+    private fun arg(name: String, value: Component): RebarArgument = RebarArgument.of(name, value)
+
+    private fun t(key: String, vararg args: RebarArgument): Component =
+        Component.translatable("verymanyutilites.message.sigil.$key", *args)
+
+    /** 将世界时间转为 HH:MM（0 tick = 06:00，18000 tick = 00:00）。 */
+    private fun formatWorldTime(ticks: Long): String {
+        val time = Math.floorMod(ticks, 24000L)
+        val hours = ((time / 1000L) + 6L) % 24L
+        val minutes = ((time % 1000L) * 60L) / 1000L
+        return "%02d:%02d".format(hours, minutes)
+    }
+
+    private fun midnightWindowText(): String {
+        val window = UnstableConfig.settings.midnightWindow.toLong()
+        return "${formatWorldTime(18000L - window)}–${formatWorldTime(18000L + window)}"
+    }
+
+    // ---- 激活仪式：Shift+右键附魔台逐项提示 ----
+
+    private fun sendAltarStatus(player: Player, altar: Block) {
+        val settings = UnstableConfig.settings
+        val status = inspectAltar(altar, settings.ritualLightThreshold)
+        val window = midnightWindowText()
+        player.sendMessage(t("altar_header"))
+        player.sendMessage(
+            t(
+                "altar_time",
+                arg("status", flag(status.timeOk)),
+                arg("window", window),
+                arg("time", formatWorldTime(altar.world.time)),
+            )
+        )
+        player.sendMessage(
+            t(
+                "altar_redstone",
+                arg("status", flag(status.redstoneOk)),
+                arg("count", status.redstoneCount),
+            )
+        )
+        player.sendMessage(
+            t(
+                "altar_grass",
+                arg("status", flag(status.grassOk)),
+                arg("missing", status.grassMissing),
+            )
+        )
+        player.sendMessage(
+            t(
+                "altar_darkness",
+                arg("status", flag(status.darknessOk)),
+                arg("threshold", settings.ritualLightThreshold),
+                arg("light", status.lightLevel),
+            )
+        )
+        val blocker: Component = status.blocker?.let {
+            t("altar_blocker", arg("y", it.y), arg("block", materialName(it.type)))
+        } ?: Component.empty()
+        player.sendMessage(
+            t(
+                "altar_moon",
+                arg("status", flag(status.moonOk)),
+                arg("blocker", blocker),
+            )
+        )
+        when {
+            status.valid -> player.sendMessage(t("altar_ready"))
+            status.structureOk -> player.sendMessage(t("altar_only_time", arg("window", window)))
+            else -> player.sendMessage(t("altar_not_ready"))
+        }
+    }
+
+    // ---- 伪逆仪式：Shift+右键信标逐项提示 ----
+
+    private fun sendPseudoStatus(player: Player, status: RitualStatus, center: Block) {
+        player.sendMessage(t("pseudo_header"))
+        if (!status.difficultyOk) player.sendMessage(t("pseudo_difficulty_peaceful"))
+        when {
+            status.inEnd -> player.sendMessage(t("pseudo_dimension_ok"))
+            center.world.environment == World.Environment.NORMAL -> player.sendMessage(t("pseudo_dimension_overworld"))
+            center.world.environment == World.Environment.NETHER -> player.sendMessage(t("pseudo_dimension_nether"))
+            else -> player.sendMessage(t("pseudo_dimension_other", arg("world", center.world.name)))
+        }
+        player.sendMessage(t("pseudo_time_unlimited"))
+        player.sendMessage(
+            t(
+                "pseudo_structure",
+                arg("status", flag(status.formed)),
+                arg("redstone", status.redstone),
+                arg("string", status.string),
+                arg("chests", status.chests),
+            )
+        )
+        if (!status.formed) player.sendMessage(t("pseudo_structure_hint"))
+        sendChestReport(player, status.north, "north")
+        sendChestReport(player, status.east, "east")
+        sendChestReport(player, status.south, "south")
+        sendChestReport(player, status.west, "west")
+        if (status.prepared) {
+            player.sendMessage(t("pseudo_ready"))
+            player.sendMessage(t("pseudo_ready_hint"))
+        } else {
+            player.sendMessage(t("pseudo_not_ready"))
+        }
+    }
+
+    private fun sendChestReport(player: Player, report: ChestReport, direction: String) {
+        val prefix = "pseudo_$direction"
+        player.sendMessage(
+            t(
+                "${prefix}_line",
+                arg("status", flag(report.ok)),
+                arg("count", report.count),
+            )
+        )
+        if (report.ok) return
+        if (!report.present) {
+            player.sendMessage(t("${prefix}_no_chest"))
+            return
+        }
+        when (direction) {
+            "north", "south" -> if (report.missingItems.isNotEmpty()) {
+                val missing = joinNames(report.missingItems.map(::materialName))
+                player.sendMessage(t("${prefix}_missing", arg("missing", missing)))
+            }
+            "east" -> {
+                val current = if (report.currentEffects.isEmpty()) t("pseudo_east_no_effects")
+                else joinNames(report.currentEffects)
+                player.sendMessage(
+                    t(
+                        "pseudo_east_missing",
+                        arg("missing", report.missingPotions),
+                        arg("current", current),
+                    )
+                )
+            }
+            "west" -> {
+                val missingClassic = if (report.missingClassicDiscs.isEmpty()) t("pseudo_west_no_classic")
+                else joinNames(report.missingClassicDiscs.map(::materialName))
+                player.sendMessage(
+                    t(
+                        "pseudo_west_missing",
+                        arg("missing", report.missingDiscs),
+                        arg("classic", missingClassic),
+                    )
+                )
+            }
+        }
+    }
+
+    // ---- 仪式查询入口 ----
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onShiftRightClickEnchantingTable(event: PlayerInteractEvent) {
+        if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick || !event.player.isSneaking) return
+        val player = event.player
+        val stack = player.inventory.itemInMainHand
+        if (!DivisionSigilItem.isSigil(stack)) return
+        val clicked = event.clickedBlock ?: return
+        if (clicked.type != Material.ENCHANTING_TABLE) return
+        when (DivisionSigilItem.stateOf(stack)) {
+            DivisionSigilItem.STATE_INACTIVE -> sendAltarStatus(player, clicked)
+            DivisionSigilItem.STATE_ACTIVE -> player.sendMessage(t("table_active"))
+            else -> player.sendMessage(t("table_pseudo"))
+        }
+        // 阻止原版附魔台界面弹出，保证提示信息可见。
+        event.isCancelled = true
+    }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onShiftRightClickBeacon(event: PlayerInteractEvent) {
         if (event.hand != EquipmentSlot.HAND || !event.action.isRightClick || !event.player.isSneaking) return
         val player = event.player
-        if (DivisionSigilItem.stateOf(player.inventory.itemInMainHand) != DivisionSigilItem.STATE_ACTIVE) return
+        val stack = player.inventory.itemInMainHand
+        if (!DivisionSigilItem.isSigil(stack)) return
         val clicked = event.clickedBlock ?: return
-        if (clicked.type != Material.BEACON || !isEndWorld(clicked.world)) return
-
-        // 首次交互时把原版信标登记为 Rebar 多方块核心，之后结构校验 / 幽灵方块由 Rebar 跟踪。
-        val beacon = ensureRitualBeacon(clicked, player) ?: return
-        val status = inspectRitual(beacon)
-        if (status.prepared) {
-            player.sendMessage(Component.translatable("verymanyutilites.message.sigil.pseudo_ready"))
-        } else {
-            player.sendMessage(progressMessage(status))
+        if (clicked.type != Material.BEACON) return
+        when (DivisionSigilItem.stateOf(stack)) {
+            DivisionSigilItem.STATE_INACTIVE -> player.sendMessage(t("beacon_inactive"))
+            DivisionSigilItem.STATE_PSEUDO -> player.sendMessage(t("beacon_pseudo"))
+            else -> {
+                // 末地内首次交互时把信标登记为 Rebar 多方块核心；非末地只做原始方块校验并提示维度不符。
+                val beacon = if (isEndWorld(clicked.world)) ensureRitualBeacon(clicked, player) else null
+                sendPseudoStatus(player, inspectRitual(clicked, beacon), clicked)
+            }
         }
-        // 阻止原版信标界面弹出，保证进度消息可见。
+        // 阻止原版信标界面弹出，保证提示信息可见。
         event.isCancelled = true
     }
 
@@ -413,7 +677,7 @@ object SigilRitualManager : Listener {
                     val wrapped = BlockStorage.get(block) is RitualBeaconBlock
                     if (!wrapped && !looksLikeRitual(block)) continue
                     val beacon = ensureRitualBeacon(block, player) ?: continue
-                    if (inspectRitual(beacon).prepared) return beacon
+                    if (inspectRitual(block, beacon).prepared) return beacon
                 }
             }
         }
