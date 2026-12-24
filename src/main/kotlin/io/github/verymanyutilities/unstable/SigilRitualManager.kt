@@ -273,7 +273,7 @@ object SigilRitualManager : Listener {
         for (dx in -2..2) {
             for (dz in -2..2) {
                 if (abs(dx) <= 1 && abs(dz) <= 1) continue
-                if (!isDirt(altar.getRelative(dx, 0, dz).type)) outerMissing++
+                if (!isDirt(altar.getRelative(dx, -1, dz).type)) outerMissing++
             }
         }
         val grassOk = baseOk && redstoneBelowMissing == 0 && outerMissing == 0
