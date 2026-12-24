@@ -1,7 +1,6 @@
 package io.github.verymanyutilites.trash
 
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
@@ -76,10 +75,8 @@ object TrashCan {
     }
 
     private fun registerGuide() {
-        val page = SimpleStaticGuidePage(VmuKeys.LOGISTICS)
         for (key in listOf(VmuKeys.TRASH_CAN, VmuKeys.TRASH_CAN_FLUID, VmuKeys.TRASH_CAN_ENERGY)) {
-            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
+            VmuGuide.addItem(key)
         }
-        VmuGuide.addCategory(page, VmuKeys.TRASH_CAN, MATERIAL)
     }
 }

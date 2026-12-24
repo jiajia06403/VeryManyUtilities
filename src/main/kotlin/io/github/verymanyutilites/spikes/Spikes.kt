@@ -56,8 +56,7 @@ object Spikes {
 
     private fun registerGuide() {
         for (type in SpikeType.entries) {
-            VmuGuide.addItem(VmuGuide.defensePage, type.key)
+            VmuGuide.addItem(type.key)
         }
-        VmuGuide.addCategory(VmuGuide.defensePage, SpikeType.IRON.key, Material.IRON_BLOCK)
     }
 }

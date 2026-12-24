@@ -34,6 +34,6 @@ object MagnumTorch {
         // 配方产物来自物品注册表，必须在上面的物品注册之后才能注册。
         VmuRecipes.registerMagnumTorch()
         MagnumTorchManager.initialize(plugin)
-        VmuGuide.addItem(VmuGuide.defensePage, VmuKeys.MAGNUM_TORCH)
+        VmuGuide.addItem(VmuKeys.MAGNUM_TORCH)
     }
 }

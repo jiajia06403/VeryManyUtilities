@@ -1,7 +1,6 @@
 package io.github.verymanyutilites.compressed
 
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.registry.RebarRegistry
@@ -86,10 +85,6 @@ object CompressedBlocks {
             unlocks = registered,
         )
 
-        val page = SimpleStaticGuidePage(VmuKeys.COMPRESSED)
-        for (key in registered) {
-            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let(page::addItem)
-        }
-        VmuGuide.addCategory(page, CompressedType.COBBLESTONE.key(1), Material.COBBLESTONE)
+        for (key in registered) VmuGuide.addItem(key)
     }
 }

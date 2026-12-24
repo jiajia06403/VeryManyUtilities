@@ -1,6 +1,5 @@
 package io.github.verymanyutilites.unstable
 
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
@@ -27,8 +26,6 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * 配方、研究分类（unstable）与指南页，并启动仪式 / 爆炸管理器。
  */
 object Unstable {
-
-    private val page = SimpleStaticGuidePage(VmuKeys.UNSTABLE)
 
     fun initialize() {
         registerItems()
@@ -186,13 +183,12 @@ object Unstable {
                 val active = DivisionSigilItem.stack(DivisionSigilItem.STATE_ACTIVE)
                 val inactive = DivisionSigilItem.stack(DivisionSigilItem.STATE_INACTIVE)
                 val pseudo = DivisionSigilItem.stack(DivisionSigilItem.STATE_PSEUDO)
-                page.addButton(SigilGuideButton(active, active))
-                page.addButton(SigilGuideButton(inactive, inactive))
-                page.addButton(SigilGuideButton(pseudo, pseudo))
+                VmuGuide.addButton(SigilGuideButton(active, active))
+                VmuGuide.addButton(SigilGuideButton(inactive, inactive))
+                VmuGuide.addButton(SigilGuideButton(pseudo, pseudo))
                 continue
             }
-            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
+            VmuGuide.addItem(key)
         }
-        VmuGuide.addCategory(page, VmuKeys.DIVISION_SIGIL, Material.PAPER)
     }
 }

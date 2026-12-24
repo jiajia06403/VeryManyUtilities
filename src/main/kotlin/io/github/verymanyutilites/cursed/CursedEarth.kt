@@ -1,7 +1,6 @@
 package io.github.verymanyutilites.cursed
 
 import io.github.pylonmc.rebar.block.RebarBlock
-import io.github.pylonmc.rebar.guide.pages.base.SimpleStaticGuidePage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.registry.RebarRegistry
@@ -37,8 +36,6 @@ object CursedEarth {
             unlocks = listOf(VmuKeys.CURSED_EARTH),
         )
 
-        val page = SimpleStaticGuidePage(VmuKeys.CURSED)
-        RebarRegistry.ITEMS[VmuKeys.CURSED_EARTH]?.createNewItemStack()?.let { page.addItem(it) }
-        VmuGuide.addCategory(page, VmuKeys.CURSED_EARTH, Material.NETHERRACK)
+        VmuGuide.addItem(VmuKeys.CURSED_EARTH)
     }
 }
