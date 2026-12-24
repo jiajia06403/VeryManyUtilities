@@ -14,7 +14,7 @@ import org.bukkit.persistence.PersistentDataContainer
  * 卓越火炬（Magnum Torch，复古 ExU）方块。
  *
  * 本体是不可见的 [Material.BARRIER] 完整方块（只能放在方块上方），
- * 可见模型由持久化的单个 [BlockDisplay] 呈现：使用灵魂火把的方块数据，
+ * 可见模型由持久化的单个 [BlockDisplay] 呈现：使用普通火把的方块数据，
  * 通过非等比缩放与平移形变为更大的立式火炬（柄底与方块底面齐平，亮度 15），
  * 无需客户端资源包；禁刷逻辑与区块索引由 [MagnumTorchManager] 统一处理。
  */
@@ -37,14 +37,18 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
 
     private fun spawnDisplay() {
         if (!isChunkLoaded) return
-        // 以方块中心为缩放原点：柄底 y=0 缩放后位于 0.5-0.5*SCALE_VERTICAL，
-        // 再下移 BASE_OFFSET 使其与方块底面（下方支撑方块顶面）齐平。
+        // BlockDisplay 的模型原点在方块最小角 (0,0,0)，缩放围绕该角进行：
+        // 横向平移 -(SCALE_HORIZONTAL-1)/2 使火把柄重新居中；纵向不偏移，柄底保持在 y=0。
         val transform = TransformBuilder()
-            .translate(0.0, BASE_OFFSET, 0.0)
+            .translate(
+                -(SCALE_HORIZONTAL - 1.0) / 2.0,
+                0.0,
+                -(SCALE_HORIZONTAL - 1.0) / 2.0,
+            )
             .scale(SCALE_HORIZONTAL, SCALE_VERTICAL, SCALE_HORIZONTAL)
 
         val display = BlockDisplayBuilder()
-            .blockData(Material.SOUL_TORCH.createBlockData())
+            .blockData(Material.TORCH.createBlockData())
             .transformation(transform)
             .brightness(15)
             .viewRange(VIEW_RANGE)
@@ -68,7 +72,5 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
         /** 纵向放大倍率：比普通火把高 1.4 倍（1.3~1.5 倍区间）。 */
         private const val SCALE_VERTICAL = 1.4
 
-        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）：0.5*1.4 - 1.0 = -0.3。 */
-        private const val BASE_OFFSET = 0.5 * SCALE_VERTICAL - 1.0
     }
 }

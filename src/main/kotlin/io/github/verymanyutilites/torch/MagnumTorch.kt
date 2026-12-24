@@ -22,11 +22,11 @@ object MagnumTorch {
     fun initialize() {
         val plugin = VeryManyUtilitesAddon.instance
 
-        // 物品与方块材质必须一致（Rebar 的放置校验）；用 item_model 把图标换成灵魂火把模型。
+        // 物品与方块材质必须一致（Rebar 的放置校验）；用 item_model 把图标换成普通火把模型。
         RebarItem.register(
             MagnumTorchItem::class.java,
             ItemStackBuilder.rebar(Material.BARRIER, VmuKeys.MAGNUM_TORCH)
-                .set(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "soul_torch"))
+                .set(DataComponentTypes.ITEM_MODEL, Key.key("minecraft", "torch"))
                 .build(),
         ).withBlock(VmuKeys.MAGNUM_TORCH)
         RebarBlock.register(MagnumTorchBlock::class.java, Material.BARRIER, VmuKeys.MAGNUM_TORCH)
