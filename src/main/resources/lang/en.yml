@@ -251,7 +251,7 @@ item:
   division_sigil:
     name: "Division Sigil"
     lore: |-
-      <arrow> State: %state% · Remaining uses: %uses%
+      <arrow> State: %state%%uses_text%
       <arrow> Found rarely in dungeon chests or dropped by the Wither; cannot be crafted
       <arrow> Activate it by sacrificing a creature at a dirt altar at midnight
       <arrow> Once active: disenchant items / craft unstable ingots and semi-stable nuggets
@@ -330,6 +330,8 @@ message:
       inactive: "Inactive"
       active: "Active"
       pseudo: "Pseudo-Inversion"
+    uses_remaining: " · Remaining uses: %uses%"
+    uses_infinite: " · Remaining uses: ∞"
     activated: "The Division Sigil has been activated! The surrounding land has been cursed."
     pseudo_ready: "Everything is prepared."
     pseudo_started: "The ritual has begun: slay all the hastened monsters!"

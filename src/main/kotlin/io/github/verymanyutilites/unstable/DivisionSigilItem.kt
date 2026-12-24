@@ -29,13 +29,24 @@ class DivisionSigilItem(stack: ItemStack) : RebarItem(stack), InventoryTickerReb
     val state: Int get() = stateOf(stack)
     val uses: Int get() = usesOf(stack)
 
-    override fun getPlaceholders(): List<RebarArgument> = listOf(
-        RebarArgument.of(
-            "state",
-            Component.translatable("verymanyutilites.message.sigil.state.${stateName(state)}"),
-        ),
-        RebarArgument.of("uses", if (state == STATE_PSEUDO) "∞" else uses.toString()),
-    )
+    override fun getPlaceholders(): List<RebarArgument> {
+        // 未激活徽章不显示耐久（使用次数）后缀。
+        val usesText: Component = when (state) {
+            STATE_INACTIVE -> Component.empty()
+            STATE_PSEUDO -> Component.translatable("verymanyutilites.message.sigil.uses_infinite")
+            else -> Component.translatable(
+                "verymanyutilites.message.sigil.uses_remaining",
+                RebarArgument.of("uses", uses.toString()),
+            )
+        }
+        return listOf(
+            RebarArgument.of(
+                "state",
+                Component.translatable("verymanyutilites.message.sigil.state.${stateName(state)}"),
+            ),
+            RebarArgument.of("uses_text", usesText),
+        )
+    }
 
     override fun onTick(player: org.bukkit.entity.Player) {
         // 只在午夜窗口内切换发光外观，避免每 tick 改写背包导致无谓同步。

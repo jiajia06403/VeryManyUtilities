@@ -251,7 +251,7 @@ item:
   division_sigil:
     name: "分割徽章"
     lore: |-
-      <arrow> 状态：%state% · 剩余使用次数：%uses%
+      <arrow> 状态：%state%%uses_text%
       <arrow> 地牢宝箱或凋灵稀有掉落，无法合成
       <arrow> 午夜在泥土祭坛上献祭生物即可激活
       <arrow> 激活后：祛除附魔 / 合成不稳定金属 / 合成不稳定金属粒
@@ -330,6 +330,8 @@ message:
       inactive: "未激活"
       active: "已激活"
       pseudo: "伪逆"
+    uses_remaining: " · 剩余使用次数：%uses%"
+    uses_infinite: " · 剩余使用次数：∞"
     activated: "分割徽章已被激活！土地被腐化为诅咒之土。"
     pseudo_ready: "一切就绪。Everything is prepared."
     pseudo_started: "仪式开始：击杀所有带加速效果的怪物！"

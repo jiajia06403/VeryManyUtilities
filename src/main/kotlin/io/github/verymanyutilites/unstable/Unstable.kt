@@ -175,6 +175,10 @@ object Unstable {
         )
         for (key in keys) {
             RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
+            // 指南同时展示未激活形态（不可用、不显示耐久），供玩家对照地牢 / 凋灵掉落物。
+            if (key == VmuKeys.DIVISION_SIGIL) {
+                page.addItem(DivisionSigilItem.stack(DivisionSigilItem.STATE_INACTIVE))
+            }
         }
         VmuGuide.addCategory(page, VmuKeys.DIVISION_SIGIL, Material.PAPER)
     }
