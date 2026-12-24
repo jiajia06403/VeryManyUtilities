@@ -48,7 +48,8 @@ import kotlin.random.Random
  *
  * 门开关时不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
  * 0.125 倍大小的黄绿色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
- * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.fullTime`）
+ * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.gameTime`，
+ * 即世界总游戏刻，不受 `doDaylightCycle` / 时钟暂停影响）
  * 持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
  */
 object CastleDoorManager : Listener {
@@ -188,7 +189,7 @@ object CastleDoorManager : Listener {
     internal fun tryActivate(door: CastleDoorBlock): Boolean {
         if (door.vanished || door.active) return false
         door.active = true
-        scheduleTransition(door, door.block.world.fullTime + activationDelay())
+        scheduleTransition(door, door.block.world.gameTime + activationDelay())
         return true
     }
 
@@ -233,7 +234,7 @@ object CastleDoorManager : Listener {
                     continue
                 }
                 val block = door.block
-                if (block.world.fullTime >= door.transitionAt) {
+                if (block.world.gameTime >= door.transitionAt) {
                     processTransition(door)
                 }
             } catch (error: Exception) {
@@ -303,7 +304,7 @@ object CastleDoorManager : Listener {
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
-                scheduleTransition(door, world.fullTime + activationDelay())
+                scheduleTransition(door, world.gameTime + activationDelay())
             }
             playReappearSound(block)
             return
@@ -316,7 +317,7 @@ object CastleDoorManager : Listener {
         door.active = false
         block.setType(Material.STRUCTURE_VOID, false)
         door.showVanishedMarker()
-        scheduleTransition(door, world.fullTime + VANISH_TICKS)
+        scheduleTransition(door, world.gameTime + VANISH_TICKS)
         playVanishSound(block)
 
         // 触发相邻的城堡门（暮色森林 `checkAndActivateCastleDoor`：所有相邻城堡门都会一起消失，

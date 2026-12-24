@@ -60,7 +60,10 @@ object CursedEarthManager : Listener {
 
     private val blocks = ConcurrentHashMap.newKeySet<CursedBlockPoint>()
 
-    /** 每个处于光照下的诅咒之土首次进入光照的世界刻（用于计算退化时间，与抽样频率无关）。 */
+    /**
+     * 每个处于光照下的诅咒之土首次进入光照的世界刻（用于计算退化时间，与抽样频率无关）。
+     * 统一使用 `world.gameTime`（总游戏刻）；`world.fullTime` 在 Paper 26.3 是昼夜时钟，关闭昼夜循环会冻结。
+     */
     private val lightProgress = ConcurrentHashMap<CursedBlockPoint, Long>()
 
     /** 每个方块下一次允许刷怪的世界刻（刷怪后进入冷却，避免单块高频刷怪）。 */
@@ -196,7 +199,7 @@ object CursedEarthManager : Listener {
                     }
                 }
                 val cooldownUntil = spawnCooldownUntil[point]
-                if (cooldownUntil == null || world.fullTime >= cooldownUntil) {
+                if (cooldownUntil == null || world.gameTime >= cooldownUntil) {
                     if (cooldownUntil != null) spawnCooldownUntil.remove(point)
                     spawnCandidates.add(point)
                 }
@@ -227,8 +230,8 @@ object CursedEarthManager : Listener {
         damageEntitiesOnTop(world, block, settings)
         maybeIgnite(world, block, above, settings)
 
-        val firstLitAt = lightProgress.getOrPut(point) { world.fullTime }
-        if (world.fullTime - firstLitAt >= settings.lightConversionTicks) {
+        val firstLitAt = lightProgress.getOrPut(point) { world.gameTime }
+        if (world.gameTime - firstLitAt >= settings.lightConversionTicks) {
             lightProgress.remove(point)
             convertToDirt(block)
         }
@@ -384,7 +387,7 @@ object CursedEarthManager : Listener {
             }
         }
         if (spawnedAny) {
-            spawnCooldownUntil[point] = world.fullTime +
+            spawnCooldownUntil[point] = world.gameTime +
                 random.nextLong(CursedEarthConfig.SPAWN_COOLDOWN_MIN_TICKS, CursedEarthConfig.SPAWN_COOLDOWN_MAX_TICKS + 1)
         }
         return spawnedAny

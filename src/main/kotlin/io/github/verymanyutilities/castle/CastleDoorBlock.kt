@@ -73,7 +73,12 @@ class CastleDoorBlock(
     /** 对应暮色森林的 `vanished` 状态。 */
     internal var vanished: Boolean = false
 
-    /** 下一次状态切换的世界刻（`world.fullTime`）；-1 表示当前没有待处理的切换。 */
+    /**
+     * 下一次状态切换的世界刻（`world.gameTime`，世界总游戏刻）；-1 表示当前没有待处理的切换。
+     *
+     * 不能用 `world.fullTime`：Paper 26.3 中它返回维度默认时钟（昼夜时钟）的时间，
+     * `doDaylightCycle=false` 或时钟暂停时会冻结，导致门永远等不到切换时刻。
+     */
     internal var transitionAt: Long = -1L
 
     /** 上一 tick 是否检测到红石信号，用于只在信号上升沿触发。 */
