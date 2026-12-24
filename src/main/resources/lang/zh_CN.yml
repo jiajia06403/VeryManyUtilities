@@ -4,29 +4,29 @@ item:
   angel_block:
     name: "天使方块"
     lore: |-
-      <arrow> 可以凭空放置在空中
-      <arrow> 左键瞬间破坏并直接收入背包
+      <arrow> 在天空或远海建造时的最佳拍档：无需实体表面即可放置
+      <arrow> 右击空气，方块便会出现在面前
+      <arrow> 左击瞬间破坏并自动进入背包（仅生存模式）
       <arrow> 最远放置距离 %reach% 格（潜行 %sneak_reach% 格）
 
   sound_muffler:
     name: "消音器"
     lore: |-
-      <arrow> 削减周围 %radius% 格内 %reduction% 音量，可叠加
-      <arrow> 音量低于 %threshold% 时完全静音
-      <arrow> 不影响音乐与唱片
+      <arrow> 让吵闹的养殖场安静下来：周围 %radius% 格内音量降低 %reduction%
+      <arrow> 多个可叠加，低于 %threshold% 的声音完全静音
 
   rain_muffler:
     name: "消音器(仿若无雨)"
     lore: |-
-      <arrow> 消除周围 %radius% 格内的雨声与雨粒子
+      <arrow> 消除周围 %radius% 格内的雨声
       <arrow> 不改变世界实际天气
 
   magnum_torch:
     name: "卓越火炬"
     lore: |-
-      <arrow> 在 %shape% 范围内（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）无视光照阻止自然刷怪
-      <arrow> 不影响刷怪笼、刷怪蛋、袭击与诅咒之土
-      <arrow> 需放在实心方块上方；空手右键查看范围
+      <arrow> 厌倦了遍地插满火把？这根昂贵的火把可无视光照强度，在 %shape% 范围（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）内禁止刷怪
+      <arrow> 不会妨碍地牢刷怪笼、诅咒之土等特殊生成方式
+      <arrow> 只能放在实心方块上方；空手右键查看范围
 
   castle_door_frame:
     name: "城堡门框架"
@@ -170,8 +170,9 @@ item:
   trash_can:
     name: "垃圾桶"
     lore: |-
+      <arrow> 快捷高效地销毁不想要的物品
       <arrow> 手持物品右键销毁整组
-      <arrow> 货运管道或物流送入的物品立即销毁
+      <arrow> 管道或货运送入的物品立即销毁
 
   trash_can_fluid:
     name: "垃圾桶(流体)"
@@ -224,9 +225,10 @@ item:
   cursed_earth:
     name: "诅咒之土"
     lore: |-
-      <arrow> 黑暗中快速刷怪，无视光照与禁刷范围
-      <arrow> 向周围泥土蔓延；无法被活塞推动
-      <arrow> 见光停止刷怪并退化回泥土，伤害其上生物；火焰加速退化
+      <arrow> 黑暗中即便玩家不在附近也会快速刷怪，并向周围泥土与草方块蔓延
+      <arrow> 达到一定亮度时停止刷怪，逐渐退化成泥土
+      <arrow> 退化过程很危险：伤害站在上面的生物，光线还会加速周围诅咒之土消失
+      <arrow> 无法被活塞推动
 
   ritual_beacon:
     name: "仪式信标"
@@ -238,42 +240,43 @@ item:
     name: "分割徽章"
     lore: |-
       <arrow> 状态：%state%%uses_text%
-      <arrow> 地牢宝箱或凋灵稀有掉落，无法合成
-      <arrow> 午夜泥土祭坛献祭激活：祛附魔、合成不稳定金属/金属粒
-      <arrow> 伪逆徽章（无限耐久）：合成莫比乌斯"稳定/不稳定"锭
+      <arrow> 无法合成，只能在地牢箱子中找到；初始状态毫无用处，需通过「激活仪式」激活
+      <arrow> 手持徽章 Shift+右键附魔台查看仪式要求；激活后可祛除附魔、合成不稳定金属
+      <arrow> 伪逆徽章：潜行右键信标开启稳定仪式，无限使用
 
   unstable_ingot:
     name: "不稳定金属锭"
     lore: |-
-      <arrow> 铁锭+钻石+分割徽章合成，10 秒内必须用掉
-      <arrow> 退出合成界面或丢弃也会引爆；不破坏方块，但无视护甲致命
-      <arrow> 用于合成稳定的不稳定金属工具
+      <arrow> 铁锭+钻石+分割徽章合成；极不稳定，10 秒内必须用掉
+      <arrow> 退出合成界面或丢在地上也会爆炸
+      <arrow> 爆炸不破坏方块，但无视护甲造成致命伤害
+      <arrow> 用它们制作的工具相当稳定，不会爆炸
 
   unstable_nugget:
     name: "不稳定金属粒"
     lore: |-
-      <arrow> 金粒+钻石+分割徽章合成，安全可堆叠
-      <arrow> 9 粒 → 1 稳定锭，不会爆炸
+      <arrow> 虽小却蕴含钻石切割的能量，安全且可堆叠
+      <arrow> 9 粒 → 1 个「稳定的」不稳定金属锭，不会爆炸
 
   mobius_ingot:
     name: "莫比乌斯\"稳定/不稳定\"锭"
     lore: |-
-      <arrow> 伪逆徽章合成，不爆炸，可堆叠至 64
-      <arrow> 用于合成创造模式建筑之杖等高级物品
+      <arrow> 不稳定金属的升级版，不会爆炸，可堆叠至 64
+      <arrow> 可用于制作强大的常用工具
 
   healing_axe:
     name: "治愈之斧"
     lore: |-
-      <arrow> 手持缓慢恢复饥饿值
-      <arrow> 攻击亡灵额外伤害，自身承受一半反噬；僵尸村民直接治愈
-      <arrow> 非亡灵（猫除外）不受伤害，改为获得生命恢复
+      <arrow> 装备时缓慢补充饥饿值
+      <arrow> 攻击生物会抽取你的生命治愈目标，并略有加成
+      <arrow> 攻击亡灵有额外伤害，但自身承受一半反噬；僵尸村民直接治愈
       <arrow> 无限耐久
 
   destruction_pickaxe:
     name: "毁灭之镐"
     lore: |-
-      <arrow> 瞬间挖掘石头类方块，其他接近徒手
-      <arrow> 无掉落，直接摧毁
+      <arrow> 挖掘石头类方块的速度是钻石镐的 5 倍，其他方块不如徒手
+      <arrow> 所有被挖掘的方块均不掉落
       <arrow> 无限耐久
 
   erosion_shovel:

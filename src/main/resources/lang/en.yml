@@ -4,28 +4,28 @@ item:
   angel_block:
     name: "Angel Block"
     lore: |-
-      <arrow> Can be placed in mid-air
-      <arrow> Left-click to break and collect directly
+      <arrow> Your best friend in the sky or far out at sea: no solid surface needed
+      <arrow> Right-click the air and the block appears in front of you
+      <arrow> Left-click breaks it instantly into your inventory (survival only)
       <arrow> Max reach: %reach% blocks (%sneak_reach% while sneaking)
 
   sound_muffler:
     name: "Sound Muffler"
     lore: |-
-      <arrow> Reduces volume within %radius% blocks by %reduction%, stacks
-      <arrow> Mutes sounds below %threshold%
-      <arrow> Does not affect music or records
+      <arrow> Quiet down noisy animal farms: reduces volume within %radius% blocks by %reduction%
+      <arrow> Stacks; sounds below %threshold% are muted completely
 
   rain_muffler:
     name: "Rain Muffler (No Rain)"
     lore: |-
-      <arrow> Silences rain sounds and particles within %radius% blocks
+      <arrow> Silences rain sounds within %radius% blocks
       <arrow> Does not change the actual world weather
 
   magnum_torch:
     name: "Magnum Torch"
     lore: |-
-      <arrow> Stops natural mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light
-      <arrow> Does not affect spawners, spawn eggs, raids or cursed earth
+      <arrow> Tired of torches everywhere? This costly torch stops mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light level
+      <arrow> Does not interfere with special spawns such as dungeon spawners or cursed earth
       <arrow> Place on a solid block; right-click with an empty hand to show the area
 
   castle_door_frame:
@@ -170,8 +170,9 @@ item:
   trash_can:
     name: "Trash Can"
     lore: |-
+      <arrow> A quick, efficient way to get rid of unwanted items
       <arrow> Right-click with an item to destroy the whole stack
-      <arrow> Items from cargo ducts or logistics are destroyed instantly
+      <arrow> Items inserted from pipes or cargo are destroyed instantly
 
   trash_can_fluid:
     name: "Trash Can (Fluid)"
@@ -224,9 +225,10 @@ item:
   cursed_earth:
     name: "Cursed Earth"
     lore: |-
-      <arrow> Rapidly spawns mobs in darkness, ignoring light and spawn suppression
-      <arrow> Spreads to nearby dirt; cannot be pushed by pistons
-      <arrow> In light it stops spawning and reverts to dirt, damaging mobs on it; fire speeds this up
+      <arrow> In darkness it spawns mobs rapidly even when no player is nearby, and spreads to dirt and grass
+      <arrow> In light it stops spawning and gradually decays back to dirt
+      <arrow> Decay is dangerous: damages creatures on it, and the light spreads to destroy more cursed earth
+      <arrow> Cannot be pushed by pistons
 
   ritual_beacon:
     name: "Ritual Beacon"
@@ -238,42 +240,43 @@ item:
     name: "Division Sigil"
     lore: |-
       <arrow> State: %state%%uses_text%
-      <arrow> Rare dungeon/Wither drop, not craftable
-      <arrow> Midnight dirt altar sacrifice to activate: disenchant, craft unstable ingots/nuggets
-      <arrow> Pseudo-Inversion Sigil (infinite): crafts Mobius "unstable/stable" ingots
+      <arrow> Cannot be crafted, only found in dungeon chests; useless until activated via the Activation Ritual
+      <arrow> Shift+right-click an enchanting table for ritual requirements; once active: remove enchantments / craft unstable ingots
+      <arrow> Pseudo-Inversion Sigil: sneak-right-click a beacon to begin the stabilization ritual, infinite uses
 
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
-      <arrow> Iron ingot + diamond + Division Sigil; explodes 10s after crafting
-      <arrow> Closing the screen or dropping it also triggers it; no block damage, fatal armor-piercing blast
-      <arrow> Used to craft stable unstable metal tools
+      <arrow> Iron ingot + diamond + Division Sigil; extremely unstable, must be used within 10 seconds
+      <arrow> Closing the crafting screen or dropping it also triggers an explosion
+      <arrow> The blast breaks no blocks, but deals fatal armor-piercing damage
+      <arrow> Tools made from it are stable and do not explode
 
   unstable_nugget:
     name: "Semi-stable Nugget"
     lore: |-
-      <arrow> Gold nugget + diamond + Division Sigil; safe and stackable
-      <arrow> 9 nuggets → 1 stable Unstable Ingot (never explodes)
+      <arrow> Small, but packed with the energy of diamond cutting; safe and stackable
+      <arrow> 9 nuggets → 1 "stable" Unstable Ingot, never explodes
 
   mobius_ingot:
     name: "Mobius \"Unstable/Stable\" Ingot"
     lore: |-
-      <arrow> Crafted with a Pseudo-Inversion Sigil; never explodes, stacks to 64
-      <arrow> Used in advanced recipes such as the Super Builder's Wand
+      <arrow> An upgraded Unstable Ingot that never explodes, stacks to 64
+      <arrow> Used to craft powerful everyday tools
 
   healing_axe:
     name: "Healing Axe"
     lore: |-
       <arrow> Slowly restores hunger while held
+      <arrow> Striking a creature draws some of your health to heal it, with a slight bonus
       <arrow> Bonus damage to undead with half reflected; instantly cures zombie villagers
-      <arrow> Non-undead (except cats) take no damage and gain regeneration
       <arrow> Unbreakable
 
   destruction_pickaxe:
     name: "Destruction Pickaxe"
     lore: |-
-      <arrow> Instantly mines stone-like blocks; hand speed on everything else
-      <arrow> Destroys blocks with no drops
+      <arrow> Mines stone-like blocks 5× faster than a diamond pickaxe; slower than bare hands on everything else
+      <arrow> Dug blocks never drop anything
       <arrow> Unbreakable
 
   erosion_shovel:
