@@ -5,7 +5,7 @@ item:
     name: "Angel Block"
     lore: |-
       <arrow> Your best friend for building in the sky or far out at sea
-      <arrow> Max reach: %reach% blocks, %sneak_reach% while sneaking
+      <arrow> Max reach: %reach% blocks, %sneak_reach% while <insn>sneaking</insn>
 
   sound_muffler:
     name: "Sound Muffler"
@@ -22,14 +22,15 @@ item:
   magnum_torch:
     name: "Magnum Torch"
     lore: |-
-      <arrow> Tired of torches everywhere? This costly torch stops mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light level
-      <arrow> Does not interfere with special spawns such as dungeon spawners or cursed earth
+      <arrow> Stops mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light level
+      <arrow> Does not affect spawners, cursed earth or other special spawns
 
   castle_door_frame:
     name: "Castle Door Frame"
     lore: |-
-      <arrow> Craft with a full block to fill; craft alone to remove the block
-      <arrow> Empty-hand right-click or redstone triggers it; connected doors vanish in sequence
+      <arrow> Craft with a full block to fill; <insn>craft alone</insn> to remove it
+      <arrow> <insn>Right-click with an empty hand</insn> or send a redstone signal
+      <arrow> Connected doors vanish in sequence
 
   castle_door:
     filled_name: "%block% Castle Door"
@@ -166,8 +167,8 @@ item:
   trash_can:
     name: "Trash Can"
     lore: |-
-      <arrow> A quick, efficient way to get rid of unwanted items
-      <arrow> Right-click with an item to destroy the whole stack
+      <arrow> A quick way to get rid of unwanted items
+      <arrow> <insn>Right-click while holding an item</insn> to destroy the whole stack
       <arrow> Items inserted by the cargo system are destroyed instantly
 
   trash_can_fluid:
@@ -185,7 +186,7 @@ item:
   spike_wood:
     name: "Wooden Spikes"
     lore: |-
-      <arrow> Deals %damage% damage on touch
+      <arrow> <insn>On touch</insn>, deals %damage% damage
       <arrow> Never kills
 
   spike_stone:
@@ -221,21 +222,23 @@ item:
   cursed_earth:
     name: "Cursed Earth"
     lore: |-
-      <arrow> In darkness it spawns mobs rapidly even when no player is nearby, and spreads to dirt and grass
+      <arrow> Spawns mobs rapidly in darkness, even with no player nearby
+      <arrow> Spreads to nearby dirt and grass
       <arrow> Decays when the light is too high
 
   division_sigil:
     name: "Division Sigil"
     lore: |-
       <arrow> State: %state%%uses_text%
-      <arrow> Cannot be crafted, only found in dungeon chests or dropped by the Wither
-      <arrow> Sneak+right-click an enchanting table to check the Activation Ritual requirements
-      <arrow> Sneak+right-click a beacon to check the Pseudo-Inversion Ritual requirements
+      <arrow> Cannot be crafted; found in dungeon chests or dropped by the <insn>Wither</insn>
+      <arrow> Hold the sigil and <insn>sneak + right-click an enchanting table</insn> to check the Activation Ritual
+      <arrow> Hold the sigil and <insn>sneak + right-click a beacon</insn> to check the Pseudo-Inversion Ritual
 
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
-      <arrow> A strange metal cut from iron and diamond with a Division Sigil, and the cornerstone of mighty tools
+      <arrow> A strange metal cut from iron and diamond with a <insn>Division Sigil</insn>
+      <arrow> The cornerstone of mighty tools
       <red><bold>⚠ Highly unstable: explodes if not used within 10 seconds of crafting!
       <red>Leaving the crafting screen or dropping it also sets it off
       <arrow> Tools made from it are stable and never explode
@@ -243,62 +246,67 @@ item:
   unstable_nugget:
     name: "Semi-stable Nugget"
     lore: |-
-      <arrow> Small, yet holds the energy of diamond cutting; safe and stackable
+      <arrow> Small, yet holds the energy of diamond cutting
+      <arrow> Safe and stackable
 
   mobius_ingot:
     name: "Mobius \"Unstable/Stable\" Ingot"
     lore: |-
       <arrow> An upgraded Unstable Ingot that never explodes
-      <arrow> Used to craft more powerful tools
+      <arrow> Crafts more powerful tools
 
   healing_axe:
     name: "Healing Axe"
     lore: |-
       <arrow> Slowly restores hunger while held
       <arrow> Striking a creature draws some of your health to heal it, with a slight bonus
-      <arrow> Bonus damage to undead with half reflected; instantly cures zombie villagers
+      <arrow> Bonus damage to undead, with half reflected back
+      <arrow> Instantly cures <insn>zombie villagers</insn>
       <arrow> Unbreakable
 
   destruction_pickaxe:
     name: "Destruction Pickaxe"
     lore: |-
-      <arrow> Mines stone-like blocks 5× faster than a diamond pickaxe; slower than bare hands on everything else
+      <arrow> Mines stone-like blocks 5× faster than a diamond pickaxe
+      <arrow> Slower than bare hands on everything else
       <arrow> Dug blocks never drop anything
       <arrow> Unbreakable
 
   erosion_shovel:
     name: "Erosion Shovel"
     lore: |-
-      <arrow> Instantly digs soft blocks and clears away sand and gravel above, with no drops
+      <arrow> Instantly digs soft blocks, clearing away sand and gravel above
+      <arrow> Dug blocks never drop anything
       <arrow> Unbreakable
 
   reversing_hoe:
     name: "Reversing Hoe"
     lore: |-
-      <arrow> Right-click farmland → dirt, dirt → grass, cobblestone → stone
-      <arrow> Right-click mature crops → immature
+      <arrow> <insn>Right-click</insn> farmland → dirt, dirt → grass, cobblestone → stone
+      <arrow> <insn>Right-click</insn> mature crops → immature
       <arrow> Unbreakable
 
   etheric_sword:
     name: "Etheric Sword"
     lore: |-
-      <arrow> Slightly stronger than a diamond sword; magic damage ignores armor
+      <arrow> Slightly stronger than a diamond sword
+      <arrow> Magic damage ignores armor
       <arrow> Unbreakable
 
 message:
   angel_block:
-    occupied: "That space is occupied by an entity"
-    blocked: "Cannot place an angel block here"
+    occupied: "<red>That space is occupied by an entity"
+    blocked: "<red>Cannot place an angel block here"
 
   sigil:
     state:
-      inactive: "Inactive"
-      active: "Active"
-      pseudo: "Pseudo-Inversion"
-    uses_remaining: " · Remaining uses: %uses%"
-    uses_infinite: " · Remaining uses: ∞"
-    activated: "The Division Sigil has been activated!"
-    pseudo_ready: "Everything is prepared."
+      inactive: "<gray>Inactive"
+      active: "<green>Active"
+      pseudo: "<#c77dff>Pseudo-Inversion"
+    uses_remaining: "<gray> · Remaining uses: %uses%"
+    uses_infinite: "<gray> · Remaining uses: ∞"
+    activated: "<green>The Division Sigil has been activated!"
+    pseudo_ready: "<green>Everything is prepared."
     altar_header: "=== Activation Ritual ==="
     altar_time: "Time requirement: %status% Midnight"
     altar_redstone: "Redstone circle: %status% 8 redstone dust around the enchanting table, each on dirt/grass (%count%/8)"
@@ -306,40 +314,40 @@ message:
     altar_darkness: "Darkness: %status% Light level above the altar must be ≤%threshold% (current %light%)"
     altar_moon: "Open to the moon: %status% No blocks above the enchanting table%blocker%"
     altar_blocker: " (blocked at Y=%y% by %block%)"
-    altar_ready: "Everything is ready: kill a mob on the altar at midnight to activate every inactive Division Sigil in your inventory."
-    altar_only_time: "The altar is ready; kill a mob on it at midnight to activate your sigils."
-    altar_not_ready: "Activation ritual requirements are not met yet; fix the items marked ✗ above."
-    table_active: "This Division Sigil is already activated."
-    table_pseudo: "This sigil is already a Pseudo-Inversion Sigil; no ritual is needed."
-    beacon_inactive: "This Division Sigil is inactive; Shift+right-click an Enchanting Table while holding it to inspect and complete the activation ritual."
-    beacon_pseudo: "This sigil is already a Pseudo-Inversion Sigil; no ritual is needed."
+    altar_ready: "<green>Everything is ready: <insn>kill a mob on the altar</insn> at midnight to activate every inactive Division Sigil in your inventory."
+    altar_only_time: "<#f9e981>The altar is ready; <insn>kill a mob on it</insn> at midnight to activate your sigils."
+    altar_not_ready: "<red>Activation ritual requirements are not met yet; fix the items marked ✗ above."
+    table_active: "<gray>This Division Sigil is already activated."
+    table_pseudo: "<gray>This sigil is already a Pseudo-Inversion Sigil; no ritual is needed."
+    beacon_inactive: "<red>This Division Sigil is inactive; hold it and <insn>sneak + right-click an enchanting table</insn> to inspect and complete the activation ritual."
+    beacon_pseudo: "<gray>This sigil is already a Pseudo-Inversion Sigil; no ritual is needed."
     pseudo_header: "=== Ritual Of Pseudo-Reversion ==="
-    pseudo_difficulty_peaceful: "Difficulty: ✗ The ritual cannot be performed on Peaceful"
-    pseudo_dimension_ok: "Dimension: ✓ The End"
-    pseudo_time_unlimited: "Time: unrestricted"
+    pseudo_difficulty_peaceful: "<red>Difficulty: ✗ The ritual cannot be performed on Peaceful"
+    pseudo_dimension_ok: "<green>Dimension: ✓ The End"
+    pseudo_time_unlimited: "<gray>Time: unrestricted"
     pseudo_structure: "Ritual structure (9×9 spiral + 4 chests): %status% redstone %redstone%/40, string %string%/40, chest positions %chests%/4"
     pseudo_structure_hint: "  Lay redstone and string in a 9×9 spiral centered on the beacon, with chests 5 blocks north/east/south/west of it"
     pseudo_north_line: "North chest · Children of Fire: %status% %count%/12 required items"
     pseudo_north_missing: "  Missing: %missing%"
-    pseudo_north_no_chest: "  North chest missing (place a chest 5 blocks north of the beacon)"
+    pseudo_north_no_chest: "<red>  North chest missing (place a chest 5 blocks north of the beacon)"
     pseudo_east_line: "East chest · Descendants of Water: %status% %count%/12 distinct-effect potions"
     pseudo_east_missing: "  Need %missing% more distinct-effect potions"
     pseudo_east_no_effects: "none"
-    pseudo_east_no_chest: "  East chest missing (place a chest 5 blocks east of the beacon)"
+    pseudo_east_no_chest: "<red>  East chest missing (place a chest 5 blocks east of the beacon)"
     pseudo_south_line: "South chest · Gifts of Earth: %status% %count%/12 required items"
     pseudo_south_missing: "  Missing: %missing%"
-    pseudo_south_no_chest: "  South chest missing (place a chest 5 blocks south of the beacon)"
+    pseudo_south_no_chest: "<red>  South chest missing (place a chest 5 blocks south of the beacon)"
     pseudo_west_line: "West chest · Spices of Air: %status% %count%/12 distinct music discs"
     pseudo_west_missing: "  Need %missing% more distinct music discs"
     pseudo_west_no_classic: "none"
-    pseudo_west_no_chest: "  West chest missing (place a chest 5 blocks west of the beacon)"
-    pseudo_ready_hint: "Kill an Iron Golem within the ritual area to begin (offerings will be consumed)."
-    pseudo_not_ready: "Ritual requirements are not met yet; fix the items marked ✗ above."
-    pseudo_need_sigil: "You need an activated Division Sigil in your inventory to perform the ritual"
-    pseudo_started: "The ritual has begun: slay all the hastened monsters!"
-    pseudo_done: "The ritual succeeded; the Division Sigil in your inventory turned into a Pseudo-Inversion Sigil."
-    pseudo_failed: "The ritual failed: you died and everything you offered is lost."
-    pseudo_left_end: "The ritual failed: you left the End and everything you offered is lost."
+    pseudo_west_no_chest: "<red>  West chest missing (place a chest 5 blocks west of the beacon)"
+    pseudo_ready_hint: "<green><insn>Kill an Iron Golem</insn> within the ritual area to begin (offerings will be consumed)."
+    pseudo_not_ready: "<red>Ritual requirements are not met yet; fix the items marked ✗ above."
+    pseudo_need_sigil: "<red>You need an activated Division Sigil in your inventory to perform the ritual"
+    pseudo_started: "<#f9e981>The ritual has begun: slay all the hastened monsters!"
+    pseudo_done: "<green>The ritual succeeded; the Division Sigil in your inventory turned into a Pseudo-Inversion Sigil."
+    pseudo_failed: "<red>The ritual failed: you died and everything you offered is lost."
+    pseudo_left_end: "<red>The ritual failed: you left the End and everything you offered is lost."
 
   magnum_torch:
     shape:

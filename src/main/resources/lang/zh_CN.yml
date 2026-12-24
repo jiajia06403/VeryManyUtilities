@@ -4,8 +4,8 @@ item:
   angel_block:
     name: "天使方块"
     lore: |-
-      <arrow> 在天空或远海建造时的最佳拍档
-      <arrow> 最远放置距离 %reach% 格，潜行 %sneak_reach% 格
+      <arrow> 在天空或远海建造的好帮手
+      <arrow> 最远放置距离 %reach% 格，<insn>潜行</insn>时 %sneak_reach% 格
 
   sound_muffler:
     name: "消音器"
@@ -22,14 +22,15 @@ item:
   magnum_torch:
     name: "卓越火炬"
     lore: |-
-      <arrow> 厌倦了遍地插满火把？这根昂贵的火把可无视光照强度，在 %shape% 范围（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）内禁止刷怪
-      <arrow> 不会妨碍地牢刷怪笼、诅咒之土等特殊生成方式
+      <arrow> 无视光照，在 %shape% 范围（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）内禁止刷怪
+      <arrow> 不影响刷怪笼、诅咒之土等特殊刷怪
 
   castle_door_frame:
     name: "城堡门框架"
     lore: |-
-      <arrow> 与完整方块合成填入，单独合成可拆出方块
-      <arrow> 空手右键或红石信号触发，相连门依次消失
+      <arrow> 与完整方块合成填入，<insn>单独合成</insn>拆出方块
+      <arrow> <insn>空手右键点击</insn> 或红石信号触发
+      <arrow> 相连的门依次消失
 
   castle_door:
     filled_name: "%block%城堡门"
@@ -166,26 +167,26 @@ item:
   trash_can:
     name: "垃圾桶"
     lore: |-
-      <arrow> 快捷高效地销毁不想要的物品
-      <arrow> 手持物品右键销毁整组
+      <arrow> 快捷销毁不想要的物品
+      <arrow> <insn>手持物品右键点击</insn> 销毁整组
       <arrow> 货运系统送入的物品立即销毁
 
   trash_can_fluid:
     name: "垃圾桶(流体)"
     lore: |-
-      <arrow> 六面均可接流体管道
+      <arrow> 六面均可接入流体管道
       <arrow> 流入的流体立即销毁
 
   trash_can_energy:
     name: "垃圾桶(能量)"
     lore: |-
-      <arrow> 六面接电线，仅吸收多余电力
+      <arrow> 六面均可接电线，仅吸收多余电力
       <arrow> 输入的电力立即销毁
 
   spike_wood:
     name: "木锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> <insn>触碰</insn> 造成 %damage% 点伤害
       <arrow> 不致死
 
   spike_stone:
@@ -221,21 +222,23 @@ item:
   cursed_earth:
     name: "诅咒之土"
     lore: |-
-      <arrow> 黑暗中即便玩家不在附近也会快速刷怪，并向周围泥土与草方块蔓延
+      <arrow> 黑暗中即使无人在附近也会快速刷怪
+      <arrow> 向周围泥土与草方块蔓延
       <arrow> 亮度过高时会退化
 
   division_sigil:
     name: "分割徽章"
     lore: |-
       <arrow> 状态：%state%%uses_text%
-      <arrow> 无法合成，只能在地牢箱子中找到，或者由凋灵掉落
-      <arrow> 手持徽章 潜行+右键 附魔台查看激活仪式要求
-      <arrow> 手持徽章 潜行+右键 信标查看伪逆仪式要求
+      <arrow> 无法合成，只能在地牢箱子中找到，或由<insn>凋灵</insn>掉落
+      <arrow> 手持徽章 <insn>潜行 + 右键点击附魔台</insn> 查看激活仪式要求
+      <arrow> 手持徽章 <insn>潜行 + 右键点击信标</insn> 查看伪逆仪式要求
 
   unstable_ingot:
     name: "不稳定金属锭"
     lore: |-
-      <arrow> 用分割徽章切割铁与钻石得到的奇异金属，诸多强大工具的基石
+      <arrow> 用<insn>分割徽章</insn>切割铁与钻石得到的奇异金属
+      <arrow> 诸多强大工具的基石
       <red><bold>⚠ 极不稳定：合成后 10 秒内未使用就会发生大爆炸！
       <red>退出合成界面或丢在地上同样会引爆
       <arrow> 用它制作的工具却相当稳定，不会爆炸
@@ -243,103 +246,108 @@ item:
   unstable_nugget:
     name: "不稳定金属粒"
     lore: |-
-      <arrow> 虽小却蕴含钻石切割的能量，安全且可堆叠
+      <arrow> 虽小却蕴含钻石切割的能量
+      <arrow> 安全且可堆叠
 
   mobius_ingot:
     name: "莫比乌斯\"稳定/不稳定\"锭"
     lore: |-
       <arrow> 不稳定金属的升级版，不会爆炸
-      <arrow> 可用于制作更强大的工具
+      <arrow> 可制作更强大的工具
 
   healing_axe:
     name: "治愈之斧"
     lore: |-
       <arrow> 装备时缓慢补充饥饿值
       <arrow> 攻击生物会抽取你的生命治愈目标，并略有加成
-      <arrow> 攻击亡灵有额外伤害，但自身承受一半反噬；僵尸村民直接治愈
+      <arrow> 对亡灵有额外伤害，自身承受一半反噬
+      <arrow> <insn>僵尸村民</insn>直接治愈
       <arrow> 无限耐久
 
   destruction_pickaxe:
     name: "毁灭之镐"
     lore: |-
-      <arrow> 挖掘石头类方块的速度是钻石镐的 5 倍，其他方块不如徒手
-      <arrow> 所有被挖掘的方块均不掉落
+      <arrow> 挖掘石头类方块的速度是钻石镐的 5 倍
+      <arrow> 其他方块不如徒手
+      <arrow> 挖掘的方块均不掉落
       <arrow> 无限耐久
 
   erosion_shovel:
     name: "侵蚀之铲"
     lore: |-
-      <arrow> 瞬间挖掘柔软方块并消除上方的沙子与沙砾，不会掉落
+      <arrow> 瞬间挖掘柔软方块，并消除上方的沙子与沙砾
+      <arrow> 挖掘的方块均不掉落
       <arrow> 无限耐久
 
   reversing_hoe:
     name: "回溯之锄"
     lore: |-
-      <arrow> 右键耕地 → 泥土、泥土 → 草方块、圆石 → 石头
-      <arrow> 右键成熟作物 → 未成熟
+      <arrow> <insn>右键点击</insn> 耕地 → 泥土、泥土 → 草方块、圆石 → 石头
+      <arrow> <insn>右键点击</insn> 成熟作物 → 未成熟
       <arrow> 无限耐久
 
   etheric_sword:
     name: "天域之剑"
     lore: |-
-      <arrow> 伤害略高于钻石剑，魔法伤害无视护甲
+      <arrow> 伤害略高于钻石剑
+      <arrow> 魔法伤害无视护甲
       <arrow> 无限耐久
 
 message:
   angel_block:
-    occupied: "此处空间被实体占用，无法放置天使方块"
-    blocked: "此处无法放置天使方块"
+    occupied: "<red>此处空间被实体占用，无法放置天使方块"
+    blocked: "<red>此处无法放置天使方块"
 
   sigil:
     state:
-      inactive: "未激活"
-      active: "已激活"
-      pseudo: "伪逆"
-    uses_remaining: " · 剩余使用次数：%uses%"
-    uses_infinite: " · 剩余使用次数：∞"
-    activated: "分割徽章已被激活！"
-    pseudo_ready: "一切就绪。"
-    altar_header: "=== 激活仪式==="
+      inactive: "<gray>未激活"
+      active: "<green>已激活"
+      pseudo: "<#c77dff>伪逆"
+    uses_remaining: "<gray> · 剩余使用次数：%uses%"
+    uses_infinite: "<gray> · 剩余使用次数：∞"
+    activated: "<green>分割徽章已被激活！"
+    pseudo_ready: "<green>一切就绪。"
+    altar_header: "=== 激活仪式 ==="
     altar_time: "时间要求：%status% 午夜"
     altar_redstone: "红石圈：%status% 附魔台周围 8 个红石粉且下方为泥土/草方块（%count%/8）"
     altar_grass: "泥土祭坛：%status% 祭坛与红石下方及外圈 5×5 需为泥土或草方块（缺少 %missing% 处）"
     altar_darkness: "黑暗环境：%status% 祭坛上方亮度需 ≤%threshold%（当前 %light%）"
     altar_moon: "露天见月：%status% 附魔台上方无方块遮挡%blocker%"
     altar_blocker: "（Y=%y% 被 %block% 遮挡）"
-    altar_ready: "一切就绪：午夜时在祭坛上击杀一只生物即可激活背包内全部未激活徽章。"
-    altar_only_time: "祭坛结构已就绪，午夜时在祭坛上击杀一只生物即可激活。"
-    altar_not_ready: "激活仪式条件尚未满足，请修正上述 ✗ 项。"
-    table_active: "分割徽章已经激活"
-    table_pseudo: "这枚徽章已经是伪逆徽章，无需再进行仪式。"
-    beacon_inactive: "这枚分割徽章尚未激活；请手持它 Shift+右键 附魔台查看并完成激活仪式。"
-    beacon_pseudo: "这枚徽章已经是伪逆徽章，无需再进行仪式。"
-    pseudo_header: "=== 伪逆仪式==="
-    pseudo_difficulty_peaceful: "难度：✗ 仪式不能在和平难度进行"
-    pseudo_dimension_ok: "维度：✓ 末地"
-    pseudo_time_unlimited: "时间：不限"
+    altar_ready: "<green>一切就绪：午夜时在祭坛上<insn>击杀一只生物</insn>即可激活背包内全部未激活徽章。"
+    altar_only_time: "<#f9e981>祭坛结构已就绪，午夜时在祭坛上<insn>击杀一只生物</insn>即可激活。"
+    altar_not_ready: "<red>激活仪式条件尚未满足，请修正上述 ✗ 项。"
+    table_active: "<gray>分割徽章已经激活"
+    table_pseudo: "<gray>这枚徽章已经是伪逆徽章，无需再进行仪式。"
+    beacon_inactive: "<red>这枚分割徽章尚未激活；手持它 <insn>潜行 + 右键点击附魔台</insn> 查看并完成激活仪式。"
+    beacon_pseudo: "<gray>这枚徽章已经是伪逆徽章，无需再进行仪式。"
+    pseudo_header: "=== 伪逆仪式 ==="
+    pseudo_difficulty_peaceful: "<red>难度：✗ 仪式不能在和平难度进行"
+    pseudo_dimension_ok: "<green>维度：✓ 末地"
+    pseudo_time_unlimited: "<gray>时间：不限"
     pseudo_structure: "仪式结构（9×9 螺旋 + 四方位箱子）：%status% 红石 %redstone%/40，绊线 %string%/40，箱子位置 %chests%/4"
     pseudo_structure_hint: "  红石线与绊线以信标为中心铺成 9×9 螺旋，四个箱子分别放在信标正北/正东/正南/正西 5 格处"
     pseudo_north_line: "北箱 · 火之子女：%status% %count%/12 种指定物品"
     pseudo_north_missing: "  缺少：%missing%"
-    pseudo_north_no_chest: "  缺少北箱（应在信标以北 5 格放置箱子）"
+    pseudo_north_no_chest: "<red>  缺少北箱（应在信标以北 5 格放置箱子）"
     pseudo_east_line: "东箱 · 水之裔：%status% %count%/12 种不同效果的药水"
     pseudo_east_missing: "  还需 %missing% 种不同效果的药水"
     pseudo_east_no_effects: "无"
-    pseudo_east_no_chest: "  缺少东箱（应在信标以东 5 格放置箱子）"
+    pseudo_east_no_chest: "<red>  缺少东箱（应在信标以东 5 格放置箱子）"
     pseudo_south_line: "南箱 · 大地之礼：%status% %count%/12 种指定物品"
     pseudo_south_missing: "  缺少：%missing%"
-    pseudo_south_no_chest: "  缺少南箱（应在信标以南 5 格放置箱子）"
+    pseudo_south_no_chest: "<red>  缺少南箱（应在信标以南 5 格放置箱子）"
     pseudo_west_line: "西箱 · 风之香料：%status% %count%/12 张不同音乐唱片"
     pseudo_west_missing: "  还需 %missing% 张不同音乐唱片"
     pseudo_west_no_classic: "无"
-    pseudo_west_no_chest: "  缺少西箱（应在信标以西 5 格放置箱子）"
-    pseudo_ready_hint: "在仪式区域内击杀一只铁傀儡即可开始仪式（祭品会被消耗）。"
-    pseudo_not_ready: "仪式条件尚未满足，请修正上述 ✗ 项。"
-    pseudo_need_sigil: "需要背包内有已激活的分割徽章才能进行仪式"
-    pseudo_started: "仪式开始：击杀所有带加速效果的怪物！"
-    pseudo_done: "仪式成功，物品栏中的分割徽章转化为伪逆徽章。"
-    pseudo_failed: "仪式失败：你死了，所有投入的祭品化为乌有。"
-    pseudo_left_end: "仪式失败：你离开了末地，所有投入的祭品化为乌有。"
+    pseudo_west_no_chest: "<red>  缺少西箱（应在信标以西 5 格放置箱子）"
+    pseudo_ready_hint: "<green>在仪式区域内<insn>击杀一只铁傀儡</insn>即可开始仪式（祭品会被消耗）。"
+    pseudo_not_ready: "<red>仪式条件尚未满足，请修正上述 ✗ 项。"
+    pseudo_need_sigil: "<red>需要背包内有已激活的分割徽章才能进行仪式"
+    pseudo_started: "<#f9e981>仪式开始：击杀所有带加速效果的怪物！"
+    pseudo_done: "<green>仪式成功，物品栏中的分割徽章转化为伪逆徽章。"
+    pseudo_failed: "<red>仪式失败：你死了，所有投入的祭品化为乌有。"
+    pseudo_left_end: "<red>仪式失败：你离开了末地，所有投入的祭品化为乌有。"
 
   magnum_torch:
     shape:
