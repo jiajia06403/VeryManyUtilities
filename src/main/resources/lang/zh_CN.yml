@@ -4,16 +4,14 @@ item:
   angel_block:
     name: "天使方块"
     lore: |-
-      <arrow> 在天空或远海建造时的最佳拍档：无需实体表面即可放置
-      <arrow> 右击空气，方块便会出现在面前
-      <arrow> 左击瞬间破坏并自动进入背包（仅生存模式）
-      <arrow> 最远放置距离 %reach% 格（潜行 %sneak_reach% 格）
+      <arrow> 在天空或远海建造时的最佳拍档
+      <arrow> 最远放置距离 %reach% 格，潜行 %sneak_reach% 格
 
   sound_muffler:
     name: "消音器"
     lore: |-
-      <arrow> 让吵闹的养殖场安静下来：周围 %radius% 格内音量降低 %reduction%
-      <arrow> 多个可叠加，低于 %threshold% 的声音完全静音
+      <arrow> 让吵闹的养殖场安静下来
+      <arrow> 可叠加
 
   rain_muffler:
     name: "消音器(仿若无雨)"
@@ -33,11 +31,10 @@ item:
     lore: |-
       <arrow> 与完整方块合成填入，单独合成可拆出方块
       <arrow> 空手右键或红石信号触发，相连门依次消失
-      <arrow> 约 4 秒后自动恢复
 
   castle_door:
     filled_name: "%block%城堡门"
-    fill_lore: "<arrow> 内部方块：%block%"
+    fill_lore: "<arrow> 外观：%block%"
 
   compressed_cobblestone_1:
     name: "压缩圆石"

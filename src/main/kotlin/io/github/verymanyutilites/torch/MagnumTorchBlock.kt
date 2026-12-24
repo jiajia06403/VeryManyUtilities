@@ -13,7 +13,7 @@ import org.bukkit.persistence.PersistentDataContainer
 /**
  * 卓越火炬（Magnum Torch，复古 ExU）方块。
  *
- * 本体是不可见的 [Material.BARRIER] 完整方块（只能立在实心方块上方），
+ * 本体是不可见的 [Material.BARRIER] 完整方块（只能放在方块上方），
  * 可见模型由持久化的单个 [BlockDisplay] 呈现：使用灵魂火把的方块数据，
  * 通过非等比缩放与平移形变为更大的立式火炬（柄底与方块底面齐平，亮度 15），
  * 无需客户端资源包；禁刷逻辑与区块索引由 [MagnumTorchManager] 统一处理。

@@ -85,9 +85,3 @@ fun formatNumber(value: Double): String {
     return if (abs(rounded - rounded.toLong()) < 1.0e-9) rounded.toLong().toString()
     else String.format(Locale.ROOT, "%.2f", rounded).trimEnd('0').trimEnd('.')
 }
-
-/** 0.9 → "90%"，0.875 → "87.5%"。 */
-fun formatPercent(ratio: Double): String {
-    val percent = (ratio * 100.0 * 10.0).roundToInt() / 10.0
-    return formatNumber(percent) + "%"
-}

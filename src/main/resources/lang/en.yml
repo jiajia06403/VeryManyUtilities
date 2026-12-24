@@ -4,16 +4,14 @@ item:
   angel_block:
     name: "Angel Block"
     lore: |-
-      <arrow> Your best friend in the sky or far out at sea: no solid surface needed
-      <arrow> Right-click the air and the block appears in front of you
-      <arrow> Left-click breaks it instantly into your inventory (survival only)
-      <arrow> Max reach: %reach% blocks (%sneak_reach% while sneaking)
+      <arrow> Your best friend for building in the sky or far out at sea
+      <arrow> Max reach: %reach% blocks, %sneak_reach% while sneaking
 
   sound_muffler:
     name: "Sound Muffler"
     lore: |-
-      <arrow> Quiet down noisy animal farms: reduces volume within %radius% blocks by %reduction%
-      <arrow> Stacks; sounds below %threshold% are muted completely
+      <arrow> Quiet down noisy animal farms
+      <arrow> Stacks
 
   rain_muffler:
     name: "Rain Muffler (No Rain)"
@@ -33,11 +31,10 @@ item:
     lore: |-
       <arrow> Craft with a full block to fill; craft alone to remove the block
       <arrow> Empty-hand right-click or redstone triggers it; connected doors vanish in sequence
-      <arrow> Reappears after ~4 seconds
 
   castle_door:
     filled_name: "%block% Castle Door"
-    fill_lore: "<arrow> Filled with: %block%"
+    fill_lore: "<arrow> Appearance: %block%"
 
   compressed_cobblestone_1:
     name: "Compressed Cobblestone"
