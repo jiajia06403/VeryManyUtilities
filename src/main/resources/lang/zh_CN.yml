@@ -29,7 +29,7 @@ item:
       <arrow> 与任意完整方块合成，将其填入城堡门
       <arrow> 单独放入已填充的城堡门，可拆出内部方块
       <arrow> 空手右键或通入红石信号触发
-      <arrow> 相连的同种城堡门会依次消失
+      <arrow> 相连的城堡门会依次消失
       <arrow> 约 4 秒后自动重新出现
 
   castle_door:
@@ -40,7 +40,7 @@ item:
     name: "石英城堡门"
     lore: |-
       <arrow> 空手右键或通入红石信号触发
-      <arrow> 相连的同种城堡门会依次消失
+      <arrow> 相连的城堡门会依次消失
       <arrow> 约 4 秒后自动重新出现
 
   compressed_cobblestone_1:

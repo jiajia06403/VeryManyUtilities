@@ -29,7 +29,7 @@ import org.bukkit.persistence.PersistentDataType
 object CastleDoorVariants {
 
     /** 空框架的基础材质（物品与方块注册材质必须一致）。 */
-    val FRAME_MATERIAL: Material = Material.IRON_BARS
+    val FRAME_MATERIAL: Material = Material.IRON_BLOCK
 
     /** 旧版单一样式城堡门的 key。 */
     val LEGACY_QUARTZ_KEY: NamespacedKey by lazy { VmuKeys.castleDoor("quartz") }

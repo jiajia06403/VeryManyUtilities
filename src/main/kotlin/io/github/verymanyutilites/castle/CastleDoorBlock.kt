@@ -28,7 +28,7 @@ import org.bukkit.persistence.PersistentDataType
  * 状态机与暮色森林 `CastleDoorBlock` 一致：
  * - [active]：已激活，等待下一次状态切换（[transitionAt] 时刻）；
  * - [vanished]：已暂时消失，物理方块为结构空位，但 Rebar 方块数据仍保留在原位，
- *   因此该位置依然被占用；消失期间原地保留一个 0.125 倍大小的红色染色玻璃展示实体，
+ *   因此该位置依然被占用；消失期间原地保留一个 0.125 倍大小的黄绿色染色玻璃展示实体，
  *   到时间后恢复为原方块并移除展示实体；
  * - 状态与切换时刻写入 Rebar 方块 PDC，展示实体通过 [EntityHolderRebarBlock] 持久化，
  *   区块卸载 / 服务器重启后仍能恢复；
@@ -97,14 +97,14 @@ class CastleDoorBlock(
         }
     }
 
-    /** 消失期间显示：原位置一个红色染色玻璃的展示实体，缩放为 0.125 倍。 */
+    /** 消失期间显示：原位置一个黄绿色染色玻璃的展示实体，缩放为 0.125 倍。 */
     internal fun showVanishedMarker() {
         if (!isChunkLoaded) return
         if (getHeldEntityUuid(MARKER_ENTITY) != null) return
 
         val transform = TransformBuilder().scale(MARKER_SCALE, MARKER_SCALE, MARKER_SCALE)
         val display = BlockDisplayBuilder()
-            .blockData(Material.RED_STAINED_GLASS.createBlockData())
+            .blockData(Material.LIME_STAINED_GLASS.createBlockData())
             .transformation(transform)
             .viewRange(1.0f)
             .persistent(true)
