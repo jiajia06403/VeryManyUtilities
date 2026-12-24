@@ -236,9 +236,9 @@ item:
   unstable_ingot:
     name: "Unstable Ingot"
     lore: |-
-      <arrow> A strange metal cut from iron and diamond with a Division Sigil
-      <arrow> Highly unstable: explodes if not used within 10 seconds of crafting!
-      <arrow> Leaving the crafting screen or dropping it also triggers the blast
+      <arrow> A strange metal cut from iron and diamond with a Division Sigil, and the cornerstone of mighty tools
+      <red><bold>⚠ Highly unstable: explodes if not used within 10 seconds of crafting!
+      <red>Leaving the crafting screen or dropping it also sets it off
       <arrow> The blast breaks no blocks, but ignores armor and is almost always fatal
       <arrow> Tools made from it are stable and never explode
 
