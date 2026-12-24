@@ -102,6 +102,10 @@ object VmuKeys {
     val UNSTABLE_FRESH: NamespacedKey by lazy { key("unstable_fresh") }
     /** 伪逆仪式生成的增益怪物标记。 */
     val PSEUDO_RITUAL_MOB: NamespacedKey by lazy { key("pseudo_ritual_mob") }
+    /** 伪逆仪式怪物归属的玩家 UUID（隔离多个同时进行的仪式）。 */
+    val PSEUDO_RITUAL_OWNER: NamespacedKey by lazy { key("pseudo_ritual_owner") }
+    /** 伪逆仪式多方块核心（以原版信标为物理方块）。 */
+    val RITUAL_BEACON: NamespacedKey by lazy { key("ritual_beacon") }
 
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitesAddon.instance, name)
 }

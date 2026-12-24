@@ -248,6 +248,12 @@ item:
       <arrow> Reverting damages creatures standing on it and may ignite fire blocks
       <arrow> Fire is also a light source and accelerates the disappearance
 
+  ritual_beacon:
+    name: "Ritual Beacon"
+    lore: |-
+      <arrow> Multiblock core of the Pseudo-Inversion ritual
+      <arrow> Built from a vanilla beacon; Shift+right-click with an activated sigil to register
+
   division_sigil:
     name: "Division Sigil"
     lore: |-
@@ -334,9 +340,12 @@ message:
     uses_infinite: " · Remaining uses: ∞"
     activated: "The Division Sigil has been activated! The surrounding land has been cursed."
     pseudo_ready: "Everything is prepared."
+    pseudo_progress: "Ritual progress: redstone %redstone%/40, string %string%/40, chests %chests%/4; offerings N %north%/12, E %east%/12, S %south%/12, W %west%/12"
+    pseudo_need_sigil: "You need an activated Division Sigil in your inventory to perform the ritual"
     pseudo_started: "The ritual has begun: slay all the hastened monsters!"
     pseudo_done: "The ritual is complete. You obtained the Pseudo-Inversion Sigil."
     pseudo_failed: "The ritual failed: you died and everything you offered is lost."
+    pseudo_left_end: "The ritual failed: you left the End and everything you offered is lost."
 
   magnum_torch:
     area: "Magnum Torch area: %shape%, horizontal radius %horizontal_radius% blocks, vertical radius %vertical_radius% blocks"

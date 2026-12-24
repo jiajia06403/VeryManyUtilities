@@ -13,6 +13,7 @@ import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuGuide
 import io.github.verymanyutilites.VmuKeys
+import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.verymanyutilites.VmuResearch
 import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.Material
@@ -31,6 +32,7 @@ object Unstable {
 
     fun initialize() {
         registerItems()
+        registerBlocks()
         registerResearch()
         registerRecipes()
         registerGuide()
@@ -98,6 +100,11 @@ object Unstable {
                 .weapon(attackDamage = 8.0, attackSpeed = 1.6, attackDurabilityDamage = 0, disableShieldSeconds = 0.5f)
                 .build(),
         )
+    }
+
+    private fun registerBlocks() {
+        // 伪逆仪式核心：以原版信标为物理方块的 Rebar 多方块（无独立物品，破坏退回信标）。
+        RebarBlock.register(RitualBeaconBlock::class.java, Material.BEACON, VmuKeys.RITUAL_BEACON)
     }
 
     private fun unbreakable(material: Material, key: NamespacedKey): ItemStackBuilder =
@@ -174,11 +181,17 @@ object Unstable {
             VmuKeys.ETHERIC_SWORD,
         )
         for (key in keys) {
-            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
-            // 指南同时展示未激活形态（不可用、不显示耐久），供玩家对照地牢 / 凋灵掉落物。
             if (key == VmuKeys.DIVISION_SIGIL) {
-                page.addItem(DivisionSigilItem.stack(DivisionSigilItem.STATE_INACTIVE))
+                // 三种徽章各自展示、各自发放对应状态。
+                val active = DivisionSigilItem.stack(DivisionSigilItem.STATE_ACTIVE)
+                val inactive = DivisionSigilItem.stack(DivisionSigilItem.STATE_INACTIVE)
+                val pseudo = DivisionSigilItem.stack(DivisionSigilItem.STATE_PSEUDO)
+                page.addButton(SigilGuideButton(active, active))
+                page.addButton(SigilGuideButton(inactive, inactive))
+                page.addButton(SigilGuideButton(pseudo, pseudo))
+                continue
             }
+            RebarRegistry.ITEMS[key]?.createNewItemStack()?.let { page.addItem(it) }
         }
         VmuGuide.addCategory(page, VmuKeys.DIVISION_SIGIL, Material.PAPER)
     }

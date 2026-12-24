@@ -248,6 +248,12 @@ item:
       <arrow> 退化时会伤害站在其上的生物，并有几率燃起火焰
       <arrow> 火焰同样是光源，会加速周围诅咒之土消失
 
+  ritual_beacon:
+    name: "仪式信标"
+    lore: |-
+      <arrow> 伪逆仪式的多方块核心
+      <arrow> 用原版信标搭建，手持已激活徽章 Shift+右键登记
+
   division_sigil:
     name: "分割徽章"
     lore: |-
@@ -334,9 +340,12 @@ message:
     uses_infinite: " · 剩余使用次数：∞"
     activated: "分割徽章已被激活！土地被腐化为诅咒之土。"
     pseudo_ready: "一切就绪。Everything is prepared."
+    pseudo_progress: "仪式进度：红石 %redstone%/40，线 %string%/40，箱子 %chests%/4；祭品 北 %north%/12，东 %east%/12，南 %south%/12，西 %west%/12"
+    pseudo_need_sigil: "需要背包内有已激活的分割徽章才能进行仪式"
     pseudo_started: "仪式开始：击杀所有带加速效果的怪物！"
     pseudo_done: "仪式完成，你获得了伪逆徽章。"
     pseudo_failed: "仪式失败：你死亡了，所有投入的祭品化为乌有。"
+    pseudo_left_end: "仪式失败：你离开了末地，所有投入的祭品化为乌有。"
 
   magnum_torch:
     area: "卓越火炬范围：%shape%，水平半径 %horizontal_radius% 格，垂直半径 %vertical_radius% 格"
