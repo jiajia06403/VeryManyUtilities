@@ -3,6 +3,7 @@ package io.github.verymanyutilities.compressed
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.recipe.ingredient.FluidOrItem
+import io.github.pylonmc.rebar.recipe.ingredient.IngredientCalculator
 import io.github.pylonmc.rebar.recipe.ingredient.ItemChoice
 import io.github.pylonmc.rebar.recipe.vanilla.CraftingRecipeShape
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
@@ -41,6 +42,13 @@ internal object CompressedRecipes {
     private val COMPRESS_PATTERN = listOf("AAA", "AAA", "AAA")
     private val UNCOMPRESS_PATTERN = listOf("A")
 
+    /**
+     * 指南原料计算的截断等级（见 [register] 末尾的说明）。
+     * 取 5 时：1~4 级完整展开到原版材料（最多 9^4 = 6561 次递归），
+     * 5 级本身显示为自己，6~8 级以「N × 5 级」显示（9 / 81 / 729）。
+     */
+    private const val GUIDE_BASE_TIER = 5
+
     /** 配方的唯一原料：原版材料，或某个已注册的压缩物品。 */
     private sealed interface Ingredient {
         data class Vanilla(val material: Material) : Ingredient
@@ -52,6 +60,16 @@ internal object CompressedRecipes {
             for (tier in CompressedBlocks.TIERS) {
                 registerCompress(type, tier)
                 registerUncompress(type, tier)
+            }
+        }
+
+        // Rebar 0.48 的 IngredientCalculator 展开原料时不做记忆化，9 个相同原料各递归一次：
+        // 压缩链每级 ×9，计算 8 级压缩方块要展开 9^8 ≈ 4300 万次，指南一打开就把服务端线程卡死。
+        // 把第 GUIDE_BASE_TIER 级登记为「基础原料」，让指南的原料计算到此为止，代价是该级
+        // 自己的原料页显示自身（配方页仍正常显示 9 × 上一级 → 本级的合成表）。
+        for (type in CompressedType.entries) {
+            RebarRegistry.ITEMS[type.key(GUIDE_BASE_TIER)]?.createNewItemStack()?.let {
+                IngredientCalculator.addBaseIngredient(it)
             }
         }
     }
