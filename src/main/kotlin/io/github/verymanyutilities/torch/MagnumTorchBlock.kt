@@ -32,20 +32,30 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
     constructor(block: Block, pdc: PersistentDataContainer) : super(block, pdc)
 
     override fun postLoad() {
-        if (getHeldEntityUuid(TORCH_DISPLAY) == null) spawnDisplay()
+        if (getHeldEntityUuid(TORCH_DISPLAY) == null) {
+            spawnDisplay()
+            return
+        }
+        // 兼容旧版本已放置的火炬：展示实体会持久化旧变换矩阵，加载时重新应用以修正偏移。
+        getHeldEntity(BlockDisplay::class.java, TORCH_DISPLAY)?.let(::applyTransform)
+    }
+
+    private fun buildTransform(): TransformBuilder = TransformBuilder()
+        // Rebar 的 buildForBlockDisplay() 会在末尾追加 T(-0.5)，缩放/平移均以方块中心为原点。
+        // 柄底 y=0 缩放后位于方块中心下方 0.5*SCALE_VERTICAL 处，需上移 BASE_OFFSET
+        // 使其回到方块底面（中心下方 0.5 格）。
+        .translate(0.0, BASE_OFFSET, 0.0)
+        .scale(SCALE_HORIZONTAL, SCALE_VERTICAL, SCALE_HORIZONTAL)
+
+    private fun applyTransform(display: BlockDisplay) {
+        display.setTransformationMatrix(buildTransform().buildForBlockDisplay())
     }
 
     private fun spawnDisplay() {
         if (!isChunkLoaded) return
-        // Rebar 的 buildForBlockDisplay() 会在末尾追加 T(-0.5)，缩放/平移均以方块中心为原点：
-        // 柄底 y=0 缩放后位于 0.5-0.5*SCALE_VERTICAL，再下移 BASE_OFFSET 与方块底面齐平。
-        val transform = TransformBuilder()
-            .translate(0.0, BASE_OFFSET, 0.0)
-            .scale(SCALE_HORIZONTAL, SCALE_VERTICAL, SCALE_HORIZONTAL)
-
         val display = BlockDisplayBuilder()
             .blockData(Material.TORCH.createBlockData())
-            .transformation(transform)
+            .transformation(buildTransform())
             .brightness(15)
             .viewRange(VIEW_RANGE)
             .persistent(true)
@@ -68,7 +78,7 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
         /** 纵向放大倍率：比普通火把高 1.4 倍（1.3~1.5 倍区间）。 */
         private const val SCALE_VERTICAL = 1.4
 
-        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）：0.5*1.4 - 1.0 = -0.3。 */
-        private const val BASE_OFFSET = 0.5 * SCALE_VERTICAL - 1.0
+        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）：0.5*SCALE_VERTICAL - 0.5 = 0.2。 */
+        private const val BASE_OFFSET = 0.5 * (SCALE_VERTICAL - 1.0)
     }
 }
