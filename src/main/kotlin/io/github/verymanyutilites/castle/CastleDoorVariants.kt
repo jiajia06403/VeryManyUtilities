@@ -49,6 +49,9 @@ object CastleDoorVariants {
             ?.let { Material.matchMaterial(it) }
             ?.takeIf { it in FULL_CUBE_MATERIALS }
 
+    /** 注册期模板（空框架）：与运行时变体共用 [variantize]，保证组件逐字段一致。 */
+    fun baseTemplate(base: ItemStack): ItemStack = variantize(base, null)
+
     /** 空框架物品。 */
     fun frameStack(): ItemStack? =
         RebarRegistry.ITEMS[VmuKeys.CASTLE_DOOR_FRAME]?.createNewItemStack()

@@ -29,10 +29,10 @@ object CastleDoor {
 
     private fun registerItemsAndBlocks() {
         val frameKey = VmuKeys.CASTLE_DOOR_FRAME
-        RebarItem.register(
-            CastleDoorItem::class.java,
-            ItemStackBuilder.rebar(CastleDoorVariants.FRAME_MATERIAL, frameKey).build(),
-        ).withBlock(frameKey)
+        // 与 RebarIllumination 的 baseTemplate 一致：注册模板也走 variantize，保证组件与运行时变体一致。
+        val base = ItemStackBuilder.rebar(CastleDoorVariants.FRAME_MATERIAL, frameKey).build()
+        RebarItem.register(CastleDoorItem::class.java, CastleDoorVariants.baseTemplate(base))
+            .withBlock(frameKey)
         RebarBlock.register(CastleDoorBlock::class.java, CastleDoorVariants.FRAME_MATERIAL, frameKey)
     }
 
@@ -47,9 +47,10 @@ object CastleDoor {
         )
 
         val page = SimpleStaticGuidePage(VmuKeys.CASTLE)
-        CastleDoorVariants.frameStack()?.let { page.addItem(it) }
+        // 用自定义按钮：Rebar 的 ItemButton 取物会退回注册模板（铁块空框架），丢弃填充变体。
+        CastleDoorVariants.frameStack()?.let { page.addButton(CastleDoorVariantButton(it)) }
         // 展示一个填充示例，便于在指南里直观理解拼接名称与填充玩法。
-        CastleDoorVariants.stack(Material.QUARTZ_BLOCK)?.let { page.addItem(it) }
+        CastleDoorVariants.stack(Material.QUARTZ_BLOCK)?.let { page.addButton(CastleDoorVariantButton(it)) }
         VmuGuide.addCategory(page, VmuKeys.CASTLE_DOOR_FRAME, CastleDoorVariants.FRAME_MATERIAL)
     }
 }
