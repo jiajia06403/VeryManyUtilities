@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
 import io.github.verymanyutilities.VmuKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
+import net.kyori.adventure.bossbar.BossBar
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.JoinConfiguration
 import org.bukkit.Bukkit
@@ -73,6 +74,7 @@ object SigilRitualManager : Listener {
         var spawned: Int = 0,
         var killed: Int = 0,
         var missingSigilWarned: Boolean = false,
+        var bossBar: BossBar? = null,
     )
 
     private data class ChestReport(
@@ -175,6 +177,11 @@ object SigilRitualManager : Listener {
     fun shutdown() {
         task?.cancel()
         task = null
+        for (ritual in pseudoRituals.values) {
+            ritual.bossBar?.let { bar ->
+                Bukkit.getPlayer(ritual.owner)?.hideBossBar(bar)
+            }
+        }
         pseudoRituals.clear()
         for (world in Bukkit.getWorlds()) {
             for (entity in world.entities) {
@@ -680,10 +687,34 @@ object SigilRitualManager : Listener {
         world.spawnParticle(Particle.EXPLOSION_EMITTER, center, 6, 1.0, 0.4, 1.0, 0.1)
         world.playSound(center, Sound.ENTITY_GENERIC_EXPLODE, SoundCategory.BLOCKS, 2.0f, 0.8f)
 
+        val total = UnstableConfig.settings.pseudoKillRequired
         val ritual = RitualState(player.uniqueId, world, center)
+        val bossBar = BossBar.bossBar(
+            bossBarTitle(0, total),
+            0f,
+            BossBar.Color.RED,
+            BossBar.Overlay.PROGRESS,
+        )
+        ritual.bossBar = bossBar
+        player.showBossBar(bossBar)
         pseudoRituals[player.uniqueId] = ritual
         player.sendMessage(Component.translatable("verymanyutilities.message.sigil.pseudo_started"))
         spawnRitualMobs(ritual)
+    }
+
+    private fun bossBarTitle(killed: Int, total: Int): Component =
+        Component.translatable(
+            "verymanyutilities.message.sigil.pseudo_bossbar",
+            RebarArgument.of("killed", killed.coerceAtMost(total)),
+            RebarArgument.of("total", total),
+        )
+
+    /** 击杀进度变化时刷新 BossBar 的标题与进度。 */
+    private fun updateBossBar(ritual: RitualState) {
+        val bar = ritual.bossBar ?: return
+        val total = UnstableConfig.settings.pseudoKillRequired.coerceAtLeast(1)
+        bar.name(bossBarTitle(ritual.killed, total))
+        bar.progress((ritual.killed.toDouble() / total).toFloat().coerceIn(0f, 1f))
     }
 
     private fun spawnRitualMobs(ritual: RitualState) {
@@ -693,6 +724,8 @@ object SigilRitualManager : Listener {
             val location = findSpawnLocation(ritual) ?: return
             val entity = ritual.world.spawnEntity(location, ritualMobTypes.random()) as? Mob ?: return
             entity.addPotionEffect(PotionEffect(PotionEffectType.SPEED, Int.MAX_VALUE, 1))
+            // 发光轮廓：便于在末地昏暗环境中识别任务怪物。
+            entity.isGlowing = true
             entity.persistentDataContainer.set(VmuKeys.PSEUDO_RITUAL_MOB, PersistentDataType.BYTE, 1)
             entity.persistentDataContainer.set(
                 VmuKeys.PSEUDO_RITUAL_OWNER,
@@ -756,8 +789,11 @@ object SigilRitualManager : Listener {
                 if (entity == null || !entity.isValid) {
                     aliveIterator.remove()
                     ritual.spawned = (ritual.spawned - 1).coerceAtLeast(0)
-                } else if (entity is Mob && entity.target != player) {
-                    entity.target = player
+                } else {
+                    if (!entity.isGlowing) entity.isGlowing = true
+                    if (entity is Mob && entity.target != player) {
+                        entity.target = player
+                    }
                 }
             }
 
@@ -794,6 +830,7 @@ object SigilRitualManager : Listener {
         val ritual = pseudoRituals[owner] ?: return
         if (ritual.alive.remove(entity.uniqueId)) {
             ritual.killed++
+            updateBossBar(ritual)
         }
     }
 
@@ -808,6 +845,10 @@ object SigilRitualManager : Listener {
             }
         }
         ritual.alive.clear()
+        ritual.bossBar?.let { bar ->
+            Bukkit.getPlayer(ritual.owner)?.hideBossBar(bar)
+            ritual.bossBar = null
+        }
     }
 
     private fun findFirstActiveSigilSlot(player: Player): Int? {

@@ -347,6 +347,7 @@ message:
     pseudo_ready_hint: "<green>在仪式区域内<insn>击杀一只铁傀儡</insn>即可开始仪式（祭品会被消耗）。"
     pseudo_not_ready: "<red>仪式条件尚未满足，请修正上述 ✗ 项。"
     pseudo_need_sigil: "<red>需要背包内有已激活的分割徽章才能进行仪式"
+    pseudo_bossbar: "伪逆仪式 · 击杀进度 %killed%/%total%"
     pseudo_started: "<#f9e981>仪式开始：击杀所有带加速效果的怪物！"
     pseudo_done: "<green>仪式成功，物品栏中的分割徽章转化为伪逆徽章。"
     pseudo_failed: "<red>仪式失败：你死了，所有投入的祭品化为乌有。"

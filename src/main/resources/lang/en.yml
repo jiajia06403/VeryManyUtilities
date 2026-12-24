@@ -347,6 +347,7 @@ message:
     pseudo_ready_hint: "<green><insn>Kill an Iron Golem</insn> within the ritual area to begin (offerings will be consumed)."
     pseudo_not_ready: "<red>Ritual requirements are not met yet; fix the items marked ✗ above."
     pseudo_need_sigil: "<red>You need an activated Division Sigil in your inventory to perform the ritual"
+    pseudo_bossbar: "Pseudo-Inversion Ritual · Kills: %killed%/%total%"
     pseudo_started: "<#f9e981>The ritual has begun: slay all the hastened monsters!"
     pseudo_done: "<green>The ritual succeeded; the Division Sigil in your inventory turned into a Pseudo-Inversion Sigil."
     pseudo_failed: "<red>The ritual failed: you died and everything you offered is lost."
