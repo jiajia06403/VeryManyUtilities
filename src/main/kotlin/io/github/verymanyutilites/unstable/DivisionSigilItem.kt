@@ -85,7 +85,8 @@ class DivisionSigilItem(stack: ItemStack) : RebarItem(stack), InventoryTickerReb
 
         fun isMidnight(worldTime: Long, window: Int): Boolean {
             val time = Math.floorMod(worldTime, 24000L)
-            return abs(time - 18000L) <= window || time >= 24000L - window
+            // midnightWindow 被 clamp 在 60..6000，18000±window 不会跨过 24000，无需回绕处理。
+            return abs(time - 18000L) <= window
         }
 
         /** 创建指定状态的徽章栈。 */

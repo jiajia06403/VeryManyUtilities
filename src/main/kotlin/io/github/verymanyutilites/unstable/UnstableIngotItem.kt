@@ -5,7 +5,6 @@ import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.UnmergeableRebarItem
 import io.github.verymanyutilites.VmuKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
-import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
@@ -40,7 +39,9 @@ object UnstableMetals {
     /**
      * 为尚未计时的不稳定金属锭启动倒计时并返回新栈（已计时则原样返回）。
      *
-     * 指南发放、容器取出、地面捡起等任何来源的金属锭都会在首次被观测到时进入 10 秒倒计时。
+     * 到期时刻按 Unix 毫秒记录（`now + expiryTicks * 50`），避免依赖服务器 tick 计数，
+     * 重启或跨服后仍能正确判断是否到期。指南发放、容器取出、地面捡起等任何来源的
+     * 金属锭都会在首次被观测到时进入倒计时。
      */
     fun arm(stack: ItemStack): ItemStack {
         if (!isIngot(stack) || hasExpiry(stack)) return stack
@@ -50,7 +51,7 @@ object UnstableMetals {
                 pdc.set(
                     VmuKeys.UNSTABLE_EXPIRES_AT,
                     PersistentDataType.LONG,
-                    Bukkit.getCurrentTick() + UnstableConfig.settings.expiryTicks.toLong(),
+                    System.currentTimeMillis() + UnstableConfig.settings.expiryTicks.toLong() * 50L,
                 )
             }
         }
@@ -63,8 +64,8 @@ object UnstableMetals {
             .build()
 
     fun mobiusIngot(): ItemStack =
-        ItemStackBuilder.rebar(Material.IRON_INGOT, VmuKeys.MOBIUS_INGOT)
-            .set(DataComponentTypes.ITEM_MODEL, NamespacedKey.minecraft("netherite_ingot"))
+        // 材质与注册模板一致，直接使用下界合金锭（无需额外的 ITEM_MODEL 覆盖）。
+        ItemStackBuilder.rebar(Material.NETHERITE_INGOT, VmuKeys.MOBIUS_INGOT)
             .set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)
             .build()
 

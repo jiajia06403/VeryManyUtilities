@@ -63,9 +63,10 @@ object Unstable {
             UnstableNuggetItem::class.java,
             ItemStackBuilder.rebar(Material.GOLD_NUGGET, VmuKeys.UNSTABLE_NUGGET).build(),
         )
+        // 莫比乌斯锭：注册模板与配方产物统一由 UnstableMetals.mobiusIngot() 构造。
         RebarItem.register(
             MobiusIngotItem::class.java,
-            ItemStackBuilder.rebar(Material.NETHERITE_INGOT, VmuKeys.MOBIUS_INGOT).build(),
+            UnstableMetals.mobiusIngot(),
         )
 
         // 工具（全部无限耐久）

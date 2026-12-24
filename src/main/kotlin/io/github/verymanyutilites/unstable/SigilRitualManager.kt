@@ -242,7 +242,7 @@ object SigilRitualManager : Listener {
         if (activated <= 0) return
 
         world.strikeLightning(altar.location.toCenterLocation())
-        spreadCursedEarth(world, altar, activated, settings.curseChancePerSigil * activated)
+        spreadCursedEarth(world, altar, activated, settings.curseChancePerSigil)
         player.sendMessage(Component.translatable("verymanyutilites.message.sigil.activated"))
     }
 
@@ -313,8 +313,9 @@ object SigilRitualManager : Listener {
         material == Material.DIRT || material == Material.GRASS_BLOCK || material == Material.MYCELIUM ||
             material == Material.PODZOL || material == Material.COARSE_DIRT || material == Material.ROOTED_DIRT
 
-    private fun spreadCursedEarth(world: World, altar: Block, sigilCount: Int, baseChance: Double) {
-        val chance = (baseChance * sigilCount.coerceAtMost(8)).coerceIn(0.0, 1.0)
+    /** 按激活的徽章数（最多计 8 枚）叠加每枚徽章的诅咒之土转化概率。 */
+    private fun spreadCursedEarth(world: World, altar: Block, sigilCount: Int, chancePerSigil: Double) {
+        val chance = (chancePerSigil * sigilCount.coerceAtMost(8)).coerceIn(0.0, 1.0)
         for (dx in -5..5) {
             for (dy in -2..2) {
                 for (dz in -5..5) {

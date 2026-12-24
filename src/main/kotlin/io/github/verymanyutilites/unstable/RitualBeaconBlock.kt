@@ -66,13 +66,13 @@ class RitualBeaconBlock(
         /** 四方位箱子相对信标的偏移，顺序：北、东、南、西。 */
         val CHEST_OFFSETS = listOf(0 to -5, 5 to 0, 0 to 5, -5 to 0)
 
-        // 9×9 螺旋（相对信标 dx = -4..4, dz = -4..4；R=红石线，S=绊线）。
+        // 9×9 螺旋（相对信标 dx = -4..4, dz = -4..4；R=红石线，S=绊线，'.'=中心信标位置留空）。
         private val SPIRAL_GRID = listOf(
             "RRRRRRRRS",
             "SSSSSSSRS",
             "SRRRRRSRS",
             "SRSSSRSRS",
-            "SRSRSRSRS",
+            "SRSR.RSRS",
             "SRSRSSSRS",
             "SRSRRRRRS",
             "SRSSSSSSS",
