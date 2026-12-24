@@ -26,7 +26,7 @@ item:
     lore: |-
       <arrow> Tired of torches everywhere? This costly torch stops mob spawns in a %shape% area (%horizontal_radius%H / %vertical_radius%V blocks), ignoring light level
       <arrow> Does not interfere with special spawns such as dungeon spawners or cursed earth
-      <arrow> Place on a solid block; right-click with an empty hand to show the area
+      <arrow> Place on a solid block
 
   castle_door_frame:
     name: "Castle Door Frame"
@@ -358,7 +358,6 @@ message:
     pseudo_left_end: "The ritual failed: you left the End and everything you offered is lost."
 
   magnum_torch:
-    area: "Magnum Torch area: %shape%, horizontal radius %horizontal_radius% blocks, vertical radius %vertical_radius% blocks"
     shape:
       ellipsoid: "ellipsoid"
       cylinder: "cylinder"

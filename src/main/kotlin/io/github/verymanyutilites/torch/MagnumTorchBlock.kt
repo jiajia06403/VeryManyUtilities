@@ -3,18 +3,11 @@ package io.github.verymanyutilites.torch
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
-import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
-import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.BlockDisplay
-import org.bukkit.event.Event
-import org.bukkit.event.EventPriority
-import org.bukkit.event.block.Action
-import org.bukkit.event.player.PlayerInteractEvent
-import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.persistence.PersistentDataContainer
 
 /**
@@ -25,7 +18,7 @@ import org.bukkit.persistence.PersistentDataContainer
  * 通过非等比缩放与平移形变为更大的立式火炬（柄底与方块底面齐平，亮度 15），
  * 无需客户端资源包；禁刷逻辑与区块索引由 [MagnumTorchManager] 统一处理。
  */
-class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock, InteractRebarBlockHandler {
+class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
 
     /** 视觉完全由展示实体实现，不需要 Rebar 的默认方块贴图实体。 */
     override var disableBlockTextureEntity = true
@@ -63,18 +56,6 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock, InteractRebarBlockH
         display.setInvulnerable(true)
         display.setPersistent(true)
         addEntity(TORCH_DISPLAY, display)
-    }
-
-    /** 空手右键显示作用范围；手持物品时不拦截，允许正常的建造/交互。 */
-    @MultiHandler(priorities = [EventPriority.NORMAL])
-    override fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
-        if (event.hand != EquipmentSlot.HAND || event.action != Action.RIGHT_CLICK_BLOCK) return
-        if (event.useItemInHand() == Event.Result.DENY) return
-        val held = event.player.inventory.getItem(EquipmentSlot.HAND)
-        if (!held.isEmpty) return
-
-        event.setUseInteractedBlock(Event.Result.DENY)
-        MagnumTorchManager.showArea(event.player, block)
     }
 
     companion object {

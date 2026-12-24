@@ -26,7 +26,7 @@ item:
     lore: |-
       <arrow> 厌倦了遍地插满火把？这根昂贵的火把可无视光照强度，在 %shape% 范围（水平 %horizontal_radius% / 垂直 %vertical_radius% 格）内禁止刷怪
       <arrow> 不会妨碍地牢刷怪笼、诅咒之土等特殊生成方式
-      <arrow> 只能放在实心方块上方；空手右键查看范围
+      <arrow> 只能放在实心方块上方
 
   castle_door_frame:
     name: "城堡门框架"
@@ -358,7 +358,6 @@ message:
     pseudo_left_end: "仪式失败：你离开了末地，所有投入的祭品化为乌有。"
 
   magnum_torch:
-    area: "卓越火炬范围：%shape%，水平半径 %horizontal_radius% 格，垂直半径 %vertical_radius% 格"
     shape:
       ellipsoid: "椭球体"
       cylinder: "圆柱体"

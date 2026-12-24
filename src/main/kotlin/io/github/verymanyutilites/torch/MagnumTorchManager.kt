@@ -8,26 +8,15 @@ import io.github.pylonmc.rebar.event.RebarBlockPlaceEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.verymanyutilites.VeryManyUtilitesAddon
-import io.github.verymanyutilites.formatNumber
-import net.kyori.adventure.text.Component
-import org.bukkit.Color
-import org.bukkit.Location
-import org.bukkit.Particle
-import org.bukkit.World
-import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.CreatureSpawnEvent
-import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.sin
 
 /**
  * 卓越火炬（Magnum Torch）管理器。
@@ -201,89 +190,4 @@ internal object MagnumTorchManager : Listener {
         }
     }
 
-    // ---- 空手右键：展示范围 ----
-
-    fun showArea(player: Player, block: org.bukkit.block.Block) {
-        val settings = MagnumTorchConfig.settings
-        val shapeKey = "verymanyutilites.message.magnum_torch.shape.${settings.shape.name.lowercase(Locale.ROOT)}"
-        player.sendActionBar(
-            Component.translatable(
-                "verymanyutilites.message.magnum_torch.area",
-                RebarArgument.of("horizontal_radius", formatNumber(settings.horizontalRadius)).asTranslationArgument(),
-                RebarArgument.of("vertical_radius", formatNumber(settings.verticalRadius)).asTranslationArgument(),
-                RebarArgument.of("shape", Component.translatable(shapeKey)).asTranslationArgument(),
-            )
-        )
-        spawnBoundary(player, block.location.toCenterLocation(), settings)
-    }
-
-    private fun spawnBoundary(player: Player, center: Location, settings: MagnumTorchConfig.Settings) {
-        val world = center.world
-        if (!world.isChunkLoaded(center.blockX shr 4, center.blockZ shr 4)) return
-        val hr = settings.horizontalRadius
-        val vr = settings.verticalRadius
-        val dust = Particle.DustOptions(Color.fromRGB(0xFF, 0xB8, 0x5C), 1.0f)
-        val horizontalSteps = 96
-        val verticalSteps = 48
-
-        // 水平轮廓：椭球仅赤道，圆柱 / 长方体还需上下边界。
-        val levels = if (settings.shape == MagnumTorchConfig.Shape.ELLIPSOID) {
-            doubleArrayOf(0.0)
-        } else {
-            doubleArrayOf(-vr, 0.0, vr)
-        }
-        for (dy in levels) {
-            for (i in 0 until horizontalSteps) {
-                val angle = 2.0 * Math.PI * i / horizontalSteps
-                val (dx, dz) = horizontalEdge(angle, hr, settings.shape)
-                particle(world, center.x + dx, center.y + dy, center.z + dz, dust)
-            }
-        }
-
-        if (settings.shape == MagnumTorchConfig.Shape.ELLIPSOID) {
-            // 椭球：X-Y 与 Z-Y 两个竖直剖面。
-            for (i in 0 until verticalSteps) {
-                val angle = 2.0 * Math.PI * i / verticalSteps
-                val dh = hr * cos(angle)
-                val dy = vr * sin(angle)
-                particle(world, center.x + dh, center.y + dy, center.z, dust)
-                particle(world, center.x, center.y + dy, center.z + dh, dust)
-            }
-        } else {
-            // 圆柱 / 长方体：竖直母线沿上下边界连接，与 contains() 的柱体 / 方体判定一致。
-            val columns = if (settings.shape == MagnumTorchConfig.Shape.CUBOID) {
-                listOf(
-                    hr to hr, hr to -hr, -hr to hr, -hr to -hr,
-                    hr to 0.0, -hr to 0.0, 0.0 to hr, 0.0 to -hr,
-                )
-            } else {
-                (0 until 8).map { i ->
-                    val angle = 2.0 * Math.PI * i / 8
-                    hr * cos(angle) to hr * sin(angle)
-                }
-            }
-            for ((dx, dz) in columns) {
-                for (i in 0..verticalSteps) {
-                    val dy = -vr + 2.0 * vr * i / verticalSteps
-                    particle(world, center.x + dx, center.y + dy, center.z + dz, dust)
-                }
-            }
-        }
-        player.playSound(center, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 1.2f)
-    }
-
-    private fun horizontalEdge(angle: Double, hr: Double, shape: MagnumTorchConfig.Shape): Pair<Double, Double> {
-        val c = cos(angle)
-        val s = sin(angle)
-        return if (shape == MagnumTorchConfig.Shape.CUBOID) {
-            val scale = 1.0 / maxOf(abs(c), abs(s))
-            hr * c * scale to hr * s * scale
-        } else {
-            hr * c to hr * s
-        }
-    }
-
-    private fun particle(world: World, x: Double, y: Double, z: Double, dust: Particle.DustOptions) {
-        world.spawnParticle(Particle.DUST, x, y, z, 1, 0.0, 0.0, 0.0, dust)
-    }
 }
