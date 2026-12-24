@@ -5,7 +5,12 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.Tag
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.RecipeChoice
 import org.bukkit.inventory.ShapedRecipe
+import org.bukkit.inventory.meta.PotionMeta
+import org.bukkit.potion.PotionType
 
 object VmuRecipes {
 
@@ -78,25 +83,45 @@ object VmuRecipes {
         )
     }
 
+    /** 同 [shaped]，但原料用 [RecipeChoice]（支持药水/标签等非单一材质）。 */
+    private fun shapedChoices(
+        name: String,
+        resultKey: NamespacedKey,
+        vararg rows: String,
+        ingredients: Map<Char, RecipeChoice>,
+    ) {
+        val result = RebarRegistry.ITEMS[resultKey]?.createNewItemStack() ?: return
+        val recipe = ShapedRecipe(recipeKey(name), result)
+            .shape(*rows)
+        ingredients.forEach { (char, choice) -> recipe.setIngredient(char, choice) }
+        ShapedRecipeType.addRecipe(ShapedRebarRecipe.fromVanilla(recipe))
+    }
+
+    private fun potion(type: PotionType): ItemStack =
+        ItemStack.of(Material.POTION).apply {
+            editMeta { (it as PotionMeta).setBasePotionType(type) }
+        }
+
     /**
-     * 卓越火炬：以原版材料象征映射 ExU 的 QED 配方（药水 → 金苹果、奢华吊顶灯 → 萤石/信标）。
+     * 卓越火炬：对应 ExU 的 QED 配方。
      * 由 [io.github.verymanyutilites.torch.MagnumTorch] 在物品注册后调用。
      *
-     * 形状 `"RGR" / "GGG" / "OLO"`：
-     * 金苹果 ×2 + 萤石 ×4 + 信标 ×1 + 橡木原木 ×2 → 卓越火炬 ×1。
+     * 形状 `"RDH" / "GLG" / "GLG"`：
+     * 再生药水 ×1 + 钻石 ×1 + 治疗药水 ×1 + 金锭 ×4 + 任意原木 ×2 → 卓越火炬 ×1。
      */
     internal fun registerMagnumTorch() {
-        shaped(
+        shapedChoices(
             "magnum_torch",
             VmuKeys.MAGNUM_TORCH,
-            "RGR",
-            "GGG",
-            "OLO",
+            "RDH",
+            "GLG",
+            "GLG",
             ingredients = mapOf(
-                'R' to Material.GOLDEN_APPLE,
-                'G' to Material.GLOWSTONE,
-                'O' to Material.OAK_LOG,
-                'L' to Material.BEACON,
+                'R' to RecipeChoice.exactChoice(potion(PotionType.REGENERATION)),
+                'D' to RecipeChoice.exactChoice(ItemStack.of(Material.DIAMOND)),
+                'H' to RecipeChoice.exactChoice(potion(PotionType.HEALING)),
+                'G' to RecipeChoice.exactChoice(ItemStack.of(Material.GOLD_INGOT)),
+                'L' to RecipeChoice.MaterialChoice(Tag.LOGS.values.toList()),
             ),
         )
     }
