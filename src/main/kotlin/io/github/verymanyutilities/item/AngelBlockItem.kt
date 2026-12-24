@@ -40,11 +40,19 @@ import kotlin.math.floor
 class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHandler {
 
     companion object {
-        /** 每个玩家最近一次处理右键的 tick，用于过滤一次右键触发的重复事件。 */
-        private val lastHandledTick = ConcurrentHashMap<UUID, Int>()
+        /**
+         * 同一玩家两次有效右键之间的最小间隔（纳秒）。
+         *
+         * 一次点击可能产生多个跨 tick 的事件：对着方块右键时服务端会补发 RIGHT_CLICK_AIR；
+         * 按住右键时客户端每 4 tick（200ms）重发一次使用包。250ms 的窗口能覆盖这两类重复，
+         * 又不会把正常连点误判成同一次点击。
+         */
+        private const val DEBOUNCE_NANOS = 250_000_000L
 
-        /** 去重记录保留的最长 tick 数；超过后清理，避免离线玩家 UUID 无限累积。 */
-        private const val DEDUP_TTL_TICKS = 200
+        /** 去重记录保留时长：超过后清理，避免离线玩家 UUID 无限累积。 */
+        private const val RECORD_TTL_NANOS = 5_000_000_000L
+
+        private val lastUseNanos = ConcurrentHashMap<UUID, Long>()
     }
 
     override fun getPlaceholders(): List<RebarArgument> {
@@ -70,14 +78,15 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         event.setUseItemInHand(Event.Result.DENY)
         event.setUseInteractedBlock(Event.Result.DENY)
 
-        // 对着方块右键时，服务端在方块交互被拒绝后还会补发一次 RIGHT_CLICK_AIR，
-        // 同一次点击会连续触发多个事件；按 tick 去重，一次点击只放置一个方块。
-        val tick = Bukkit.getCurrentTick()
-        if (lastHandledTick[player.uniqueId] == tick) return
-        if (lastHandledTick.size > 64 && tick % 20 == 0) {
-            lastHandledTick.entries.removeIf { (_, last) -> tick - last > DEDUP_TTL_TICKS }
+        // 同一次点击可能触发多个事件（方块交互被拒后补发的右键空气、跨 tick 的重复使用包），
+        // 按时间窗口去重，一次点击只放置一个方块。
+        val now = System.nanoTime()
+        val last = lastUseNanos[player.uniqueId]
+        if (last != null && now - last < DEBOUNCE_NANOS) return
+        if (lastUseNanos.size > 64 && Bukkit.getCurrentTick() % 100 == 0) {
+            lastUseNanos.entries.removeIf { (_, lastUse) -> now - lastUse > RECORD_TTL_NANOS }
         }
-        lastHandledTick[player.uniqueId] = tick
+        lastUseNanos[player.uniqueId] = now
 
         val held = player.inventory.getItem(EquipmentSlot.HAND) ?: return
         val settings = VmuConfig.angelBlock
