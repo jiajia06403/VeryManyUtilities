@@ -51,6 +51,13 @@ object CastleDoorVariants {
         return key == VmuKeys.CASTLE_DOOR_FRAME
     }
 
+    /** stack 是否为可作为填充物的原版完整方块（排除同样是完整方块材质的 Rebar 物品，例如城堡门本身）。 */
+    fun isFullCubeBlockStack(stack: ItemStack?): Boolean {
+        if (stack == null || stack.isEmpty) return false
+        if (stack.type !in FULL_CUBE_MATERIALS) return false
+        return RebarItemSchema.fromStack(stack) == null
+    }
+
     /** 读取物品 PDC 中填入的方块。 */
     fun fillOf(stack: ItemStack?): Material? =
         stack?.persistentDataContainer

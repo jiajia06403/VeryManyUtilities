@@ -7,6 +7,7 @@ import io.github.verymanyutilities.castle.CastleDoorManager
 import io.github.verymanyutilities.compressed.CompressedBlocks
 import io.github.verymanyutilities.cursed.CursedEarth
 import io.github.verymanyutilities.cursed.CursedEarthManager
+import io.github.verymanyutilities.legacy.LegacyDataMigration
 import io.github.verymanyutilities.spikes.Spikes
 import io.github.verymanyutilities.spikes.SpikesManager
 import io.github.verymanyutilities.trash.TrashCan
@@ -47,6 +48,9 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         server.pluginManager.registerEvents(AngelBlockBreakListener, this)
         SoundMufflerManager.initialize(this)
         RainMufflerManager.initialize(this)
+
+        // 最早注册：在 Rebar 读取区块 / 玩家数据之前把 0.1.0 旧命名空间（verymanyutilites）迁移到新命名空间。
+        LegacyDataMigration.initialize(this)
 
         VmuItems.initialize()
         VmuBlocks.initialize()
