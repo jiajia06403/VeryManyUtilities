@@ -37,14 +37,10 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
 
     private fun spawnDisplay() {
         if (!isChunkLoaded) return
-        // BlockDisplay 的模型原点在方块最小角 (0,0,0)，缩放围绕该角进行：
-        // 横向平移 -(SCALE_HORIZONTAL-1)/2 使火把柄重新居中；纵向不偏移，柄底保持在 y=0。
+        // Rebar 的 buildForBlockDisplay() 会在末尾追加 T(-0.5)，缩放/平移均以方块中心为原点：
+        // 柄底 y=0 缩放后位于 0.5-0.5*SCALE_VERTICAL，再下移 BASE_OFFSET 与方块底面齐平。
         val transform = TransformBuilder()
-            .translate(
-                -(SCALE_HORIZONTAL - 1.0) / 2.0,
-                0.0,
-                -(SCALE_HORIZONTAL - 1.0) / 2.0,
-            )
+            .translate(0.0, BASE_OFFSET, 0.0)
             .scale(SCALE_HORIZONTAL, SCALE_VERTICAL, SCALE_HORIZONTAL)
 
         val display = BlockDisplayBuilder()
@@ -72,5 +68,7 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock {
         /** 纵向放大倍率：比普通火把高 1.4 倍（1.3~1.5 倍区间）。 */
         private const val SCALE_VERTICAL = 1.4
 
+        /** 形变后柄底与方块底面对齐所需的竖直偏移（格）：0.5*1.4 - 1.0 = -0.3。 */
+        private const val BASE_OFFSET = 0.5 * SCALE_VERTICAL - 1.0
     }
 }
