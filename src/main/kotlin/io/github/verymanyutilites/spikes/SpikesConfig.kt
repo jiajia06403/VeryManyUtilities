@@ -2,8 +2,8 @@ package io.github.verymanyutilites.spikes
 
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuKeys
+import io.github.verymanyutilites.loadSettingsSection
 
 /**
  * 锥刺的配置（`settings/spikes.yml`）。
@@ -44,11 +44,5 @@ internal object SpikesConfig {
     }
 
     private fun settingsSection(): ConfigSection =
-        runCatching { ConfigSection.fromSettings(VmuKeys.SPIKES) }.getOrElse { error ->
-            VeryManyUtilitesAddon.instance.logger.warning(
-                "读取配置 spikes.yml 失败，将使用内置默认值: ${error.message}"
-            )
-            ConfigSection.fromResource(VeryManyUtilitesAddon.instance, "settings/spikes.yml")
-                ?: error("Missing bundled settings/spikes.yml")
-        }
+        loadSettingsSection(VmuKeys.SPIKES, "spikes") ?: error("Missing bundled settings/spikes.yml")
 }

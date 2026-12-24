@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
 import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuKeys
+import io.github.verymanyutilites.loadSettingsSection
 import org.bukkit.NamespacedKey
 import org.bukkit.Registry
 import org.bukkit.entity.EntityType
@@ -99,24 +100,8 @@ object CursedEarthConfig {
         )
     }
 
-    private fun loadSection(): ConfigSection? {
-        val plugin = VeryManyUtilitesAddon.instance
-        return runCatching { ConfigSection.fromSettings(VmuKeys.CURSED_EARTH) }
-            .recoverCatching { error ->
-                plugin.logger.warning(
-                    "读取配置 cursed_earth.yml 失败，将回退到内置默认配置: ${error.message}"
-                )
-                runCatching {
-                    ConfigSection.fromResource(plugin, "settings/cursed_earth.yml")
-                }.getOrNull() ?: throw error
-            }
-            .onFailure { error ->
-                plugin.logger.warning(
-                    "内置配置 cursed_earth.yml 也不可用，将使用代码内置默认值: ${error.message}"
-                )
-            }
-            .getOrNull()
-    }
+    private fun loadSection(): ConfigSection? =
+        loadSettingsSection(VmuKeys.CURSED_EARTH, "cursed_earth")
 
     /** 解析实体类型列表；无法识别或非生物实体的条目会被忽略。 */
     private fun parseMobs(names: List<String>): List<EntityType> {

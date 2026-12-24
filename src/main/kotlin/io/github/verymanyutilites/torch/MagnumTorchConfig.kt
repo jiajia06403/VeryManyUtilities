@@ -2,8 +2,8 @@ package io.github.verymanyutilites.torch
 
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
-import io.github.verymanyutilites.VeryManyUtilitesAddon
 import io.github.verymanyutilites.VmuKeys
+import io.github.verymanyutilites.loadSettingsSection
 
 /**
  * 卓越火炬的配置（`settings/magnum_torch.yml`）。
@@ -54,11 +54,6 @@ internal object MagnumTorchConfig {
     }
 
     private fun settingsSection(): ConfigSection =
-        runCatching { ConfigSection.fromSettings(VmuKeys.MAGNUM_TORCH) }.getOrElse { error ->
-            VeryManyUtilitesAddon.instance.logger.warning(
-                "读取配置 magnum_torch.yml 失败，将使用内置默认值: ${error.message}"
-            )
-            ConfigSection.fromResource(VeryManyUtilitesAddon.instance, "settings/magnum_torch.yml")
-                ?: error("Missing bundled settings/magnum_torch.yml")
-        }
+        loadSettingsSection(VmuKeys.MAGNUM_TORCH, "magnum_torch")
+            ?: error("Missing bundled settings/magnum_torch.yml")
 }

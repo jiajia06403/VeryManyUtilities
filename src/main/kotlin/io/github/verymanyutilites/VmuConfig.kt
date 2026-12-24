@@ -2,6 +2,7 @@ package io.github.verymanyutilites
 
 import io.github.pylonmc.rebar.config.ConfigSection
 import io.github.pylonmc.rebar.config.adapter.ConfigAdapter
+import org.bukkit.NamespacedKey
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -65,14 +66,26 @@ object VmuConfig {
         )
     }
 
-    private fun settings(key: org.bukkit.NamespacedKey, name: String): ConfigSection =
-        runCatching { ConfigSection.fromSettings(key) }.getOrElse { error ->
-            VeryManyUtilitesAddon.instance.logger.warning(
-                "读取配置 $name.yml 失败，将使用内置默认值: ${error.message}"
-            )
-            ConfigSection.fromResource(VeryManyUtilitesAddon.instance, "settings/$name.yml")
-                ?: error("Missing bundled settings/$name.yml")
-        }
+    private fun settings(key: NamespacedKey, name: String): ConfigSection =
+        loadSettingsSection(key, name) ?: error("Missing bundled settings/$name.yml")
+}
+
+/**
+ * 统一的配置读取：优先 Rebar 设置文件，失败时回退到 jar 内置的 `settings/<name>.yml`。
+ * 两级都不可用时返回 null，由调用方使用代码内置默认值。
+ */
+internal fun loadSettingsSection(key: NamespacedKey, name: String): ConfigSection? {
+    val plugin = VeryManyUtilitesAddon.instance
+    return runCatching { ConfigSection.fromSettings(key) }.getOrElse { error ->
+        plugin.logger.warning("读取配置 $name.yml 失败，将使用内置默认值: ${error.message}")
+        runCatching { ConfigSection.fromResource(plugin, "settings/$name.yml") }
+            .onFailure { fallbackError ->
+                plugin.logger.warning(
+                    "内置配置 $name.yml 也不可用，将使用代码内置默认值: ${fallbackError.message}"
+                )
+            }
+            .getOrNull()
+    }
 }
 
 /** 去掉多余小数位：5.0 → "5"，2.5 → "2.5"。 */

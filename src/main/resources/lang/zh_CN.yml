@@ -199,7 +199,7 @@ item:
     lore: |-
       <arrow> 对触碰锥刺的活体造成 %damage% 点伤害
       <arrow> 每 %interval% 秒触发一次
-      <arrow> 不会致死，最多把生命值削减到半颗心
+      <arrow> 不会致死：生命值不高于伤害量时不再受伤
 
   spike_stone:
     name: "石锥刺"

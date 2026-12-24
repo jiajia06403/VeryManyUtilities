@@ -94,7 +94,13 @@ class CastleDoorBlock(
     }
 
     override fun write(pdc: PersistentDataContainer) {
-        fillMaterial?.let { pdc.set(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING, it.name) }
+        val fill = fillMaterial
+        if (fill == null) {
+            pdc.remove(VmuKeys.CASTLE_DOOR_FILL)
+            pdc.remove(CastleDoorVariants.FILL_STATE_KEY)
+        } else {
+            pdc.set(VmuKeys.CASTLE_DOOR_FILL, PersistentDataType.STRING, fill.name)
+        }
         fillState?.let { pdc.set(CastleDoorVariants.FILL_STATE_KEY, PersistentDataType.STRING, it) }
         pdc.set(VmuKeys.CASTLE_DOOR_ACTIVE, PersistentDataType.BYTE, if (active) 1 else 0)
         pdc.set(VmuKeys.CASTLE_DOOR_VANISHED, PersistentDataType.BYTE, if (vanished) 1 else 0)

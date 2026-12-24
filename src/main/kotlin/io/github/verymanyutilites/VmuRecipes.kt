@@ -13,7 +13,6 @@ object VmuRecipes {
         registerAngelBlock()
         registerSoundMuffler()
         registerRainMuffler()
-        registerMagnumTorch()
     }
 
     private fun recipeKey(name: String): NamespacedKey =
@@ -85,7 +84,8 @@ object VmuRecipes {
      * 形状 `"RGR" / "GGG" / "OLO"`：
      * 金苹果 ×2 + 萤石 ×4 + 信标 ×1 + 橡木原木 ×2 → 卓越火炬 ×1。
      */
-    private fun registerMagnumTorch() {
+    /** 由 [io.github.verymanyutilites.torch.MagnumTorch] 在物品注册后调用。 */
+    internal fun registerMagnumTorch() {
         shaped(
             "magnum_torch",
             VmuKeys.MAGNUM_TORCH,

@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.item.RebarItem
 import io.github.verymanyutilites.formatNumber
 import net.kyori.adventure.text.Component
 import org.bukkit.inventory.ItemStack
+import java.util.Locale
 
 /** 卓越火炬物品（名称与 lore 使用语言文件中的 `item.magnum_torch.name/lore`）。 */
 class MagnumTorchItem(stack: ItemStack) : RebarItem(stack) {
@@ -23,7 +24,7 @@ class MagnumTorchItem(stack: ItemStack) : RebarItem(stack) {
             RebarArgument.of("horizontal_radius", formatNumber(settings.horizontalRadius)),
             RebarArgument.of("vertical_radius", formatNumber(settings.verticalRadius)),
             RebarArgument.of("shape", Component.translatable(
-                "verymanyutilites.message.magnum_torch.shape.${settings.shape.name.lowercase()}"
+                "verymanyutilites.message.magnum_torch.shape.${settings.shape.name.lowercase(Locale.ROOT)}"
             )),
         )
     }

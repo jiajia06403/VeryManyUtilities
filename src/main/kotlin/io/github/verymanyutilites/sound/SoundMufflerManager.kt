@@ -301,17 +301,10 @@ object SoundMufflerManager : Listener {
             if (debugLogging) logMuffle(msg, currentVolume, newVolume)
 
             // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
-            val cloned = cloneWithVolume(msg, isEntityPacket, entity, newVolume)
-            if (cloned != null) return Outcome.Replace(cloned)
-
-            // 构造失败时退回原地修改音量。
-            val field = volumeField(msg) ?: return Outcome.Pass
-            return try {
-                field.setFloat(msg, newVolume)
-                Outcome.Pass
-            } catch (_: Throwable) {
-                Outcome.Drop
-            }
+            // 构造失败时只丢弃当前玩家的这一包（静音降级），绝不原地修改共享包。
+            return cloneWithVolume(msg, isEntityPacket, entity, newVolume)
+                ?.let(Outcome::Replace)
+                ?: Outcome.Drop
         }
 
         /**
@@ -340,12 +333,13 @@ object SoundMufflerManager : Listener {
                 (type in SOUND_LEVEL_EVENT_ALT_MIN..SOUND_LEVEL_EVENT_ALT_MAX)
         }
 
+        /** 包内 `Vec3` 已是方块中心坐标（如 `Vec3.atCenterOf`），无需再偏移 0.5。 */
         private fun levelEventPosition(msg: Any): Triple<Double, Double, Double>? {
             val pos = Reflect.noArgMethod(msg.javaClass, "getPos")?.invoke(msg) ?: return null
             val x = (Reflect.noArgMethod(pos.javaClass, "getX")?.invoke(pos) as? Number)?.toDouble() ?: return null
             val y = (Reflect.noArgMethod(pos.javaClass, "getY")?.invoke(pos) as? Number)?.toDouble() ?: return null
             val z = (Reflect.noArgMethod(pos.javaClass, "getZ")?.invoke(pos) as? Number)?.toDouble() ?: return null
-            return Triple(x + 0.5, y + 0.5, z + 0.5)
+            return Triple(x, y, z)
         }
 
         /**
@@ -483,6 +477,9 @@ object SoundMufflerManager : Listener {
     private fun scheduleSmoke(point: MufflerPoint) {
         if (!point.smoke) return
         val now = System.currentTimeMillis()
+        // 快速路径：绝大多数声音都落在冷却窗口内，避免每条声音都分配 compute lambda。
+        val previous = smokeCooldowns[point]
+        if (previous != null && now - previous < SMOKE_COOLDOWN_MS) return
         var allowed = false
         smokeCooldowns.compute(point) { _, last ->
             if (last == null || now - last >= SMOKE_COOLDOWN_MS) {
@@ -513,25 +510,8 @@ object SoundMufflerManager : Listener {
 
     // ---- 反射缓存 ----
 
-    private val volumeFields = ConcurrentHashMap<Class<*>, Field>()
-    private val missingVolumeFields = ConcurrentHashMap.newKeySet<Class<*>>()
     private val staticPacketConstructors = ConcurrentHashMap<Class<*>, Optional<Constructor<*>>>()
     private val entityPacketConstructors = ConcurrentHashMap<Class<*>, Optional<Constructor<*>>>()
-
-    private fun volumeField(msg: Any): Field? {
-        val clazz = msg.javaClass
-        if (clazz in missingVolumeFields) return null
-        volumeFields[clazz]?.let { return it }
-        val field = runCatching {
-            clazz.getDeclaredField("volume").apply { isAccessible = true }
-        }.getOrNull()
-        if (field == null) {
-            missingVolumeFields.add(clazz)
-        } else {
-            volumeFields[clazz] = field
-        }
-        return field
-    }
 
     private object Reflect {
         private val methodCaches = ConcurrentHashMap<Class<*>, Map<String, Method>>()

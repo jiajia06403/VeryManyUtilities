@@ -20,13 +20,13 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.CreatureSpawnEvent
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.max
 import kotlin.math.sin
 
 /**
@@ -53,6 +53,8 @@ internal object MagnumTorchManager : Listener {
         val z: Double,
         val horizontalRadius: Double,
         val verticalRadius: Double,
+        val horizontalRadiusSq: Double,
+        val verticalRadiusSq: Double,
         val shape: MagnumTorchConfig.Shape,
         /** 该火炬影响到的所有区块，用于 O(1) 查询与反注册。 */
         val coveredChunks: List<ChunkKey>,
@@ -114,6 +116,7 @@ internal object MagnumTorchManager : Listener {
         val y = block.y + 0.5
         val z = block.z + 0.5
         val hr = settings.horizontalRadius
+        val vr = settings.verticalRadius
 
         val minCx = floor((x - hr) / 16.0).toInt()
         val maxCx = floor((x + hr) / 16.0).toInt()
@@ -130,7 +133,9 @@ internal object MagnumTorchManager : Listener {
             worldId = block.world.uid,
             x = x, y = y, z = z,
             horizontalRadius = hr,
-            verticalRadius = settings.verticalRadius,
+            verticalRadius = vr,
+            horizontalRadiusSq = hr * hr,
+            verticalRadiusSq = vr * vr,
             shape = settings.shape,
             coveredChunks = covered,
         )
@@ -190,17 +195,16 @@ internal object MagnumTorchManager : Listener {
         val dx = x - point.x
         val dy = y - point.y
         val dz = z - point.z
-        val hr2 = point.horizontalRadius * point.horizontalRadius
-        val vr2 = point.verticalRadius * point.verticalRadius
         return when (point.shape) {
             MagnumTorchConfig.Shape.ELLIPSOID ->
-                (dx * dx + dz * dz) / hr2 + (dy * dy) / vr2 <= 1.0
+                (dx * dx + dz * dz) / point.horizontalRadiusSq + (dy * dy) / point.verticalRadiusSq <= 1.0
 
             MagnumTorchConfig.Shape.CYLINDER ->
-                dx * dx + dz * dz <= hr2 && dy * dy <= vr2
+                dx * dx + dz * dz <= point.horizontalRadiusSq && dy * dy <= point.verticalRadiusSq
 
             MagnumTorchConfig.Shape.CUBOID ->
-                dx * dx <= hr2 && dy * dy <= vr2 && dz * dz <= hr2
+                dx * dx <= point.horizontalRadiusSq && dy * dy <= point.verticalRadiusSq &&
+                    dz * dz <= point.horizontalRadiusSq
         }
     }
 
@@ -218,7 +222,7 @@ internal object MagnumTorchManager : Listener {
 
     fun showArea(player: Player, block: org.bukkit.block.Block) {
         val settings = MagnumTorchConfig.settings
-        val shapeKey = "verymanyutilites.message.magnum_torch.shape.${settings.shape.name.lowercase()}"
+        val shapeKey = "verymanyutilites.message.magnum_torch.shape.${settings.shape.name.lowercase(Locale.ROOT)}"
         player.sendActionBar(
             Component.translatable(
                 "verymanyutilites.message.magnum_torch.area",
@@ -241,30 +245,48 @@ internal object MagnumTorchManager : Listener {
         val horizontalSteps = 96
         val verticalSteps = 48
 
-        // 水平截面（赤道）
-        for (i in 0 until horizontalSteps) {
-            val angle = 2.0 * Math.PI * i / horizontalSteps
-            val (dx, dz) = horizontalEdge(angle, hr, settings.shape)
-            particle(world, center.x + dx, center.y, center.z + dz, dust)
+        // 水平轮廓：椭球仅赤道，圆柱 / 长方体还需上下边界。
+        val levels = if (settings.shape == MagnumTorchConfig.Shape.ELLIPSOID) {
+            doubleArrayOf(0.0)
+        } else {
+            doubleArrayOf(-vr, 0.0, vr)
         }
-
-        // 椭球在上下极点收缩为一点，只有圆柱 / 长方体需要绘制上下边界。
-        if (settings.shape != MagnumTorchConfig.Shape.ELLIPSOID) {
-            for (sign in doubleArrayOf(-1.0, 1.0)) {
-                for (i in 0 until horizontalSteps) {
-                    val angle = 2.0 * Math.PI * i / horizontalSteps
-                    val (dx, dz) = horizontalEdge(angle, hr, settings.shape)
-                    particle(world, center.x + dx, center.y + sign * vr, center.z + dz, dust)
-                }
+        for (dy in levels) {
+            for (i in 0 until horizontalSteps) {
+                val angle = 2.0 * Math.PI * i / horizontalSteps
+                val (dx, dz) = horizontalEdge(angle, hr, settings.shape)
+                particle(world, center.x + dx, center.y + dy, center.z + dz, dust)
             }
         }
 
-        // 竖直剖面（X-Y 与 Z-Y 两个方向）
-        for (i in 0 until verticalSteps) {
-            val angle = 2.0 * Math.PI * i / verticalSteps
-            val (dh, dy) = verticalEdge(angle, hr, vr, settings.shape)
-            particle(world, center.x + dh, center.y + dy, center.z, dust)
-            particle(world, center.x, center.y + dy, center.z + dh, dust)
+        if (settings.shape == MagnumTorchConfig.Shape.ELLIPSOID) {
+            // 椭球：X-Y 与 Z-Y 两个竖直剖面。
+            for (i in 0 until verticalSteps) {
+                val angle = 2.0 * Math.PI * i / verticalSteps
+                val dh = hr * cos(angle)
+                val dy = vr * sin(angle)
+                particle(world, center.x + dh, center.y + dy, center.z, dust)
+                particle(world, center.x, center.y + dy, center.z + dh, dust)
+            }
+        } else {
+            // 圆柱 / 长方体：竖直母线沿上下边界连接，与 contains() 的柱体 / 方体判定一致。
+            val columns = if (settings.shape == MagnumTorchConfig.Shape.CUBOID) {
+                listOf(
+                    hr to hr, hr to -hr, -hr to hr, -hr to -hr,
+                    hr to 0.0, -hr to 0.0, 0.0 to hr, 0.0 to -hr,
+                )
+            } else {
+                (0 until 8).map { i ->
+                    val angle = 2.0 * Math.PI * i / 8
+                    hr * cos(angle) to hr * sin(angle)
+                }
+            }
+            for ((dx, dz) in columns) {
+                for (i in 0..verticalSteps) {
+                    val dy = -vr + 2.0 * vr * i / verticalSteps
+                    particle(world, center.x + dx, center.y + dy, center.z + dz, dust)
+                }
+            }
         }
         player.playSound(center, org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 1.2f)
     }
@@ -273,26 +295,10 @@ internal object MagnumTorchManager : Listener {
         val c = cos(angle)
         val s = sin(angle)
         return if (shape == MagnumTorchConfig.Shape.CUBOID) {
-            val scale = 1.0 / max(abs(c), abs(s))
+            val scale = 1.0 / maxOf(abs(c), abs(s))
             hr * c * scale to hr * s * scale
         } else {
             hr * c to hr * s
-        }
-    }
-
-    private fun verticalEdge(
-        angle: Double,
-        hr: Double,
-        vr: Double,
-        shape: MagnumTorchConfig.Shape,
-    ): Pair<Double, Double> {
-        val c = cos(angle)
-        val s = sin(angle)
-        return if (shape == MagnumTorchConfig.Shape.ELLIPSOID) {
-            hr * c to vr * s
-        } else {
-            val scale = if (shape == MagnumTorchConfig.Shape.CUBOID) 1.0 / max(abs(c), abs(s)) else 1.0
-            hr * c * scale to vr * s
         }
     }
 

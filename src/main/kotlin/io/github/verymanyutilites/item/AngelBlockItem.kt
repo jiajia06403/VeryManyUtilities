@@ -1,6 +1,7 @@
 package io.github.verymanyutilites.item
 
 import io.github.pylonmc.rebar.block.BlockStorage
+import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.interfaces.InteractRebarItemHandler
@@ -41,6 +42,9 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
     companion object {
         /** 每个玩家最近一次处理右键的 tick，用于过滤一次右键触发的重复事件。 */
         private val lastHandledTick = ConcurrentHashMap<UUID, Int>()
+
+        /** 去重记录保留的最长 tick 数；超过后清理，避免离线玩家 UUID 无限累积。 */
+        private const val DEDUP_TTL_TICKS = 200
     }
 
     override fun getPlaceholders(): List<RebarArgument> {
@@ -51,6 +55,7 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         )
     }
 
+    @MultiHandler(priorities = [EventPriority.NORMAL])
     override fun onInteract(event: PlayerInteractEvent, priority: EventPriority) {
         // 注意：PlayerInteractEvent 的 isCancelled() 等价于 useInteractedBlock() == DENY，
         // 右键空气时该值默认就是 DENY，不能用 isCancelled() 判断。这里只看物品使用是否被禁止。
@@ -69,6 +74,9 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         // 同一次点击会连续触发多个事件；按 tick 去重，一次点击只放置一个方块。
         val tick = Bukkit.getCurrentTick()
         if (lastHandledTick[player.uniqueId] == tick) return
+        if (lastHandledTick.size > 64 && tick % 20 == 0) {
+            lastHandledTick.entries.removeIf { (_, last) -> tick - last > DEDUP_TTL_TICKS }
+        }
         lastHandledTick[player.uniqueId] = tick
 
         val held = player.inventory.getItem(EquipmentSlot.HAND) ?: return
@@ -105,7 +113,7 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         val placedBlock = BlockStorage.get(target)
 
         if (!allowed || placedBlock !is AngelBlockBlock) {
-            // 事件被取消或 Rebar 未能创建方块时回滚，避免留下一个普通石英块。
+            // 事件被取消或 Rebar 未能创建方块时回滚，避免留下一个普通黑羊毛方块。
             if (BlockStorage.get(target) == null) {
                 target.setBlockData(oldState, false)
             }

@@ -59,8 +59,8 @@ object CursedEarthManager : Listener {
 
     private val blocks = ConcurrentHashMap.newKeySet<CursedBlockPoint>()
 
-    /** 每个处于光照下的诅咒之土已经持续退化的 tick 数。 */
-    private val lightProgress = ConcurrentHashMap<CursedBlockPoint, Int>()
+    /** 每个处于光照下的诅咒之土首次进入光照的世界刻（用于计算退化时间，与抽样频率无关）。 */
+    private val lightProgress = ConcurrentHashMap<CursedBlockPoint, Long>()
 
     private val random = Random.Default
 
@@ -151,11 +151,15 @@ object CursedEarthManager : Listener {
         if (blocks.isEmpty()) return
         val settings = CursedEarthConfig.settings
 
+        // 每周期有界抽样，避免诅咒之土扩散到数千块后全量遍历导致卡顿。
         val snapshot = blocks.toList()
+        val scanLimit = maxOf(settings.maxBlocksPerCycle * 8, settings.maxSpreadsPerCycle * 8, 128)
+        val sample = if (snapshot.size > scanLimit) snapshot.shuffled(random).take(scanLimit) else snapshot
         val spawnCandidates = ArrayList<CursedBlockPoint>()
+        val enemyCounts = HashMap<UUID, Int>()
         var spreadBudget = settings.maxSpreadsPerCycle
 
-        for (point in snapshot) {
+        for (point in sample) {
             val world = Bukkit.getWorld(point.worldId) ?: continue
             if (!world.isChunkLoaded(point.x shr 4, point.z shr 4)) continue
 
@@ -186,7 +190,7 @@ object CursedEarthManager : Listener {
         if (spawnCandidates.isEmpty()) return
         val selected = spawnCandidates.shuffled(random).take(settings.maxBlocksPerCycle)
         for (point in selected) {
-            trySpawnAt(point, settings)
+            trySpawnAt(point, settings, enemyCounts)
         }
     }
 
@@ -203,12 +207,10 @@ object CursedEarthManager : Listener {
         damageEntitiesOnTop(world, block, settings)
         maybeIgnite(world, block, above, settings)
 
-        val elapsed = lightProgress.getOrDefault(point, 0) + settings.intervalTicks.toInt()
-        if (elapsed >= settings.lightConversionTicks) {
+        val firstLitAt = lightProgress.getOrPut(point) { world.fullTime }
+        if (world.fullTime - firstLitAt >= settings.lightConversionTicks) {
             lightProgress.remove(point)
             convertToDirt(block)
-        } else {
-            lightProgress[point] = elapsed
         }
     }
 
@@ -305,7 +307,11 @@ object CursedEarthManager : Listener {
 
     // ---- 黑暗刷怪 ----
 
-    private fun trySpawnAt(point: CursedBlockPoint, settings: CursedEarthConfig.CursedEarthSettings) {
+    private fun trySpawnAt(
+        point: CursedBlockPoint,
+        settings: CursedEarthConfig.CursedEarthSettings,
+        enemyCounts: MutableMap<UUID, Int>,
+    ) {
         val world = Bukkit.getWorld(point.worldId) ?: return
         if (world.difficulty == Difficulty.PEACEFUL) return
         if (!world.getGameRuleValue(GameRules.SPAWN_MOBS)) return
@@ -329,7 +335,10 @@ object CursedEarthManager : Listener {
 
         val spawnLocation = Location(world, point.x + 0.5, point.y + 1.0, point.z + 0.5)
         // 不再检查附近是否有玩家：只要区块已加载且处于黑暗中，无论玩家是否在附近都会刷怪。
-        var enemyCount = world.getNearbyLivingEntities(spawnLocation, settings.mobCapRadius) { it is Enemy }.size
+        // 同一世界每周期只统计一次敌对生物数量，避免每个候选块重复大半径扫描。
+        var enemyCount = enemyCounts.getOrPut(point.worldId) {
+            world.getNearbyLivingEntities(spawnLocation, settings.mobCapRadius) { it is Enemy }.size
+        }
 
         repeat(settings.attemptsPerBlock) {
             if (enemyCount >= settings.mobCap) return

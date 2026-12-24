@@ -173,7 +173,7 @@ object CastleDoorManager : Listener {
 
     private fun tick() {
         if (doors.isEmpty()) return
-        for (door in doors.toList()) {
+        for (door in doors) {
             try {
                 if (!door.isChunkLoaded) {
                     doors.remove(door)

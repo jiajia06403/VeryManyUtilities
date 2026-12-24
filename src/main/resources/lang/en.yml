@@ -199,7 +199,7 @@ item:
     lore: |-
       <arrow> Deals %damage% damage to living entities touching it
       <arrow> Strikes again every %interval% seconds
-      <arrow> Never kills: reduces health to half a heart at most
+      <arrow> Never kills: stops hurting once health is at or below the damage amount
 
   spike_stone:
     name: "Stone Spikes"
@@ -292,7 +292,7 @@ item:
   destruction_pickaxe:
     name: "Destruction Pickaxe"
     lore: |-
-      <arrow> Mines stone-like blocks extremely fast (about 5x a diamond pickaxe)
+      <arrow> Instantly mines stone-like blocks
       <arrow> Roughly as fast as bare hands on everything else
       <arrow> Destroys blocks completely without dropping any items
       <arrow> Unbreakable

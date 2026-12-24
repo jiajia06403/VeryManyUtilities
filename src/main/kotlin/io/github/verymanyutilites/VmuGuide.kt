@@ -8,7 +8,8 @@ import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 
 /**
- * 指南：根页 `utilities` 下分建筑 / 环境两页（与研究分类同名 key）。
+ * 指南：根页 `utilities` 下按建筑 / 环境 / 压缩方块 / 物流 / 防御 / 诅咒之土 / 城堡门 /
+ * 分割徽章与不稳定金属分类展示（与研究分类同名 key）。
  */
 object VmuGuide {
 

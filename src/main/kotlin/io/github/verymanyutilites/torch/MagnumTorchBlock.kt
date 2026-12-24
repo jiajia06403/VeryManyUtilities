@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.entity.display.BlockDisplayBuilder
 import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
+import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.entity.BlockDisplay
@@ -65,6 +66,7 @@ class MagnumTorchBlock : RebarBlock, EntityHolderRebarBlock, InteractRebarBlockH
     }
 
     /** 空手右键显示作用范围；手持物品时不拦截，允许正常的建造/交互。 */
+    @MultiHandler(priorities = [EventPriority.NORMAL])
     override fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
         if (event.hand != EquipmentSlot.HAND || event.action != Action.RIGHT_CLICK_BLOCK) return
         if (event.useItemInHand() == Event.Result.DENY) return
