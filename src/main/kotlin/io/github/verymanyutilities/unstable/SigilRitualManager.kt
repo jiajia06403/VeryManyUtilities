@@ -135,6 +135,21 @@ object SigilRitualManager : Listener {
         Material.DIAMOND_ORE, Material.EMERALD_ORE, Material.LAPIS_ORE,
     )
 
+    /**
+     * 南箱可接受的物品 → 归属的基础种类。
+     * 深板岩矿石视作对应的基础矿石，不增加 / 改变所需的 12 种物品。
+     */
+    private val southCanonical: Map<Material, Material> = buildMap {
+        southItems.forEach { put(it, it) }
+        put(Material.DEEPSLATE_COAL_ORE, Material.COAL_ORE)
+        put(Material.DEEPSLATE_IRON_ORE, Material.IRON_ORE)
+        put(Material.DEEPSLATE_GOLD_ORE, Material.GOLD_ORE)
+        put(Material.DEEPSLATE_REDSTONE_ORE, Material.REDSTONE_ORE)
+        put(Material.DEEPSLATE_DIAMOND_ORE, Material.DIAMOND_ORE)
+        put(Material.DEEPSLATE_EMERALD_ORE, Material.EMERALD_ORE)
+        put(Material.DEEPSLATE_LAPIS_ORE, Material.LAPIS_ORE)
+    }
+
     private val altarRedstoneOffsets = listOf(
         -1 to -1, 0 to -1, 1 to -1,
         -1 to 0, 1 to 0,
@@ -392,7 +407,7 @@ object SigilRitualManager : Listener {
     private fun southReport(present: Boolean, inv: Inventory?): ChestReport {
         if (!present) return ChestReport(false, 0)
         if (inv == null) return ChestReport(true, 0, missingItems = southItems)
-        val types = inv.contents.filterNotNull().map { it.type }.toSet()
+        val types = inv.contents.filterNotNull().mapNotNull { southCanonical[it.type] }.toSet()
         return ChestReport(
             present = true,
             count = types.count { it in southItems },

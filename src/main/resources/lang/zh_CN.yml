@@ -338,7 +338,7 @@ message:
     pseudo_east_no_effects: "无"
     pseudo_east_no_chest: "<red>  缺少东箱（应在信标以东 5 格放置箱子）"
     pseudo_south_line: "南箱 · 大地之礼：%status% %count%/12 种指定物品"
-    pseudo_south_missing: "  缺少：%missing%"
+    pseudo_south_missing: "  缺少：%missing%（矿石可用对应的深板岩矿石替代）"
     pseudo_south_no_chest: "<red>  缺少南箱（应在信标以南 5 格放置箱子）"
     pseudo_west_line: "西箱 · 风之香料：%status% %count%/12 张不同音乐唱片"
     pseudo_west_missing: "  还需 %missing% 张不同音乐唱片"

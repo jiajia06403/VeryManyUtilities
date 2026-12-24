@@ -338,7 +338,7 @@ message:
     pseudo_east_no_effects: "none"
     pseudo_east_no_chest: "<red>  East chest missing (place a chest 5 blocks east of the beacon)"
     pseudo_south_line: "South chest · Gifts of Earth: %status% %count%/12 required items"
-    pseudo_south_missing: "  Missing: %missing%"
+    pseudo_south_missing: "  Missing: %missing% (ores may be replaced by their deepslate variants)"
     pseudo_south_no_chest: "<red>  South chest missing (place a chest 5 blocks south of the beacon)"
     pseudo_west_line: "West chest · Spices of Air: %status% %count%/12 distinct music discs"
     pseudo_west_missing: "  Need %missing% more distinct music discs"
