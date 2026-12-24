@@ -24,18 +24,16 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * - 降压 `crafting/uncompress_<type>_<tier>`：1 个 tier 级物品 → 9 个 tier-1 级物品；
  *   tier 1 降压得到 9 个原版材料。
  *
- * 这里没有用 `ShapedRebarRecipe.fromVanilla`，原因有两点（均已在 Rebar 0.47.0 / Paper 26.3 源码验证）：
- * 1. `fromVanilla` 只接受 `MaterialChoice` / `ExactChoice`，且对原版材质会退化成 `MaterialChoice`
- *    的 `ItemChoice`；其生成的 Bukkit 配方也用 `MaterialChoice`，会同样匹配到同材质的**压缩物品**
- *    （Rebar 物品并不被 `MaterialChoice` 排除）。
- * 2. Paper 的 `RecipeManager.getRecipeFor` 在选择配方时优先「运行时添加」的配方、且多个匹配时取最后一个；
- *    Rebar 只对 dummy 配方做二次匹配修正，真实配方若被原版以更宽松的 `MaterialChoice` 选中，
- *    就会出现「9 个压缩圆石 Lv.1 被判定成 tier-1 升压配方」的错误结果。
+ * 这里没有用 `ShapedRebarRecipe.fromVanilla`，原因（Rebar 0.48.0 / Paper 26.3 源码）：
+ * 1. `fromVanilla` 对 `MaterialChoice` 会生成原版材质的 `ItemChoice`，其自动生成的 Bukkit 配方也用
+ *    `MaterialChoice`，会同样匹配到同材质的**压缩物品**（Rebar 物品并不被 `MaterialChoice` 排除）。
+ * 2. Rebar 0.48 移除 dummy 配方后，`RecipeListener` 仅在 `inventory.result == null` 时做二次匹配；
+ *    若真实配方被原版以更宽松的 `MaterialChoice` 选中并给出了结果，就不会再修正，
+ *    会出现「9 个压缩圆石 Lv.1 被判定成 tier-1 升压配方」的错误结果。
  *
- * 因此这里直接用 Rebar 的 `ShapedRebarRecipe` + `ItemChoice` 构造配方，并传入一个所有原料都用
- * `RecipeChoice.exactChoice` 的 Bukkit 配方：真实配方只匹配确切的物品（原版物品仍是默认组件，
- * Rebar 物品按 key 精确匹配），而 Rebar 的 dummy 配方（`MaterialChoice`）只负责让原版先匹配上，
- * 再由 Rebar 的监听器按 `ItemChoice` 精确判定。
+ * 因此这里仍直接用 Rebar 的 `ShapedRebarRecipe` + `ItemChoice` 构造配方，并自行传入一份所有原料都用
+ * `RecipeChoice.exactChoice` 的 Bukkit 配方：真实配方只匹配确切的物品（原版物品为默认组件，
+ * Rebar 物品按模板精确匹配），Rebar 侧仍由 `ItemChoice` 精确判定。
  */
 internal object CompressedRecipes {
 

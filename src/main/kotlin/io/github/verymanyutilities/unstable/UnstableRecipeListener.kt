@@ -26,8 +26,6 @@ import org.bukkit.plugin.Plugin
  */
 object UnstableRecipeListener : Listener {
 
-    private const val DUMMY_PREFIX = "internal_dummy_"
-
     private enum class Action { NONE, METAL, NUGGET }
 
     private data class Column(val top: ItemStack?, val middle: ItemStack?)
@@ -95,7 +93,7 @@ object UnstableRecipeListener : Listener {
      * 只处理我们注册的金属 / 粒配方 key（避免任意排列被误判）。
      */
     private fun resolveAction(recipe: Keyed?): Action {
-        val key = normalizeKey(recipe) ?: return Action.NONE
+        val key = recipe?.key ?: return Action.NONE
         if (key.namespace != VmuKeys.DIVISION_SIGIL.namespace) return Action.NONE
         return when (key.key) {
             UnstableRecipes.METAL_RECIPE -> Action.METAL
@@ -113,11 +111,5 @@ object UnstableRecipeListener : Listener {
             }
         }
         return null
-    }
-
-    private fun normalizeKey(keyed: Keyed?): NamespacedKey? {
-        val key = keyed?.key ?: return null
-        val raw = key.key.removePrefix(DUMMY_PREFIX)
-        return if (raw == key.key) key else NamespacedKey(key.namespace, raw)
     }
 }

@@ -11,8 +11,6 @@ import io.github.verymanyutilities.VmuKeys
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.RecipeChoice
-import org.bukkit.inventory.ShapedRecipe
 import org.bukkit.inventory.recipe.CraftingBookCategory
 
 /**
@@ -22,9 +20,9 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * - `G / S / D`：金粒 + 分割徽章(不消耗) + 钻石 → 不稳定金属粒（安全路线），9 粒 → 稳定锭；
  * - 5 件工具的配方见 [Unstable]。
  *
- * 注意：Bukkit 的 dummy 配方必须用「材质通配」匹配徽章槽位（`MaterialChoice(PAPER)`），
- * 否则 `ExactChoice` 只认识未激活模板，已激活 / 伪逆徽章（PDC 不同）根本触发不了合成事件；
- * Rebar 层的 [CraftingRecipeShape] 仍用 `ItemChoice.addFuzzy` 做真实的 Rebar 物品匹配。
+ * Rebar 0.48 起 `ShapedRebarRecipe` 自动生成的 Bukkit 配方对非原版 `ItemChoice` 使用
+ * `RecipeChoice.predicateChoice`（按 `ItemChoice` 模糊匹配），因此分割徽章槽位可直接匹配
+ * 未激活 / 已激活 / 伪逆三种状态，不再需要旧版的 `MaterialChoice(PAPER)` dummy 配方 hack。
  */
 object UnstableRecipes {
 
@@ -81,19 +79,6 @@ object UnstableRecipes {
         shape: CraftingRecipeShape,
     ) {
         val key = recipeKey(name)
-        val bukkit = ShapedRecipe(key, result).apply {
-            shape(*shape.pattern.toTypedArray())
-            for ((char, choice) in shape.key) {
-                val ingredient: RecipeChoice = if (char == 'S') {
-                    RecipeChoice.MaterialChoice(Material.PAPER)
-                } else {
-                    RecipeChoice.MaterialChoice(
-                        choice.representativeItems.map { it.type }.distinct()
-                    )
-                }
-                setIngredient(char, ingredient)
-            }
-        }
         ShapedRecipeType.addRecipe(
             ShapedRebarRecipe(
                 shape = shape,
@@ -101,7 +86,6 @@ object UnstableRecipes {
                 category = CraftingBookCategory.MISC,
                 group = "unstable_metal",
                 key = key,
-                bukkitRecipe = bukkit,
             )
         )
     }

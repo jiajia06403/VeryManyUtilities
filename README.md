@@ -2,7 +2,7 @@
 
 Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分内容，并加入更多实用物品。
 
-**环境要求**：Minecraft / Paper **26.3**、Java **25**、[Rebar](https://github.com/pylonmc/rebar) **0.47.0-26.3**。
+**环境要求**：Minecraft / Paper **26.3**、Java **25**、[Rebar](https://github.com/pylonmc/rebar) **0.48.0-26.3**。
 
 ## 物品一览
 
