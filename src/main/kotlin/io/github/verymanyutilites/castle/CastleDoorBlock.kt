@@ -10,6 +10,7 @@ import io.github.pylonmc.rebar.entity.display.transform.TransformBuilder
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
 import io.github.pylonmc.rebar.waila.WailaDisplay
 import io.github.verymanyutilites.VmuKeys
+import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.block.Block
@@ -152,7 +153,11 @@ class CastleDoorBlock(
         CastleDoorVariants.stack(fillMaterial) ?: super.getPickItem(player)
 
     override fun getWaila(player: Player): WailaDisplay? =
-        WailaDisplay.of(this, player, CastleDoorVariants.displayName(fillMaterial))
+        WailaDisplay.of(
+            this,
+            player,
+            GlobalTranslator.render(CastleDoorVariants.displayName(fillMaterial), player.locale()),
+        )
 
     companion object {
         /** 消失标记展示实体在 [EntityHolderRebarBlock] 中的名字。 */

@@ -33,8 +33,8 @@ item:
       <arrow> 约 4 秒后自动重新出现
 
   castle_door:
-    filled_name: "%s城堡门"
-    fill_lore: "<arrow> 内部方块：%s"
+    filled_name: "%block%城堡门"
+    fill_lore: "<arrow> 内部方块：%block%"
 
   compressed_cobblestone_1:
     name: "压缩圆石"

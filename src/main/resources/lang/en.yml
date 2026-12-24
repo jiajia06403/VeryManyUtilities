@@ -33,8 +33,8 @@ item:
       <arrow> Reappears automatically after about 4 seconds
 
   castle_door:
-    filled_name: "%s Castle Door"
-    fill_lore: "<arrow> Filled with: %s"
+    filled_name: "%block% Castle Door"
+    fill_lore: "<arrow> Filled with: %block%"
 
   compressed_cobblestone_1:
     name: "Compressed Cobblestone"

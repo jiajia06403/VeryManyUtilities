@@ -1,5 +1,6 @@
 package io.github.verymanyutilites.castle
 
+import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.github.pylonmc.rebar.item.RebarItemSchema
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
@@ -63,8 +64,17 @@ object CastleDoorVariants {
         if (fill == null) {
             Component.translatable(FRAME_NAME_KEY)
         } else {
-            Component.translatable(FILLED_NAME_KEY, blockNameComponent(fill))
+            Component.translatable(FILLED_NAME_KEY, blockArgument(fill))
         }
+
+    /**
+     * 填充方块对应的 Rebar 占位符参数。
+     *
+     * Rebar 的翻译器只处理 `%name%` 形式的命名占位符（且参数必须是 [RebarArgument]），
+     * 不支持 Adventure 的 `%s` 位置参数 —— 用 `%s` 会原样显示在物品名与 lore 里。
+     */
+    fun blockArgument(fill: Material): RebarArgument =
+        RebarArgument.of(BLOCK_PLACEHOLDER, blockNameComponent(fill))
 
     /** 匹配任意城堡门（框架 / 已填充）的配方原料选择器，忽略 PDC 变体差异。 */
     fun anyDoorChoice(): ItemChoice? {
@@ -97,7 +107,7 @@ object CastleDoorVariants {
                 buildList {
                     add(Component.translatable(LORE_KEY))
                     if (fill != null) {
-                        add(Component.translatable(FILL_LORE_KEY, blockNameComponent(fill)))
+                        add(Component.translatable(FILL_LORE_KEY, blockArgument(fill)))
                     }
                 }
             )
@@ -128,6 +138,7 @@ object CastleDoorVariants {
     }
 
     private const val EPS = 1.0e-4
+    private const val BLOCK_PLACEHOLDER = "block"
     private const val FRAME_NAME_KEY = "verymanyutilites.item.castle_door_frame.name"
     private const val LORE_KEY = "verymanyutilites.item.castle_door_frame.lore"
     private const val FILLED_NAME_KEY = "verymanyutilites.item.castle_door.filled_name"
