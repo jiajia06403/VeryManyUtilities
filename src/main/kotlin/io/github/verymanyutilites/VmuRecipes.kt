@@ -80,11 +80,11 @@ object VmuRecipes {
 
     /**
      * 卓越火炬：以原版材料象征映射 ExU 的 QED 配方（药水 → 金苹果、奢华吊顶灯 → 萤石/信标）。
+     * 由 [io.github.verymanyutilites.torch.MagnumTorch] 在物品注册后调用。
      *
      * 形状 `"RGR" / "GGG" / "OLO"`：
      * 金苹果 ×2 + 萤石 ×4 + 信标 ×1 + 橡木原木 ×2 → 卓越火炬 ×1。
      */
-    /** 由 [io.github.verymanyutilites.torch.MagnumTorch] 在物品注册后调用。 */
     internal fun registerMagnumTorch() {
         shaped(
             "magnum_torch",

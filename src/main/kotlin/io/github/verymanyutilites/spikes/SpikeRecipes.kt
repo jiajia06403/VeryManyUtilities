@@ -9,7 +9,6 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilites.VeryManyUtilitesAddon
-import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.RecipeChoice
@@ -98,11 +97,4 @@ internal object SpikeRecipes {
 
     private fun SpikeIngredient.Rebar.requireSchema(): RebarItemSchema =
         requireNotNull(RebarRegistry.ITEMS[key]) { "未注册的 Rebar 物品: $key" }
-
-    /** 供调试 / 文档使用的材质列表（标签原料展开）。 */
-    internal fun materialsOf(ingredient: SpikeIngredient): List<Material> = when (ingredient) {
-        is SpikeIngredient.Vanilla -> listOf(ingredient.material)
-        is SpikeIngredient.Tagged -> ingredient.tag.values.toList()
-        is SpikeIngredient.Rebar -> emptyList()
-    }
 }

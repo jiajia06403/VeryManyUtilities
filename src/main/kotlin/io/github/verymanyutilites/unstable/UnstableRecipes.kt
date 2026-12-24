@@ -35,9 +35,8 @@ object UnstableRecipes {
 
     fun initialize() {
         val sigil = sigilChoice() ?: return
-        val sigilStack = RebarRegistry.ITEMS[VmuKeys.DIVISION_SIGIL]?.createNewItemStack() ?: return
-        registerSigilMetalRecipes(sigil, sigilStack)
-        registerDisenchantRecipe(sigil, sigilStack)
+        registerSigilMetalRecipes(sigil)
+        registerDisenchantRecipe(sigil)
     }
 
     private fun sigilChoice(): ItemChoice? {
@@ -48,7 +47,7 @@ object UnstableRecipes {
     private fun vanilla(material: Material): ItemChoice =
         ItemChoice.builder().addExact(ItemTypeWrapper.Vanilla(material)).build()
 
-    private fun registerSigilMetalRecipes(sigil: ItemChoice, sigilStack: ItemStack) {
+    private fun registerSigilMetalRecipes(sigil: ItemChoice) {
         val ingot = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT]?.createNewItemStack() ?: return
         val nugget = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET]?.createNewItemStack() ?: return
 
@@ -64,7 +63,6 @@ object UnstableRecipes {
                 ),
                 mutableListOf("I", "S", "D"),
             ),
-            sigilStack,
         )
         addShaped(
             NUGGET_RECIPE,
@@ -77,11 +75,10 @@ object UnstableRecipes {
                 ),
                 mutableListOf("G", "S", "D"),
             ),
-            sigilStack,
         )
     }
 
-    private fun registerDisenchantRecipe(sigil: ItemChoice, sigilStack: ItemStack) {
+    private fun registerDisenchantRecipe(sigil: ItemChoice) {
         val placeholder = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET]?.createNewItemStack() ?: return
         // 占位形状：X 列用钻石剑代表任意物品，实际由监听器按矩阵重算结果。
         addShaped(
@@ -95,7 +92,6 @@ object UnstableRecipes {
                 ),
                 mutableListOf("X", "S", "B"),
             ),
-            sigilStack,
             extraRepresentative = mapOf('X' to Material.DIAMOND_SWORD, 'B' to Material.BOOK),
         )
     }
@@ -104,7 +100,6 @@ object UnstableRecipes {
         name: String,
         result: ItemStack,
         shape: CraftingRecipeShape,
-        sigilStack: ItemStack,
         extraRepresentative: Map<Char, Material> = emptyMap(),
     ) {
         val key = recipeKey(name)

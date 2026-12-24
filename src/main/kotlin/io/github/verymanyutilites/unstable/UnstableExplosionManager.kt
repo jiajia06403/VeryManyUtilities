@@ -1,7 +1,6 @@
 package io.github.verymanyutilites.unstable
 
 import io.github.verymanyutilites.VeryManyUtilitesAddon
-import io.github.verymanyutilites.VmuKeys
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
@@ -18,12 +17,16 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
+import org.bukkit.event.entity.ItemSpawnEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerDropItemEvent
+import org.bukkit.event.world.EntitiesLoadEvent
+import org.bukkit.event.world.EntitiesUnloadEvent
 import org.bukkit.inventory.CraftingInventory
-import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitTask
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 不稳定金属锭的倒计时与爆炸判定（ExU 复古）。
@@ -35,8 +38,10 @@ import org.bukkit.scheduler.BukkitTask
  * - 丢掷在地上（无论是否已计时）→ 立即引爆；
  * - 在 10 秒内把它作为材料合成工具（原料被消耗）则安全。
  *
- * 扫描范围：在线玩家背包（含盔甲 / 副手）、光标与已加载掉落物每 5 tick 检查一次；
- * 已加载区块内的容器每 4 次检查（即每 20 tick）扫描一次。
+ * 扫描范围：在线玩家背包（含盔甲 / 副手）与光标每 5 tick 检查一次；
+ * 地面掉落物通过 [ItemSpawnEvent] + [EntitiesLoadEvent] 事件跟踪（插件启用时一次性扫描
+ * 已加载世界的掉落物兜底），在每 5 tick 的周期检查中只遍历被跟踪的掉落物 UUID，
+ * 不再全量遍历世界实体；已加载区块内的容器每 4 次检查（即每 20 tick）扫描一次。
  *
  * 爆炸不破坏任何方块，只在半径内造成无视护甲 / 抗性 / 无敌帧的 32767 点伤害。
  */
@@ -48,17 +53,30 @@ object UnstableExplosionManager : Listener {
     private var task: BukkitTask? = null
     private var containerScanCounter = 0
 
+    /** 被跟踪的不稳定金属锭掉落物实体 UUID（由生成 / 区块加载事件维护，卸载或失效时移除）。 */
+    private val trackedItems: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
+
     fun initialize(plugin: VeryManyUtilitesAddon) {
         task?.cancel()
         HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
         containerScanCounter = 0
+        trackedItems.clear()
+        // 启用时一次性扫描已加载世界的掉落物兜底，此后全靠事件维护。
+        for (world in Bukkit.getWorlds()) {
+            for (entity in world.getEntitiesByClass(Item::class.java)) {
+                if (UnstableMetals.isIngot(entity.itemStack)) {
+                    trackedItems.add(entity.uniqueId)
+                }
+            }
+        }
         task = plugin.server.scheduler.runTaskTimer(plugin, Runnable { checkExpired() }, 5L, 5L)
     }
 
     fun shutdown() {
         task?.cancel()
         task = null
+        trackedItems.clear()
         HandlerList.unregisterAll(this)
     }
 
@@ -86,8 +104,36 @@ object UnstableExplosionManager : Listener {
         }
     }
 
+    /** 掉落物生成时纳入跟踪；计时与引爆统一交给 [checkExpired] 周期处理。 */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    fun onItemSpawn(event: ItemSpawnEvent) {
+        if (UnstableMetals.isIngot(event.entity.itemStack)) {
+            trackedItems.add(event.entity.uniqueId)
+        }
+    }
+
+    /** 区块加载（含实体随区块进入世界）时，把已有的不稳定金属锭掉落物纳入跟踪。 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onEntitiesLoad(event: EntitiesLoadEvent) {
+        for (entity in event.entities) {
+            if (entity is Item && entity.isValid && UnstableMetals.isIngot(entity.itemStack)) {
+                trackedItems.add(entity.uniqueId)
+            }
+        }
+    }
+
+    /** 区块卸载时移除被卸载实体的跟踪记录，避免集合无限增长。 */
+    @EventHandler(priority = EventPriority.MONITOR)
+    fun onEntitiesUnload(event: EntitiesUnloadEvent) {
+        for (entity in event.entities) {
+            if (entity is Item) {
+                trackedItems.remove(entity.uniqueId)
+            }
+        }
+    }
+
     /**
-     * 每 5 tick 检查在线玩家背包（含盔甲 / 副手）、光标与已加载掉落物中的不稳定金属，
+     * 每 5 tick 检查在线玩家背包（含盔甲 / 副手）与光标、以及被跟踪的地面掉落物中的不稳定金属，
      * 补计时或引爆；已加载区块内的容器每 [CONTAINER_SCAN_INTERVAL] 次检查扫描一次。
      */
     private fun checkExpired() {
@@ -97,21 +143,33 @@ object UnstableExplosionManager : Listener {
             checkPlayer(player, now)
         }
 
-        for (world in Bukkit.getWorlds()) {
-            for (entity in world.entities) {
-                if (entity !is Item || entity.isDead) continue
-                val stack = entity.itemStack
-                if (!UnstableMetals.isIngot(stack)) continue
-                // 未计时的掉落物（容器破坏 / 命令 / 其他插件生成等）同样开始倒计时。
-                val armed = UnstableMetals.arm(stack)
-                if (armed !== stack) {
-                    entity.itemStack = armed
-                    continue
-                }
-                if (now < UnstableMetals.expiresAt(armed)) continue
-                entity.remove()
-                detonate(entity.location)
+        // 掉落物仅遍历被事件跟踪的 UUID（弱一致迭代器，期间发生的事件增删是安全的）。
+        val it = trackedItems.iterator()
+        while (it.hasNext()) {
+            val id = it.next()
+            val entity = Bukkit.getEntity(id)
+            if (entity !is Item || entity.isDead || !entity.isValid) {
+                // 已消失 / 失效 / 不在已加载世界中的掉落物直接丢弃跟踪。
+                it.remove()
+                continue
             }
+            val stack = entity.itemStack
+            if (!UnstableMetals.isIngot(stack)) {
+                it.remove()
+                continue
+            }
+            // 未计时的掉落物（容器破坏 / 命令 / 其他插件生成等）同样开始倒计时。
+            val armed = UnstableMetals.arm(stack)
+            if (armed !== stack) {
+                entity.itemStack = armed
+                continue
+            }
+            if (now < UnstableMetals.expiresAt(armed)) continue
+            val location = entity.location
+            // 先移出跟踪再引爆，避免引爆引发的实体移除影响迭代。
+            it.remove()
+            entity.remove()
+            detonate(location)
         }
 
         containerScanCounter++
@@ -229,13 +287,5 @@ object UnstableExplosionManager : Listener {
                 entity.gameMode == GameMode.SPECTATOR)
         ) return false
         return true
-    }
-
-    /** 工具合成时清理 leftover 中残留的 fresh 标记，避免误爆。 */
-    fun clearFresh(stack: ItemStack): ItemStack {
-        if (!UnstableMetals.isFreshIngot(stack)) return stack
-        val copy = stack.clone()
-        copy.editPersistentDataContainer { it.remove(VmuKeys.UNSTABLE_FRESH) }
-        return copy
     }
 }

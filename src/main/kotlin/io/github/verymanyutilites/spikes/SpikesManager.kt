@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.event.RebarBlockLoadEvent
 import io.github.pylonmc.rebar.event.RebarBlockPlaceEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
 import io.github.verymanyutilites.VeryManyUtilitesAddon
+import org.bukkit.Bukkit
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
@@ -43,12 +44,20 @@ import java.util.concurrent.ThreadLocalRandom
  * - 触碰判定与 ExU2 一致：实体碰撞箱与锥刺方块（含 1/32 容差）相交即触发；
  * - 伤害使用无攻击者的 [DamageType.CACTUS] 伤害来源（受护甲与抗性减免，死亡信息为“被刺死”）；
  *   创造锥刺改用 [DamageType.GENERIC_KILL]（无视护甲 / 抗性 / 无敌，保证秒杀）；
- * - 物理方块为不可见的 [Material.BARRIER]，生存模式下由 [onBlockDamage] 放行破坏（创造锥刺除外）。
+ * - 物理方块为不可见的 [Material.BARRIER]，生存模式下由 [onBlockDamage] 放行破坏（创造锥刺除外）；
+ * - 已加载锥刺按 16×16×16 区块段（chunk section）分桶索引：同一区块段内的多个锥刺共享一次
+ *   邻近实体查询，锥刺密集时不再对同一区域重复查询。
  */
 object SpikesManager : Listener {
 
-    /** 当前已加载的锥刺方块。 */
-    private val activeBlocks = ConcurrentHashMap.newKeySet<SpikesBlock>()
+    /** 区块段坐标：所在世界 UUID 以及方块坐标右移 4 位得到的段坐标。 */
+    private data class SectionKey(val worldId: UUID, val sx: Int, val sy: Int, val sz: Int)
+
+    /**
+     * 当前已加载的锥刺方块，按所在区块段（16×16×16）分桶。
+     * 周期伤害时以桶为单位查询邻近活体，同一区块段内多个锥刺复用同一份实体列表。
+     */
+    private val buckets = ConcurrentHashMap<SectionKey, MutableSet<SpikesBlock>>()
 
     /** 本次伤害即将击杀的实体 -> 造成伤害的锥刺类型；在 [EntityDeathEvent] 中同步消费。 */
     private val pendingKills = HashMap<UUID, SpikeType>()
@@ -58,10 +67,10 @@ object SpikesManager : Listener {
     fun initialize(plugin: VeryManyUtilitesAddon) {
         task?.cancel()
         task = null
-        activeBlocks.clear()
+        buckets.clear()
         pendingKills.clear()
         // 兼容 /reload 或热启用：把已经加载的锥刺方块纳入管理。
-        BlockStorage.loadedRebarBlocks.filterIsInstance<SpikesBlock>().forEach(activeBlocks::add)
+        BlockStorage.loadedRebarBlocks.filterIsInstance<SpikesBlock>().forEach(::index)
 
         plugin.server.pluginManager.registerEvents(this, plugin)
 
@@ -77,34 +86,61 @@ object SpikesManager : Listener {
     fun shutdown() {
         task?.cancel()
         task = null
-        activeBlocks.clear()
+        buckets.clear()
         pendingKills.clear()
     }
 
     // ---- 锥刺方块登记 ----
 
+    /** 计算锥刺所在区块段的键（方块坐标右移 4 位即所在 16×16×16 区块段）。 */
+    private fun sectionKeyOf(spikes: SpikesBlock): SectionKey {
+        val block = spikes.block
+        return SectionKey(block.world.uid, block.x shr 4, block.y shr 4, block.z shr 4)
+    }
+
+    /**
+     * 把锥刺加入其所在区块段的桶。
+     * 「取桶 + 加入」放在同一个 [ConcurrentHashMap.compute] 内完成，与 [unindex] 的空桶清理互斥，
+     * 避免刚加入的锥刺被并发清理掉桶引用。
+     */
+    private fun index(spikes: SpikesBlock) {
+        val key = sectionKeyOf(spikes)
+        buckets.compute(key) { _, existing ->
+            (existing ?: ConcurrentHashMap.newKeySet<SpikesBlock>()).also { it.add(spikes) }
+        }
+    }
+
+    /** 把锥刺从所在区块段的桶移除；若移除后桶为空则一并删除该桶。 */
+    private fun unindex(spikes: SpikesBlock) {
+        val key = sectionKeyOf(spikes)
+        buckets.computeIfPresent(key) { _, set ->
+            set.remove(spikes)
+            if (set.isEmpty()) null else set
+        }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockPlace(event: RebarBlockPlaceEvent) {
         val block = event.rebarBlock
-        if (block is SpikesBlock) activeBlocks.add(block)
+        if (block is SpikesBlock) index(block)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockLoad(event: RebarBlockLoadEvent) {
         val block = event.rebarBlock
-        if (block is SpikesBlock) activeBlocks.add(block)
+        if (block is SpikesBlock) index(block)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockBreak(event: RebarBlockBreakEvent) {
         val block = event.rebarBlock
-        if (block is SpikesBlock) activeBlocks.remove(block)
+        if (block is SpikesBlock) unindex(block)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockUnload(event: RebarBlockUnloadEvent) {
         val block = event.rebarBlock
-        if (block is SpikesBlock) activeBlocks.remove(block)
+        if (block is SpikesBlock) unindex(block)
     }
 
     /**
@@ -121,47 +157,74 @@ object SpikesManager : Listener {
 
     // ---- 周期伤害 ----
 
+    /**
+     * 按区块段分桶结算周期伤害（主线程执行）：
+     * - 每个桶（一个 16×16×16 区块段）只解析一次世界；
+     * - 桶内只有 1 个锥刺时，保持原逻辑以该锥刺方块中心、[SEARCH_RADIUS] 为半径查询，避免稀疏场景回归；
+     * - 桶内多于 1 个锥刺时，以区块段中心查询一次，半尺寸为 `8 + SEARCH_RADIUS`（恰好覆盖段内任意
+     *   锥刺原查询范围），查询到的实体列表复用于桶内全部锥刺；多出的实体由各锥刺的 [touchesSpike] 过滤。
+     * 每个锥刺的伤害来源 / 粒子 / 音效仍使用它自己的方块中心，检查与处理顺序与原实现完全一致。
+     */
     private fun applySpikeDamage() {
-        if (activeBlocks.isEmpty()) return
+        if (buckets.isEmpty()) return
         val settings = SpikesConfig.settings
 
-        for (spikes in activeBlocks) {
-            if (!spikes.isChunkLoaded) continue
-            val block = spikes.block
-            if (block.type != Material.BARRIER) continue
+        for ((key, bucket) in buckets) {
+            if (bucket.isEmpty()) continue
+            val world = Bukkit.getWorld(key.worldId) ?: continue
 
-            val type = spikes.type
-            val damage = settings.damage(type)
-            if (damage <= 0.0) continue
-
-            val world = block.world
-            val box = BoundingBox(
-                block.x.toDouble(), block.y.toDouble(), block.z.toDouble(),
-                block.x + 1.0, block.y + 1.0, block.z + 1.0,
-            )
-            val center = Location(world, block.x + 0.5, block.y + 0.5, block.z + 0.5)
-            val entities = world.getNearbyLivingEntities(center, SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)
-            var damagedAny = false
-
-            for (entity in entities) {
-                if (!touchesSpike(entity, box, spikes.apex)) continue
-                if (!canBeDamaged(entity)) continue
-                if (hurtEntity(entity, type, damage, center)) damagedAny = true
+            // 同段多锥刺共享的实体查询结果；单锥刺桶为 null，走下方的原查询。
+            val sharedEntities = if (bucket.size > 1) {
+                val sectionCenter = Location(
+                    world,
+                    key.sx * 16 + 8.0,
+                    key.sy * 16 + 8.0,
+                    key.sz * 16 + 8.0,
+                )
+                val extent = 8.0 + SEARCH_RADIUS
+                world.getNearbyLivingEntities(sectionCenter, extent, extent, extent)
+            } else {
+                null
             }
 
-            if (!damagedAny) continue
-            world.spawnParticle(
-                Particle.CRIT,
-                block.x + 0.5, block.y + 0.75, block.z + 0.5,
-                5, 0.22, 0.18, 0.22, 0.05,
-            )
-            world.playSound(
-                center,
-                Sound.BLOCK_POINTED_DRIPSTONE_HIT,
-                SoundCategory.BLOCKS,
-                0.7f,
-                1.25f,
-            )
+            for (spikes in bucket) {
+                if (!spikes.isChunkLoaded) continue
+                val block = spikes.block
+                if (block.type != Material.BARRIER) continue
+
+                val type = spikes.type
+                val damage = settings.damage(type)
+                if (damage <= 0.0) continue
+
+                val box = BoundingBox(
+                    block.x.toDouble(), block.y.toDouble(), block.z.toDouble(),
+                    block.x + 1.0, block.y + 1.0, block.z + 1.0,
+                )
+                val center = Location(world, block.x + 0.5, block.y + 0.5, block.z + 0.5)
+                val entities = sharedEntities
+                    ?: world.getNearbyLivingEntities(center, SEARCH_RADIUS, SEARCH_RADIUS, SEARCH_RADIUS)
+                var damagedAny = false
+
+                for (entity in entities) {
+                    if (!touchesSpike(entity, box, spikes.apex)) continue
+                    if (!canBeDamaged(entity)) continue
+                    if (hurtEntity(entity, type, damage, center)) damagedAny = true
+                }
+
+                if (!damagedAny) continue
+                world.spawnParticle(
+                    Particle.CRIT,
+                    block.x + 0.5, block.y + 0.75, block.z + 0.5,
+                    5, 0.22, 0.18, 0.22, 0.05,
+                )
+                world.playSound(
+                    center,
+                    Sound.BLOCK_POINTED_DRIPSTONE_HIT,
+                    SoundCategory.BLOCKS,
+                    0.7f,
+                    1.25f,
+                )
+            }
         }
     }
 

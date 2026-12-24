@@ -39,8 +39,12 @@ import kotlin.random.Random
  * - 相邻门连锁激活每级同样等待 `2 + rand(5)` tick，且不区分填充材质（暮色所有城堡门一起消失）。
  *
  * 红石触发语义同样对齐暮色：暮色用 `neighborChanged`（只在邻居变化时检查），
- * 因此门自身状态变化不会造成重复触发；本实现改为逐 tick 轮询，
- * 通过「仅在完全静止时检测上升沿」+「恢复瞬间重置边沿判定」来复现同样的行为。
+ * 因此门自身状态变化不会造成重复触发；本实现改为分频轮询，
+ * 通过「仅在完全静止时检测上升沿」+「恢复瞬间重置边沿判定」来复现同样的行为：
+ * - 状态切换（存在待处理 `transitionAt >= 0` 的门）仍逐 tick 推进，切换时机与原实现一致；
+ * - 静止门的红石检测降频为每 [POWER_CHECK_INTERVAL_TICKS]（5）tick 一次，以降低逐 tick 遍历与充能查询开销。
+ *   权衡：红石信号变化到触发最多可能滞后约 4 tick（一个轮询间隔减 1），
+ *   短于轮询间隔的瞬时脉冲也可能被漏检。
  *
  * 门开关时不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
  * 0.125 倍大小的黄绿色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
@@ -50,6 +54,12 @@ import kotlin.random.Random
 object CastleDoorManager : Listener {
 
     private const val VANISH_TICKS = 80L
+
+    /**
+     * 静止门红石检测的轮询间隔（tick）。
+     * 状态切换仍逐 tick 推进；红石检测每 5 tick 一次，最坏情况下会带来约 4 tick 的触发延迟。
+     */
+    private const val POWER_CHECK_INTERVAL_TICKS = 5L
 
     /** 与暮色一致：`2 + random.nextInt(5)`，即 2..6 tick。 */
     private const val ACTIVATION_DELAY_BASE = 2
@@ -68,14 +78,22 @@ object CastleDoorManager : Listener {
     /** 当前已加载的城堡门方块。 */
     private val doors = ConcurrentHashMap.newKeySet<CastleDoorBlock>()
 
+    /** 有待处理状态切换（`transitionAt >= 0`）的门，由 `tick()` 逐 tick 推进。 */
+    private val pendingTransitions = ConcurrentHashMap.newKeySet<CastleDoorBlock>()
+
     private val random = Random.Default
 
     private var task: BukkitTask? = null
+
+    /** 自启动以来的 tick 计数，用于给静止门的红石轮询分频。 */
+    private var tickCounter: Long = 0L
 
     fun initialize(plugin: VeryManyUtilitesAddon) {
         task?.cancel()
         task = null
         doors.clear()
+        pendingTransitions.clear()
+        tickCounter = 0L
         HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
 
@@ -95,6 +113,8 @@ object CastleDoorManager : Listener {
         task?.cancel()
         task = null
         doors.clear()
+        pendingTransitions.clear()
+        tickCounter = 0L
         HandlerList.unregisterAll(this)
     }
 
@@ -116,12 +136,14 @@ object CastleDoorManager : Listener {
     fun onBlockBreak(event: RebarBlockBreakEvent) {
         val door = event.rebarBlock as? CastleDoorBlock ?: return
         doors.remove(door)
+        pendingTransitions.remove(door)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockUnload(event: RebarBlockUnloadEvent) {
         val door = event.rebarBlock as? CastleDoorBlock ?: return
         doors.remove(door)
+        pendingTransitions.remove(door)
     }
 
     private fun register(door: CastleDoorBlock, checkRedstoneNow: Boolean) {
@@ -134,6 +156,10 @@ object CastleDoorManager : Listener {
         // 已加载的常通电门不应在重载/重进时自动再次触发；新放置的门则允许被已有红石信号触发。
         door.wasPowered = if (checkRedstoneNow) isPowered(door.block) else false
         doors.add(door)
+        // 区块加载 / 重启恢复 / 热启用时可能带着未完成的切换时刻重新登记，需重新纳入逐 tick 调度。
+        if (door.transitionAt >= 0L) {
+            pendingTransitions.add(door)
+        }
     }
 
     /** 强充能与弱充能都视为有红石信号（含红石粉、拉杆所在方块等弱充能场景）。 */
@@ -162,8 +188,14 @@ object CastleDoorManager : Listener {
     internal fun tryActivate(door: CastleDoorBlock): Boolean {
         if (door.vanished || door.active) return false
         door.active = true
-        door.transitionAt = door.block.world.fullTime + activationDelay()
+        scheduleTransition(door, door.block.world.fullTime + activationDelay())
         return true
+    }
+
+    /** 为门安排下一次状态切换时刻，并确保其进入逐 tick 待切换集合。 */
+    private fun scheduleTransition(door: CastleDoorBlock, deadline: Long) {
+        door.transitionAt = deadline
+        pendingTransitions.add(door)
     }
 
     private fun activationDelay(): Long =
@@ -172,35 +204,75 @@ object CastleDoorManager : Listener {
     // ---- 每 tick 调度 ----
 
     private fun tick() {
-        if (doors.isEmpty()) return
+        if (doors.isEmpty() && pendingTransitions.isEmpty()) return
+        tickCounter++
+
+        // 状态切换仍逐 tick 推进，只遍历待切换的门。
+        advanceTransitions()
+
+        // 静止门的红石检测降频为每 POWER_CHECK_INTERVAL_TICKS tick 一次。
+        if (tickCounter % POWER_CHECK_INTERVAL_TICKS == 0L) {
+            pollRedstone()
+        }
+    }
+
+    /** 推进所有 `transitionAt >= 0` 的门的状态切换。 */
+    private fun advanceTransitions() {
+        if (pendingTransitions.isEmpty()) return
+        for (door in pendingTransitions) {
+            try {
+                if (!door.isChunkLoaded) {
+                    // 区块已卸载：从两个集合移除，等待 onBlockLoad 重新登记。
+                    pendingTransitions.remove(door)
+                    doors.remove(door)
+                    continue
+                }
+                if (door.transitionAt < 0L) {
+                    // 无待处理切换（例如恢复出现分支已清空）：只需移出待切换集合。
+                    pendingTransitions.remove(door)
+                    continue
+                }
+                val block = door.block
+                if (block.world.fullTime >= door.transitionAt) {
+                    processTransition(door)
+                }
+            } catch (error: Exception) {
+                doors.remove(door)
+                pendingTransitions.remove(door)
+                VeryManyUtilitesAddon.instance.logger.warning(
+                    "处理城堡门时出错（${door.block.location}）: ${error.message}"
+                )
+            }
+        }
+    }
+
+    /** 按 [POWER_CHECK_INTERVAL_TICKS] 轮询静止门的红石上升沿。 */
+    private fun pollRedstone() {
         for (door in doors) {
             try {
                 if (!door.isChunkLoaded) {
                     doors.remove(door)
+                    pendingTransitions.remove(door)
                     continue
                 }
-                val block = door.block
 
                 // 红石：只在信号上升沿触发（对应暮色 neighborChanged 中的 hasNeighborSignal）。
                 // 同时接受强充能与弱充能。
                 //
                 // 暮色森林只在「邻居变化」时检查红石（neighborChanged），门自身状态变化不会再次触发。
-                // 这里改成逐 tick 轮询，必须额外排除激活 / 消失阶段，否则门恢复成可充能方块的那一 tick
+                // 这里改成分频轮询，必须额外排除激活 / 消失阶段，否则门恢复成可充能方块的那一 tick
                 // 会被误判为上升沿，导致门刚恢复就再次消失（与暮色原始行为不符）。
                 if (!door.vanished && !door.active) {
+                    val block = door.block
                     val powered = isPowered(block)
                     if (powered && !door.wasPowered) {
                         tryActivate(door)
                     }
                     door.wasPowered = powered
                 }
-
-                val deadline = door.transitionAt
-                if (deadline >= 0L && block.world.fullTime >= deadline) {
-                    processTransition(door)
-                }
             } catch (error: Exception) {
                 doors.remove(door)
+                pendingTransitions.remove(door)
                 VeryManyUtilitesAddon.instance.logger.warning(
                     "处理城堡门时出错（${door.block.location}）: ${error.message}"
                 )
@@ -211,6 +283,7 @@ object CastleDoorManager : Listener {
     /** 对应暮色森林 `CastleDoorBlock.tick` 的两阶段状态机。 */
     private fun processTransition(door: CastleDoorBlock) {
         door.transitionAt = -1L
+        pendingTransitions.remove(door)
         val block = door.block
         val world = block.world
 
@@ -226,10 +299,11 @@ object CastleDoorManager : Listener {
                 // 门刚恢复就再次消失。暮色森林不存在该问题，因为它的门在消失期间依然是原方块，
                 // 不会因为自身状态变化产生新的红石边沿。
                 door.wasPowered = true
+                // 最终恢复出现分支：transitionAt 保持 -1，不再重新加入 pendingTransitions。
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
-                door.transitionAt = world.fullTime + activationDelay()
+                scheduleTransition(door, world.fullTime + activationDelay())
             }
             playReappearSound(block)
             return
@@ -242,7 +316,7 @@ object CastleDoorManager : Listener {
         door.active = false
         block.setType(Material.STRUCTURE_VOID, false)
         door.showVanishedMarker()
-        door.transitionAt = world.fullTime + VANISH_TICKS
+        scheduleTransition(door, world.fullTime + VANISH_TICKS)
         playVanishSound(block)
 
         // 触发相邻的城堡门（暮色森林 `checkAndActivateCastleDoor`：所有相邻城堡门都会一起消失，
