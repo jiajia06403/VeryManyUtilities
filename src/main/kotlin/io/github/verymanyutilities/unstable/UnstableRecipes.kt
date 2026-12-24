@@ -23,6 +23,12 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * Rebar 0.48 起 `ShapedRebarRecipe` 自动生成的 Bukkit 配方对非原版 `ItemChoice` 使用
  * `RecipeChoice.predicateChoice`（按 `ItemChoice` 模糊匹配），因此分割徽章槽位可直接匹配
  * 未激活 / 已激活 / 伪逆三种状态，不再需要旧版的 `MaterialChoice(PAPER)` dummy 配方 hack。
+ *
+ * 原版材料槽位必须用 `addFuzzy`（只校验材质 + 非 Rebar 物品）而不能用 `addExact`：
+ * Rebar 会把本配方整条注册成 `PredicateChoice`，而 `addExact` 生成的 `DefaultComponentsPredicate`
+ * 要求 `componentsPatch` 为空——铁锭 / 金粒 / 钻石只要带任何组件（改名、LORE，
+ * 或经 `ItemStack.serializeAsBytes` 序列化往返取出的物品）原版配方匹配就会直接失败，
+ * 导致 `PrepareItemCraftEvent.getRecipe()` 为 null、结果槽为空。
  */
 object UnstableRecipes {
 
@@ -39,8 +45,9 @@ object UnstableRecipes {
         return ItemChoice.builder().addFuzzy(ItemTypeWrapper(schema)).build()
     }
 
+    // 只按材质模糊匹配（且排除同材质的 Rebar 物品）；不要改用 addExact，见文件头注释。
     private fun vanilla(material: Material): ItemChoice =
-        ItemChoice.builder().addExact(ItemTypeWrapper.Vanilla(material)).build()
+        ItemChoice.builder().addFuzzy(ItemTypeWrapper.Vanilla(material)).build()
 
     private fun registerSigilMetalRecipes(sigil: ItemChoice) {
         val ingot = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT]?.createNewItemStack() ?: return

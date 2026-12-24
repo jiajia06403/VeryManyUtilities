@@ -132,7 +132,8 @@ object Unstable {
         val metal = ItemChoice.builder()
             .addFuzzy(ItemTypeWrapper(RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT] ?: return))
             .build()
-        val obsidian = ItemChoice.builder().addExact(ItemTypeWrapper.Vanilla(Material.OBSIDIAN)).build()
+        // 原版材料同样只按材质模糊匹配，避免改名 / 带 LORE / 序列化往返的黑曜石让整条配方匹配失败。
+        val obsidian = ItemChoice.builder().addFuzzy(ItemTypeWrapper.Vanilla(Material.OBSIDIAN)).build()
 
         // 治愈之斧：3 锭 + 2 黑曜石
         registerTool("healing_axe", VmuKeys.HEALING_AXE, listOf("MM ", "MO ", "MO "), metal, obsidian)

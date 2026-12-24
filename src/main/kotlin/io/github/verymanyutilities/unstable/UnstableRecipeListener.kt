@@ -1,8 +1,8 @@
 package io.github.verymanyutilities.unstable
 
-import io.github.verymanyutilities.VmuKeys
+import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.research.Research.Companion.canCraft
-import org.bukkit.Keyed
+import io.github.verymanyutilities.VmuKeys
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.entity.Player
@@ -23,12 +23,20 @@ import org.bukkit.plugin.Plugin
  * - 结果在 `HIGHEST` 覆盖（Rebar 在 `LOWEST` 完成研究与宽匹配），返还放在 `MONITOR`。
  *
  * 配方形状是 3 行 1 列，可放在 3×3 合成表的任意一列，因此按列扫描矩阵而不是写死槽位。
+ *
+ * 识别方式：直接按合成格内容判定（徽章在中间 + 上方铁锭 / 金粒 + 下方钻石，其余格为空），
+ * 不依赖 `event.recipe`。
+ * 1. 原版 / Rebar 的配方匹配可能因物品带组件（改名、LORE、序列化往返）而失败，此时
+ *    `event.recipe` 为 null，Rebar 的兜底匹配也不会执行，只能由本监听器按矩阵重算结果；
+ * 2. 旧实现拿 `event.recipe.key` 的完整路径（`crafting/sigil_metal`）去比裸名
+ *    （`sigil_metal`），永远不相等，导致本监听器整段失效（徽章不返还、次数不扣、未激活徽章照常可合成）。
  */
 object UnstableRecipeListener : Listener {
 
     private enum class Action { NONE, METAL, NUGGET }
 
-    private data class Column(val top: ItemStack?, val middle: ItemStack?)
+    /** 命中的配方：动作、徽章格与顶部材料格。 */
+    private data class Match(val action: Action, val sigil: ItemStack, val top: ItemStack)
 
     fun initialize(plugin: Plugin) {
         HandlerList.unregisterAll(this)
@@ -38,22 +46,17 @@ object UnstableRecipeListener : Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
         val matrix = event.inventory.matrix
-        val action = resolveAction(event.recipe as? Keyed)
-        if (action == Action.NONE) return
+        // 只处理本模块的配方形状；其他配方（包括原版配方）不触碰。
+        val match = match(matrix) ?: return
+        val state = DivisionSigilItem.stateOf(match.sigil)
 
-        val column = sigilColumn(matrix) ?: return
-        val sigil = column.middle
-        val state = DivisionSigilItem.stateOf(sigil)
-        val top = column.top?.type
-
-        val outcome: Pair<ItemStack?, NamespacedKey?> = when (action) {
+        val outcome: Pair<ItemStack?, NamespacedKey?> = when (match.action) {
             Action.METAL, Action.NUGGET -> when {
                 state == DivisionSigilItem.STATE_INACTIVE -> null to null
-                action == Action.NUGGET -> UnstableMetals.nugget() to VmuKeys.UNSTABLE_NUGGET
-                state == DivisionSigilItem.STATE_PSEUDO && top == Material.IRON_INGOT ->
+                match.action == Action.NUGGET -> UnstableMetals.nugget() to VmuKeys.UNSTABLE_NUGGET
+                state == DivisionSigilItem.STATE_PSEUDO && match.top.type == Material.IRON_INGOT ->
                     UnstableMetals.mobiusIngot() to VmuKeys.MOBIUS_INGOT
-                top == Material.IRON_INGOT -> UnstableMetals.freshIngot() to VmuKeys.UNSTABLE_INGOT
-                else -> null to null
+                else -> UnstableMetals.freshIngot() to VmuKeys.UNSTABLE_INGOT
             }
 
             Action.NONE -> null to null
@@ -70,46 +73,55 @@ object UnstableRecipeListener : Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onCraftPre(event: CraftItemEvent) {
-        if (resolveAction(event.recipe as? Keyed) == Action.NONE) return
+        if (match(event.inventory.matrix) == null) return
         // 这些配方涉及徽章次数消耗与返还，禁止 shift 批量合成。
         if (event.isShiftClick) event.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onCraft(event: CraftItemEvent) {
-        val matrix = event.inventory.matrix
-        if (resolveAction(event.recipe as? Keyed) == Action.NONE) return
-        val sigil = sigilColumn(matrix)?.middle ?: return
-
+        val match = match(event.inventory.matrix) ?: return
         val player = event.whoClicked as? Player ?: return
-        val consumed = DivisionSigilItem.consumeUse(sigil)
+        val consumed = DivisionSigilItem.consumeUse(match.sigil)
         val leftovers = player.inventory.addItem(consumed)
         leftovers.values.forEach { over -> player.world.dropItem(player.location, over) }
     }
 
     /**
-     * 判定当前矩阵要做哪种操作。
+     * 按 3×3 合成格内容识别不稳定金属系列配方（3 行 1 列，可位于任意列，其余格必须为空）。
      *
-     * 只处理我们注册的金属 / 粒配方 key（避免任意排列被误判）。
+     * 材料判定与原配方一致：徽章任意状态均可，顶部材料 / 钻石必须是原版材质（排除同材质 Rebar 物品，
+     * 例如以不稳定金属锭冒充铁锭）；材料上的改名、LORE 等组件不影响识别。
      */
-    private fun resolveAction(recipe: Keyed?): Action {
-        val key = recipe?.key ?: return Action.NONE
-        if (key.namespace != VmuKeys.DIVISION_SIGIL.namespace) return Action.NONE
-        return when (key.key) {
-            UnstableRecipes.METAL_RECIPE -> Action.METAL
-            UnstableRecipes.NUGGET_RECIPE -> Action.NUGGET
-            else -> Action.NONE
-        }
-    }
-
-    /** 返回中间格是分割徽章的那一列（3 行 1 列，可位于任意列偏移）。 */
-    private fun sigilColumn(matrix: Array<ItemStack?>): Column? {
+    private fun match(matrix: Array<ItemStack?>): Match? {
+        if (matrix.size != 9) return null
         for (c in 0..2) {
-            val middle = matrix.getOrNull(c + 3)
-            if (DivisionSigilItem.isSigil(middle)) {
-                return Column(matrix.getOrNull(c), middle)
+            val top = matrix[c]?.takeUnless { it.isEmpty } ?: continue
+            val middle = matrix[c + 3]?.takeUnless { it.isEmpty } ?: continue
+            val bottom = matrix[c + 6]?.takeUnless { it.isEmpty } ?: continue
+            if (!DivisionSigilItem.isSigil(middle)) continue
+            if (!isVanilla(bottom, Material.DIAMOND)) continue
+
+            val action = when {
+                isVanilla(top, Material.IRON_INGOT) -> Action.METAL
+                isVanilla(top, Material.GOLD_NUGGET) -> Action.NUGGET
+                else -> continue
             }
+            if (!othersEmpty(matrix, c)) continue
+            return Match(action, middle, top)
         }
         return null
     }
+
+    private fun othersEmpty(matrix: Array<ItemStack?>, column: Int): Boolean {
+        for (i in 0..8) {
+            if (i == column || i == column + 3 || i == column + 6) continue
+            val stack = matrix[i]
+            if (stack != null && !stack.isEmpty) return false
+        }
+        return true
+    }
+
+    private fun isVanilla(stack: ItemStack, material: Material): Boolean =
+        stack.type == material && !RebarItem.isRebarItem(stack)
 }
