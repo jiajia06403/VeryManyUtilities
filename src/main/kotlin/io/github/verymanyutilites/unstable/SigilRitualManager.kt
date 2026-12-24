@@ -81,9 +81,7 @@ object SigilRitualManager : Listener {
         val required: Int = TOTAL_OFFERINGS,
         val missingItems: List<Material> = emptyList(),
         val missingPotions: Int = 0,
-        val currentEffects: List<Component> = emptyList(),
         val missingDiscs: Int = 0,
-        val missingClassicDiscs: List<Material> = emptyList(),
     ) {
         val ok: Boolean get() = present && count >= required
     }
@@ -135,12 +133,6 @@ object SigilRitualManager : Listener {
         Material.DIRT, Material.GRASS_BLOCK, Material.SAND, Material.GRAVEL, Material.CLAY,
         Material.COAL_ORE, Material.IRON_ORE, Material.GOLD_ORE, Material.REDSTONE_ORE,
         Material.DIAMOND_ORE, Material.EMERALD_ORE, Material.LAPIS_ORE,
-    )
-    private val classicDiscs = listOf(
-        Material.MUSIC_DISC_13, Material.MUSIC_DISC_CAT, Material.MUSIC_DISC_BLOCKS,
-        Material.MUSIC_DISC_CHIRP, Material.MUSIC_DISC_FAR, Material.MUSIC_DISC_MALL,
-        Material.MUSIC_DISC_MELLOHI, Material.MUSIC_DISC_STAL, Material.MUSIC_DISC_STRAD,
-        Material.MUSIC_DISC_WARD, Material.MUSIC_DISC_11, Material.MUSIC_DISC_WAIT,
     )
 
     private val altarRedstoneOffsets = listOf(
@@ -425,12 +417,10 @@ object SigilRitualManager : Listener {
             present = true,
             count = effects.size.coerceAtMost(TOTAL_OFFERINGS),
             missingPotions = (TOTAL_OFFERINGS - effects.size).coerceAtLeast(0),
-            currentEffects = effects.values.take(TOTAL_OFFERINGS)
-                .map { Component.translatable(it.translationKey()) },
         )
     }
 
-    /** 12 张不同的音乐唱片；同时列出经典 12 张中尚未放入的唱片作为提示。 */
+    /** 12 张不同的音乐唱片。 */
     private fun westReport(present: Boolean, inv: Inventory?): ChestReport {
         if (!present) return ChestReport(false, 0)
         val types = inv?.contents?.filterNotNull()?.map { it.type }
@@ -439,7 +429,6 @@ object SigilRitualManager : Listener {
             present = true,
             count = types.size.coerceAtMost(TOTAL_OFFERINGS),
             missingDiscs = (TOTAL_OFFERINGS - types.size).coerceAtLeast(0),
-            missingClassicDiscs = classicDiscs.filter { it !in types },
         )
     }
 
@@ -463,32 +452,16 @@ object SigilRitualManager : Listener {
     private fun t(key: String, vararg args: RebarArgument): Component =
         Component.translatable("verymanyutilites.message.sigil.$key", *args)
 
-    /** 将世界时间转为 HH:MM（0 tick = 06:00，18000 tick = 00:00）。 */
-    private fun formatWorldTime(ticks: Long): String {
-        val time = Math.floorMod(ticks, 24000L)
-        val hours = ((time / 1000L) + 6L) % 24L
-        val minutes = ((time % 1000L) * 60L) / 1000L
-        return "%02d:%02d".format(hours, minutes)
-    }
-
-    private fun midnightWindowText(): String {
-        val window = UnstableConfig.settings.midnightWindow.toLong()
-        return "${formatWorldTime(18000L - window)}–${formatWorldTime(18000L + window)}"
-    }
-
     // ---- 激活仪式：Shift+右键附魔台逐项提示 ----
 
     private fun sendAltarStatus(player: Player, altar: Block) {
         val settings = UnstableConfig.settings
         val status = inspectAltar(altar, settings.ritualLightThreshold)
-        val window = midnightWindowText()
         player.sendMessage(t("altar_header"))
         player.sendMessage(
             t(
                 "altar_time",
                 arg("status", flag(status.timeOk)),
-                arg("window", window),
-                arg("time", formatWorldTime(altar.world.time)),
             )
         )
         player.sendMessage(
@@ -525,7 +498,7 @@ object SigilRitualManager : Listener {
         )
         when {
             status.valid -> player.sendMessage(t("altar_ready"))
-            status.structureOk -> player.sendMessage(t("altar_only_time", arg("window", window)))
+            status.structureOk -> player.sendMessage(t("altar_only_time"))
             else -> player.sendMessage(t("altar_not_ready"))
         }
     }
@@ -578,28 +551,12 @@ object SigilRitualManager : Listener {
                 val missing = joinNames(report.missingItems.map(::materialName))
                 player.sendMessage(t("${prefix}_missing", arg("missing", missing)))
             }
-            "east" -> {
-                val current = if (report.currentEffects.isEmpty()) t("pseudo_east_no_effects")
-                else joinNames(report.currentEffects)
-                player.sendMessage(
-                    t(
-                        "pseudo_east_missing",
-                        arg("missing", report.missingPotions),
-                        arg("current", current),
-                    )
-                )
-            }
-            "west" -> {
-                val missingClassic = if (report.missingClassicDiscs.isEmpty()) t("pseudo_west_no_classic")
-                else joinNames(report.missingClassicDiscs.map(::materialName))
-                player.sendMessage(
-                    t(
-                        "pseudo_west_missing",
-                        arg("missing", report.missingDiscs),
-                        arg("classic", missingClassic),
-                    )
-                )
-            }
+            "east" -> player.sendMessage(
+                t("pseudo_east_missing", arg("missing", report.missingPotions))
+            )
+            "west" -> player.sendMessage(
+                t("pseudo_west_missing", arg("missing", report.missingDiscs))
+            )
         }
     }
 
