@@ -90,10 +90,15 @@ object CastleDoorRecipeListener : Listener {
         leftovers.values.forEach { over -> player.world.dropItem(player.location, over) }
     }
 
-    /** 去掉 Rebar 的 dummy 配方前缀，拿到我们注册的配方 key。 */
+    /**
+     * 去掉 Rebar 的 dummy 配方前缀与统一的 `crafting/` 目录前缀，拿到我们注册的配方名。
+     *
+     * Rebar 的 dummy key 形如 `internal_dummy_crafting/castle_door_fill`（直接拼接原始 key），
+     * 而本 addon 的配方 key 统一带 `crafting/` 前缀，需两层都剥掉才能与常量比较。
+     */
     private fun normalizeKey(keyed: Keyed?): NamespacedKey? {
         val key = keyed?.key ?: return null
-        val raw = key.key.removePrefix(DUMMY_PREFIX)
-        return if (raw == key.key) key else NamespacedKey(key.namespace, raw)
+        val raw = key.key.removePrefix(DUMMY_PREFIX).removePrefix("crafting/")
+        return NamespacedKey(key.namespace, raw)
     }
 }
