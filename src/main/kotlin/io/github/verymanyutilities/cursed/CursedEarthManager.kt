@@ -14,6 +14,7 @@ import org.bukkit.GameMode
 import org.bukkit.GameRules
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.util.BoundingBox
 import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
@@ -62,6 +63,9 @@ object CursedEarthManager : Listener {
     /** 每个处于光照下的诅咒之土首次进入光照的世界刻（用于计算退化时间，与抽样频率无关）。 */
     private val lightProgress = ConcurrentHashMap<CursedBlockPoint, Long>()
 
+    /** 每个方块下一次允许刷怪的世界刻（刷怪后进入冷却，避免单块高频刷怪）。 */
+    private val spawnCooldownUntil = ConcurrentHashMap<CursedBlockPoint, Long>()
+
     private val random = Random.Default
 
     private var task: BukkitTask? = null
@@ -72,6 +76,7 @@ object CursedEarthManager : Listener {
         task = null
         blocks.clear()
         lightProgress.clear()
+        spawnCooldownUntil.clear()
         BiomeSpawnTable.clear()
         HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
@@ -92,6 +97,7 @@ object CursedEarthManager : Listener {
         task = null
         blocks.clear()
         lightProgress.clear()
+        spawnCooldownUntil.clear()
         BiomeSpawnTable.clear()
         HandlerList.unregisterAll(this)
     }
@@ -142,6 +148,7 @@ object CursedEarthManager : Listener {
         val point = CursedBlockPoint(block.world.uid, block.x, block.y, block.z)
         blocks.remove(point)
         lightProgress.remove(point)
+        spawnCooldownUntil.remove(point)
     }
 
     // ---- 周期逻辑 ----
@@ -171,6 +178,7 @@ object CursedEarthManager : Listener {
             if (BlockStorage.get(block) !is CursedEarthBlock) {
                 blocks.remove(point)
                 lightProgress.remove(point)
+                spawnCooldownUntil.remove(point)
                 continue
             }
 
@@ -187,14 +195,22 @@ object CursedEarthManager : Listener {
                         spreadBudget--
                     }
                 }
-                spawnCandidates.add(point)
+                val cooldownUntil = spawnCooldownUntil[point]
+                if (cooldownUntil == null || world.fullTime >= cooldownUntil) {
+                    if (cooldownUntil != null) spawnCooldownUntil.remove(point)
+                    spawnCandidates.add(point)
+                }
             }
         }
 
         if (spawnCandidates.isEmpty()) return
         val selected = spawnCandidates.shuffled(random).take(CursedEarthConfig.MAX_BLOCKS_PER_CYCLE)
+        var groupsLeft = CursedEarthConfig.MAX_SPAWN_GROUPS_PER_CYCLE
         for (point in selected) {
-            trySpawnAt(point, settings, enemyCounts)
+            if (groupsLeft <= 0) break
+            if (trySpawnAt(point, settings, enemyCounts)) {
+                groupsLeft--
+            }
         }
     }
 
@@ -316,37 +332,41 @@ object CursedEarthManager : Listener {
         point: CursedBlockPoint,
         settings: CursedEarthConfig.CursedEarthSettings,
         enemyCounts: MutableMap<UUID, Int>,
-    ) {
-        val world = Bukkit.getWorld(point.worldId) ?: return
-        if (world.difficulty == Difficulty.PEACEFUL) return
-        if (!world.getGameRuleValue(GameRules.SPAWN_MOBS)) return
-        if (!world.isChunkLoaded(point.x shr 4, point.z shr 4)) return
+    ): Boolean {
+        val world = Bukkit.getWorld(point.worldId) ?: return false
+        if (world.difficulty == Difficulty.PEACEFUL) return false
+        if (!world.getGameRuleValue(GameRules.SPAWN_MOBS)) return false
+        if (!world.isChunkLoaded(point.x shr 4, point.z shr 4)) return false
 
         // 方块仍在且仍是诅咒之土；否则清理陈旧记录。
         val block = world.getBlockAt(point.x, point.y, point.z)
         if (BlockStorage.get(block) !is CursedEarthBlock) {
             blocks.remove(point)
-            return
+            spawnCooldownUntil.remove(point)
+            return false
         }
 
         // 上方必须是空气/可替换方块，且不能是液体。
         val above = block.getRelative(BlockFace.UP)
-        if (!above.isReplaceable || above.isLiquid) return
+        if (!above.isReplaceable || above.isLiquid) return false
         // 二次确认黑暗中（避免本周期内刚被点亮）。
-        if (above.getLightLevel().toInt() > settings.lightThreshold) return
+        if (above.getLightLevel().toInt() > settings.lightThreshold) return false
+        // 上方空间已有实体（怪物、玩家等）时不刷怪，避免同一格叠刷。
+        if (isSpaceOccupied(world, above)) return false
 
         val entries = resolveSpawnTable(world, above, settings)
-        if (entries.isEmpty()) return
+        if (entries.isEmpty()) return false
 
-        val spawnLocation = Location(world, point.x + 0.5, point.y + 1.0, point.z + 0.5)
+        val baseLocation = Location(world, point.x + 0.5, point.y + 1.0, point.z + 0.5)
         // 不再检查附近是否有玩家：只要区块已加载且处于黑暗中，无论玩家是否在附近都会刷怪。
         // 同一世界每周期只统计一次敌对生物数量，避免每个候选块重复大半径扫描。
         var enemyCount = enemyCounts.getOrPut(point.worldId) {
-            world.getNearbyLivingEntities(spawnLocation, CursedEarthConfig.MOB_CAP_RADIUS) { it is Enemy }.size
+            world.getNearbyLivingEntities(baseLocation, CursedEarthConfig.MOB_CAP_RADIUS) { it is Enemy }.size
         }
 
+        var spawnedAny = false
         repeat(CursedEarthConfig.ATTEMPTS_PER_BLOCK) {
-            if (enemyCount >= CursedEarthConfig.MOB_CAP) return
+            if (enemyCount >= CursedEarthConfig.MOB_CAP) return spawnedAny
             val entry = pickWeighted(entries)
             val groupCount = if (entry.minCount == entry.maxCount) {
                 entry.minCount
@@ -355,12 +375,42 @@ object CursedEarthManager : Listener {
             }.coerceAtLeast(1)
 
             repeat(groupCount) {
-                if (enemyCount >= CursedEarthConfig.MOB_CAP) return
-                if (spawnMob(world, spawnLocation, entry.type)) {
+                if (enemyCount >= CursedEarthConfig.MOB_CAP) return spawnedAny
+                val location = findFreeSpawnLocation(world, baseLocation) ?: return spawnedAny
+                if (spawnMob(world, location, entry.type)) {
                     enemyCount++
+                    spawnedAny = true
                 }
             }
         }
+        if (spawnedAny) {
+            spawnCooldownUntil[point] = world.fullTime +
+                random.nextLong(CursedEarthConfig.SPAWN_COOLDOWN_MIN_TICKS, CursedEarthConfig.SPAWN_COOLDOWN_MAX_TICKS + 1)
+        }
+        return spawnedAny
+    }
+
+    /** 方块对应的空间是否已被任意实体碰撞箱占据。 */
+    private fun isSpaceOccupied(world: World, above: Block): Boolean {
+        val center = Location(world, above.x + 0.5, above.y + 0.5, above.z + 0.5)
+        return world.getNearbyEntities(center, 1.0, 1.0, 1.0).any {
+            it.isValid && it.boundingBox.overlaps(above.boundingBox)
+        }
+    }
+
+    /** 在方块内随机取一个不与现有实体碰撞箱重叠的刷怪点；找不到则返回 null。 */
+    private fun findFreeSpawnLocation(world: World, base: Location): Location? {
+        repeat(CursedEarthConfig.SPAWN_LOCATION_TRIES) {
+            val x = base.x + random.nextDouble(-CursedEarthConfig.SPAWN_OFFSET, CursedEarthConfig.SPAWN_OFFSET)
+            val z = base.z + random.nextDouble(-CursedEarthConfig.SPAWN_OFFSET, CursedEarthConfig.SPAWN_OFFSET)
+            val candidate = Location(world, x, base.y, z, random.nextFloat() * 360f, 0f)
+            val box = BoundingBox(x - BODY_HALF_WIDTH, base.y, z - BODY_HALF_WIDTH, x + BODY_HALF_WIDTH, base.y + BODY_HEIGHT, z + BODY_HALF_WIDTH)
+            val blocked = world.getNearbyEntities(candidate, 0.8, 1.0, 0.8).any {
+                it.isValid && it.boundingBox.overlaps(box)
+            }
+            if (!blocked) return candidate
+        }
+        return null
     }
 
     private fun resolveSpawnTable(
@@ -409,4 +459,8 @@ object CursedEarthManager : Listener {
 
     /** 周期伤害前把原版受伤冷却压到的上限（tick）。 */
     private const val DAMAGE_COOLDOWN_TICKS = 10
+
+    /** 刷怪位置碰撞检测用的通用生物包围盒半宽（格）与高度（格）。 */
+    private const val BODY_HALF_WIDTH = 0.3
+    private const val BODY_HEIGHT = 1.9
 }

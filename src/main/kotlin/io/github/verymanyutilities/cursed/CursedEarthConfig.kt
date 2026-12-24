@@ -23,11 +23,24 @@ object CursedEarthConfig {
     /** 主周期（tick）：刷怪、蔓延、光照转化检查都按这个间隔执行。 */
     const val INTERVAL_TICKS = 10L
 
-    /** 每个周期最多随机挑选多少个方块尝试刷怪。 */
-    const val MAX_BLOCKS_PER_CYCLE = 32
+    /** 每个周期最多尝试刷怪的方块数（按随机顺序尝试，成功刷怪达到上限后停止）。 */
+    const val MAX_BLOCKS_PER_CYCLE = 8
+
+    /** 每个周期最多成功刷出几组生物（即每个方块最多触发一次刷怪）。 */
+    const val MAX_SPAWN_GROUPS_PER_CYCLE = 1
 
     /** 每个被选中方块每周期最多尝试生成几组生物。 */
     const val ATTEMPTS_PER_BLOCK = 1
+
+    /** 单个方块成功刷怪后的冷却范围（tick），避免同一方块持续刷怪。 */
+    const val SPAWN_COOLDOWN_MIN_TICKS = 200L
+    const val SPAWN_COOLDOWN_MAX_TICKS = 600L
+
+    /** 单只生物刷怪位置在方块内的最大随机偏移（格）。 */
+    const val SPAWN_OFFSET = 0.35
+
+    /** 为一只生物寻找不重叠刷怪位置的最大重试次数。 */
+    const val SPAWN_LOCATION_TRIES = 4
 
     /** 敌对生物上限统计半径（格）。 */
     const val MOB_CAP_RADIUS = 64.0
