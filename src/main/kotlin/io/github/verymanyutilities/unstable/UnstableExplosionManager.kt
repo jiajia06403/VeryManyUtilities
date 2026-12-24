@@ -24,7 +24,6 @@ import org.bukkit.event.player.PlayerDropItemEvent
 import org.bukkit.event.world.EntitiesLoadEvent
 import org.bukkit.event.world.EntitiesUnloadEvent
 import org.bukkit.inventory.CraftingInventory
-import org.bukkit.inventory.ItemStack
 import org.bukkit.scheduler.BukkitTask
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -51,6 +50,7 @@ object UnstableExplosionManager : Listener {
     /** 容器扫描间隔（按 [checkExpired] 调用次数计，4 次即 20 tick）。 */
     private const val CONTAINER_SCAN_INTERVAL = 4
 
+    private var plugin: VeryManyUtilitiesAddon? = null
     private var task: BukkitTask? = null
     private var containerScanCounter = 0
 
@@ -58,6 +58,7 @@ object UnstableExplosionManager : Listener {
     private val trackedItems: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
     fun initialize(plugin: VeryManyUtilitiesAddon) {
+        this.plugin = plugin
         task?.cancel()
         HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
@@ -77,40 +78,26 @@ object UnstableExplosionManager : Listener {
     fun shutdown() {
         task?.cancel()
         task = null
+        plugin = null
         trackedItems.clear()
         HandlerList.unregisterAll(this)
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    /**
+     * 金属锭丢掷时立即引爆。
+     *
+     * 不取消事件：取消会让 Paper 把物品塞回背包（创造模式客户端已先清掉本地槽位，取消后
+     * 服务端又把物品放回，表现为物品还在包里）。让原版照常把物品移出背包，掉落物实体
+     * 在事件结束后才加入世界，故下一 tick 再移除，避免残留在地面可被拾取。
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onDrop(event: PlayerDropItemEvent) {
         val item = event.itemDrop
-        val stack = item.itemStack
-        if (!UnstableMetals.isIngot(stack)) return
-        event.isCancelled = true
-        // 取消掉落后再引爆，避免原物品留在地上。
-        item.remove()
-        // 生存模式服务端在触发事件前已把物品移出快捷栏；创造模式走创造槽位包，
-        // 取消事件不会清掉服务端槽位，需手动移除，否则金属锭会留在背包里。
-        if (event.player.gameMode == GameMode.CREATIVE) {
-            consumeIngot(event.player, stack)
-        }
-        detonate(event.player.location)
-    }
-
-    /** 从玩家背包移除与 [dropped] 匹配的一个不稳定金属锭（找不到时退而移除首个金属锭）。 */
-    private fun consumeIngot(player: Player, dropped: ItemStack) {
-        val inventory = player.inventory
-        var fallback = -1
-        for (slot in 0 until inventory.size) {
-            val stack = inventory.getItem(slot) ?: continue
-            if (!UnstableMetals.isIngot(stack)) continue
-            if (stack.isSimilar(dropped)) {
-                inventory.setItem(slot, null)
-                return
-            }
-            if (fallback == -1) fallback = slot
-        }
-        if (fallback != -1) inventory.setItem(fallback, null)
+        if (!UnstableMetals.isIngot(item.itemStack)) return
+        val location = event.player.location
+        val owningPlugin = plugin ?: return
+        owningPlugin.server.scheduler.runTask(owningPlugin, Runnable { item.remove() })
+        detonate(location)
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
