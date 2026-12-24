@@ -186,37 +186,37 @@ item:
   spike_wood:
     name: "木锥刺"
     lore: |-
-      <arrow> <insn>触碰</insn> 造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 不致死
 
   spike_stone:
     name: "石锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 不掉落经验
 
   spike_iron:
     name: "铁锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 不掉落经验
 
   spike_gold:
     name: "金锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 会掉落经验
 
   spike_diamond:
     name: "钻石锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 需要玩家击杀才能出现的战利品也会掉落
 
   spike_creative:
     name: "创造锥刺"
     lore: |-
-      <arrow> 触碰造成 %damage% 点伤害
+      <arrow> 对触碰的实体造成 %damage% 点伤害
       <arrow> 不会掉落战利品
 
   cursed_earth:
