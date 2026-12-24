@@ -28,6 +28,7 @@ import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * 消音器管理器：维护已放置的消音器位置，并为每个在线玩家的 Netty 连接注入出站拦截器。
@@ -96,6 +97,9 @@ object SoundMufflerManager : Listener {
     private val mufflers = ConcurrentHashMap<UUID, CopyOnWriteArrayList<MufflerPoint>>()
     private val playerWorlds = ConcurrentHashMap<UUID, UUID>()
     private val smokeCooldowns = ConcurrentHashMap<MufflerPoint, Long>()
+
+    /** 反射构造替换数据包失败只告警一次，避免每个被消音的声音都刷屏。 */
+    private val cloneFailureLogged = AtomicBoolean(false)
 
     fun initialize(plugin: VeryManyUtilitesAddon) {
         plugin.server.pluginManager.registerEvents(this, plugin)
@@ -287,7 +291,7 @@ object SoundMufflerManager : Listener {
             val newVolume = mutedVolume(currentVolume, factor) ?: return Outcome.Drop
 
             // 同一声音数据包会广播给多个玩家，必须新建数据包，避免共享修改。
-            // 构造失败时只丢弃当前玩家的这一包（静音降级），绝不原地修改共享包。
+            // 构造失败时只丢弃当前玩家的这一包（静音降级），绝不原地修改共享包；首次失败会记录一次警告。
             return cloneWithVolume(msg, isEntityPacket, entity, newVolume)
                 ?.let(Outcome::Replace)
                 ?: Outcome.Drop
@@ -400,23 +404,38 @@ object SoundMufflerManager : Listener {
         return id.substringAfter(':').startsWith(MUSIC_DISC_PREFIX)
     }
 
-    /** 用新的音量构造一个同内容的数据包；失败返回 null。 */
+    /** 用新的音量构造一个同内容的数据包；失败返回 null 并仅在首次失败时记录警告。 */
     private fun cloneWithVolume(msg: Any, isEntityPacket: Boolean, entity: Any?, volume: Float): Any? {
-        return runCatching {
-            val sound = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg) ?: return null
-            val source = Reflect.noArgMethod(msg.javaClass, "getSource")?.invoke(msg) ?: return null
+        return try {
+            val sound = Reflect.noArgMethod(msg.javaClass, "getSound")?.invoke(msg)
+                ?: return failClone(msg, "缺少 getSound 方法")
+            val source = Reflect.noArgMethod(msg.javaClass, "getSource")?.invoke(msg)
+                ?: return failClone(msg, "缺少 getSource 方法")
             val pitch = (Reflect.noArgMethod(msg.javaClass, "getPitch")?.invoke(msg) as? Number)?.toFloat() ?: 1.0f
             val seed = (Reflect.noArgMethod(msg.javaClass, "getSeed")?.invoke(msg) as? Number)?.toLong() ?: 0L
             if (isEntityPacket) {
-                val target = entity ?: return null
-                val ctor = packetConstructor(msg.javaClass, entity = true) ?: return null
+                val target = entity ?: return failClone(msg, "实体声音数据包缺少目标实体")
+                val ctor = packetConstructor(msg.javaClass, entity = true)
+                    ?: return failClone(msg, "未找到实体声音数据包构造器")
                 ctor.newInstance(sound, source, target, volume, pitch, seed)
             } else {
-                val pos = soundPositionOf(msg) ?: return null
-                val ctor = packetConstructor(msg.javaClass, entity = false) ?: return null
+                val pos = soundPositionOf(msg) ?: return failClone(msg, "缺少声音坐标")
+                val ctor = packetConstructor(msg.javaClass, entity = false)
+                    ?: return failClone(msg, "未找到声音数据包构造器")
                 ctor.newInstance(sound, source, pos.first, pos.second, pos.third, volume, pitch, seed)
             }
-        }.getOrNull()
+        } catch (error: Throwable) {
+            failClone(msg, error.message ?: error.javaClass.simpleName)
+        }
+    }
+
+    private fun failClone(msg: Any, reason: String): Any? {
+        if (cloneFailureLogged.compareAndSet(false, true)) {
+            VeryManyUtilitesAddon.instance.logger.warning(
+                "消音器构造替换声音数据包失败（${msg.javaClass.name}: $reason），被消音的声音将直接丢弃；请检查服务端版本与 Mojang 映射是否兼容"
+            )
+        }
+        return null
     }
 
     private fun soundPositionOf(msg: Any): Triple<Double, Double, Double>? {

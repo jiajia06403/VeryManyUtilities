@@ -17,7 +17,7 @@ import kotlin.math.abs
  *
  * 三种状态共用同一个 Rebar 物品 key，状态存于 PDC：
  * - [STATE_INACTIVE]：地牢 / 凋灵掉落，需午夜祭坛献祭激活；
- * - [STATE_ACTIVE]：可使用 [UnstableConfig.UnstableSettings.sigilUses] 次，用于祛附魔与制作不稳定金属；
+ * - [STATE_ACTIVE]：可使用 [UnstableConfig.UnstableSettings.sigilUses] 次，用于制作不稳定金属；
  * - [STATE_PSEUDO]：伪逆徽章，无限耐久，用于制作莫比乌斯"稳定/不稳定"锭。
  *
  * 午夜时未激活徽章会发光（与 ExU 一致，用来判断巫异时刻是否到来）。

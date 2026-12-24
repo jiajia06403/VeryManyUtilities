@@ -20,7 +20,6 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  *
  * - `I / S / D`：铁锭 + 分割徽章(不消耗) + 钻石 → 不稳定金属锭 / 莫比乌斯锭（动态结果，见 [UnstableRecipeListener]）；
  * - `G / S / D`：金粒 + 分割徽章(不消耗) + 钻石 → 不稳定金属粒（安全路线），9 粒 → 稳定锭；
- * - `X / S / B`：任意物品 + 分割徽章 + 书/附魔书 → 祛除附魔后的物品（动态结果，不依赖 Bukkit 配方匹配）；
  * - 5 件工具的配方见 [Unstable]。
  *
  * 注意：Bukkit 的 dummy 配方必须用「材质通配」匹配徽章槽位（`MaterialChoice(PAPER)`），
@@ -31,12 +30,10 @@ object UnstableRecipes {
 
     const val METAL_RECIPE = "sigil_metal"
     const val NUGGET_RECIPE = "sigil_nugget"
-    const val DISENCHANT_RECIPE = "sigil_disenchant"
 
     fun initialize() {
         val sigil = sigilChoice() ?: return
         registerSigilMetalRecipes(sigil)
-        registerDisenchantRecipe(sigil)
     }
 
     private fun sigilChoice(): ItemChoice? {
@@ -78,39 +75,19 @@ object UnstableRecipes {
         )
     }
 
-    private fun registerDisenchantRecipe(sigil: ItemChoice) {
-        val placeholder = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET]?.createNewItemStack() ?: return
-        // 占位形状：X 列用钻石剑代表任意物品，实际由监听器按矩阵重算结果。
-        addShaped(
-            DISENCHANT_RECIPE,
-            placeholder,
-            CraftingRecipeShape.of(
-                mutableMapOf<Char, ItemChoice?>(
-                    'X' to vanilla(Material.DIAMOND_SWORD),
-                    'S' to sigil,
-                    'B' to vanilla(Material.BOOK),
-                ),
-                mutableListOf("X", "S", "B"),
-            ),
-            extraRepresentative = mapOf('X' to Material.DIAMOND_SWORD, 'B' to Material.BOOK),
-        )
-    }
-
     private fun addShaped(
         name: String,
         result: ItemStack,
         shape: CraftingRecipeShape,
-        extraRepresentative: Map<Char, Material> = emptyMap(),
     ) {
         val key = recipeKey(name)
         val bukkit = ShapedRecipe(key, result).apply {
             shape(*shape.pattern.toTypedArray())
             for ((char, choice) in shape.key) {
-                val ingredient: RecipeChoice = when {
-                    char == 'S' -> RecipeChoice.MaterialChoice(Material.PAPER)
-                    extraRepresentative.containsKey(char) ->
-                        RecipeChoice.MaterialChoice(extraRepresentative.getValue(char))
-                    else -> RecipeChoice.MaterialChoice(
+                val ingredient: RecipeChoice = if (char == 'S') {
+                    RecipeChoice.MaterialChoice(Material.PAPER)
+                } else {
+                    RecipeChoice.MaterialChoice(
                         choice.representativeItems.map { it.type }.distinct()
                     )
                 }

@@ -241,7 +241,7 @@ item:
     lore: |-
       <arrow> State: %state%%uses_text%
       <arrow> Cannot be crafted, only found in dungeon chests; useless until activated via the Activation Ritual
-      <arrow> Shift+right-click an enchanting table for ritual requirements; once active: remove enchantments / craft unstable ingots
+      <arrow> Shift+right-click an enchanting table for ritual requirements; once active: craft unstable ingots
       <arrow> Pseudo-Inversion Sigil: sneak-right-click a beacon to begin the stabilization ritual, infinite uses
 
   unstable_ingot:

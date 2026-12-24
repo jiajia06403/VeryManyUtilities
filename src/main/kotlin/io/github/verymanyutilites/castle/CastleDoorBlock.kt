@@ -155,15 +155,16 @@ class CastleDoorBlock(
     override fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
         if (!event.action.isRightClick) return
         if (event.useInteractedBlock() == Event.Result.DENY) return
-        val hand = event.hand ?: return
-        // 交互手持有物品时不触发、不拦截，交给原版放置 / 使用流程。
+        // 仅处理主手：避免主手持物品、副手空手时副手事件触发开门。
+        if (event.hand != EquipmentSlot.HAND) return
+        // 主手持有物品时不触发、不拦截，交给原版放置 / 使用流程。
         if (event.item?.isEmpty == false) return
         val player = event.player
         if (player.gameMode == GameMode.SPECTATOR) return
 
         event.setUseInteractedBlock(Event.Result.DENY)
         if (CastleDoorManager.tryActivate(this)) {
-            player.swingHand(hand)
+            player.swingHand(EquipmentSlot.HAND)
         }
     }
 

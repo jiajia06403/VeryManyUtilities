@@ -6,6 +6,7 @@ import io.github.verymanyutilites.castle.CastleDoor
 import io.github.verymanyutilites.castle.CastleDoorManager
 import io.github.verymanyutilites.compressed.CompressedBlocks
 import io.github.verymanyutilites.cursed.CursedEarth
+import io.github.verymanyutilites.cursed.CursedEarthManager
 import io.github.verymanyutilites.spikes.Spikes
 import io.github.verymanyutilites.spikes.SpikesManager
 import io.github.verymanyutilites.trash.TrashCan
@@ -69,6 +70,7 @@ class VeryManyUtilitesAddon : JavaPlugin(), RebarAddon {
         MagnumTorchManager.shutdown()
         CastleDoorManager.shutdown()
         SpikesManager.shutdown()
+        CursedEarthManager.shutdown()
         Unstable.shutdown()
     }
 }

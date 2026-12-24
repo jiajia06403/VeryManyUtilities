@@ -24,7 +24,8 @@ internal data class BiomeMobEntry(
  *
  * Paper 26.3 将群系刷怪表迁移到了环境属性系统，Bukkit API 没有暴露；
  * 这里沿用项目里消音器的做法，通过反射访问 Mojang 映射的服务端类。
- * 反射失败时返回空列表并只警告一次，由 [CursedEarthManager] 回退到配置列表。
+ * 反射失败或服务端读取异常时返回 `null` 并只警告一次，由 [CursedEarthManager] 回退到配置列表。
+ * 空列表仅表示该群系确实没有敌对生物，不会被显式异常路径产生，也不会被异常路径缓存。
  */
 internal object BiomeSpawnTable {
 
@@ -37,25 +38,37 @@ internal object BiomeSpawnTable {
         cache.clear()
     }
 
-    /** 返回该位置的群系刷怪表；反射失败时返回 null（调用方回退到配置列表）。空列表表示该群系确实没有敌对生物。 */
+    /**
+     * 返回该位置的群系刷怪表；反射失败或服务端返回异常时返回 null（调用方回退到配置列表，且不缓存）。
+     * 空列表表示该群系确实没有敌对生物。
+     */
     fun resolve(world: World, biome: Biome, x: Int, y: Int, z: Int): List<BiomeMobEntry>? {
         val key = CacheKey(world.uid, biome.key.toString())
         cache[key]?.let { return it }
         val entries = try {
             readFromServer(world, x, y, z)
         } catch (error: Throwable) {
-            if (warned.compareAndSet(false, true)) {
-                VeryManyUtilitesAddon.instance.logger.warning(
-                    "读取群系刷怪设定失败，将回退到 cursed_earth.yml 的 mobs 列表: ${error.message}"
-                )
-            }
+            warnOnce(error.message ?: error.javaClass.simpleName)
+            return null
+        }
+        if (entries == null) {
+            warnOnce("服务端未返回有效的群系刷怪设定")
             return null
         }
         cache[key] = entries
         return entries
     }
 
-    private fun readFromServer(world: World, x: Int, y: Int, z: Int): List<BiomeMobEntry> {
+    private fun warnOnce(reason: String) {
+        if (warned.compareAndSet(false, true)) {
+            VeryManyUtilitesAddon.instance.logger.warning(
+                "读取群系刷怪设定失败，将回退到 cursed_earth.yml 的 mobs 列表: $reason"
+            )
+        }
+    }
+
+    /** 返回 null 表示读取异常（调用方回退配置）；返回空列表表示该群系确实没有敌对生物。 */
+    private fun readFromServer(world: World, x: Int, y: Int, z: Int): List<BiomeMobEntry>? {
         // CraftWorld#getHandle -> ServerLevel
         val handle = world.javaClass.getMethod("getHandle").invoke(world)
         // ServerLevel#environmentAttributes -> EnvironmentAttributeSystem
@@ -73,16 +86,17 @@ internal object BiomeSpawnTable {
         val mobSpawnSettings = readerClass
             .getMethod("getValue", attributeClass, blockPosClass)
             .invoke(attributes, attribute, blockPos)
-            ?: return emptyList()
+            ?: return null
 
         val categoryClass = Class.forName("net.minecraft.world.entity.MobCategory")
         val monsterCategory = categoryClass.getField("MONSTER").get(null)
         val weightedList = mobSpawnSettings.javaClass
             .getMethod("getMobsToSpawn", categoryClass)
             .invoke(mobSpawnSettings, monsterCategory)
-            ?: return emptyList()
+            ?: return null
         val weighted = weightedList.javaClass.getMethod("unwrap").invoke(weightedList) as? List<*>
-            ?: return emptyList()
+            ?: return null
+        // 空列表是服务端给出的有效结果（例如蘑菇岛确实没有敌对生物），应被缓存并保持为空。
         if (weighted.isEmpty()) return emptyList()
 
         val weightedClass = Class.forName("net.minecraft.util.random.Weighted")
@@ -123,6 +137,8 @@ internal object BiomeSpawnTable {
                 )
             }
         }
+        // 服务端给出了非空刷怪表却一条都没解析出来，视为读取异常而非“该群系无怪”。
+        if (merged.isEmpty()) return null
         return merged.values.toList()
     }
 }

@@ -41,7 +41,7 @@ import kotlin.random.Random
  * - 黑暗（上方亮度不高于 [CursedEarthConfig.CursedEarthSettings.lightThreshold]）：
  *   - 无视玩家是否在附近，直接在方块上方生成生物；生成列表来自当前维度 + 群系的自然刷怪设定
  *     （反射读取 `NATURAL_MOB_SPAWNS`），不走原版自然刷怪条件，因此也无视光照/卓越火把禁刷范围；
- *   - 自动向周围的普通泥土蔓延。
+ *   - 自动向周围的普通泥土与草方块蔓延。
  * - 光照（阳光/火把/其他光源）：
  *   - 停止刷怪并开始退化：对站在其上方的生物造成伤害、有几率在其上方点燃火焰，持续一段时间后变回普通泥土；
  *   - 火焰本身是光源，会继续照亮周边诅咒之土，加速整片区域消失。
@@ -300,7 +300,8 @@ object CursedEarthManager : Listener {
         if (!world.isChunkLoaded(tx shr 4, tz shr 4)) return false
 
         val target = world.getBlockAt(tx, ty, tz)
-        if (target.type != Material.DIRT) return false
+        // 与文案一致：仅向普通泥土与草方块蔓延。
+        if (target.type != Material.DIRT && target.type != Material.GRASS_BLOCK) return false
         if (BlockStorage.isRebarBlock(target)) return false
 
         val placed = runCatching {
