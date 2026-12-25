@@ -486,10 +486,10 @@ message:
       current: "<gray>当前：<white>%mode%"
       hint: "<green>点击切换排序方式"
       mode:
-        default: "默认（村民顺序）"
-        name: "物品名称"
-        price: "价格"
-        uses: "剩余次数"
+        default: "物品 → 价格 → 库存 → 距离"
+        price: "价格优先"
+        stock: "库存优先"
+        distance: "距离优先"
     filter:
       name: "<yellow>筛选"
       current: "<gray>当前：<white>%mode%"

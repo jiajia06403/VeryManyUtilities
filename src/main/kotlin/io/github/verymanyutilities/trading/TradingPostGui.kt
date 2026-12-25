@@ -6,6 +6,7 @@ import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentLike
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
@@ -48,9 +49,9 @@ internal object TradingPostGui {
 /** 底部排序按钮可切换的排序方式。 */
 private enum class SortMode(val messageKey: String) {
     DEFAULT("sort.mode.default"),
-    NAME("sort.mode.name"),
     PRICE("sort.mode.price"),
-    USES("sort.mode.uses"),
+    STOCK("sort.mode.stock"),
+    DISTANCE("sort.mode.distance"),
 }
 
 /** 底部筛选按钮可切换的筛选条件。 */
@@ -135,17 +136,23 @@ internal class TradingPostSession(
 
     // ---- 排序 / 筛选 ----
 
-    /** 按当前排序方式基于 [entries] 计算展示顺序；数据相同时保持默认顺序（稳定排序）。 */
+    /**
+     * 按当前排序方式基于 [entries] 计算展示顺序；数据相同时保持默认顺序（稳定排序）。
+     * 默认按「物品类型 → 价格 → 库存（剩余次数降序）→ 村民距离」排序；其余方式各以一项优先，并沿用同一组后续依据。
+     */
     private fun sortedOrder(): List<TradeOfferKey> {
-        val sorted = when (sortMode) {
-            SortMode.DEFAULT -> entries
-            SortMode.NAME -> entries.sortedWith(compareBy { sortName(it) })
-            SortMode.PRICE -> entries.sortedWith(
-                compareBy<TradeEntry> { it.costA.amount }.thenBy { it.costB?.amount ?: 0 }
-            )
-            SortMode.USES -> entries.sortedWith(compareByDescending<TradeEntry> { it.maxUses - it.uses })
+        val byItem = Comparator<TradeEntry> { a, b -> sortName(a).compareTo(sortName(b)) }
+        val byPrice = Comparator<TradeEntry> { a, b -> a.costA.amount.compareTo(b.costA.amount) }
+            .thenBy { it.costB?.amount ?: 0 }
+        val byStock = Comparator<TradeEntry> { a, b -> (b.maxUses - b.uses).compareTo(a.maxUses - a.uses) }
+        val byDistance = Comparator<TradeEntry> { a, b -> a.distance.compareTo(b.distance) }
+        val comparator = when (sortMode) {
+            SortMode.DEFAULT -> byItem.then(byPrice).then(byStock).then(byDistance)
+            SortMode.PRICE -> byPrice.then(byItem).then(byStock).then(byDistance)
+            SortMode.STOCK -> byStock.then(byItem).then(byPrice).then(byDistance)
+            SortMode.DISTANCE -> byDistance.then(byItem).then(byPrice).then(byStock)
         }
-        return sorted.map { it.key }
+        return entries.sortedWith(comparator).map { it.key }
     }
 
     /** 按玩家语言渲染后的物品名称文本，用于名称排序。 */
@@ -180,32 +187,45 @@ internal class TradingPostSession(
             .build()
     }
 
-    /** 条目图标即产物本身，在原有 lore 之后追加村民、价格、次数与操作提示。 */
+    /** 条目图标即产物本身，在原有 lore 之后追加村民、价格、次数与操作提示；已售罄条目名称与文本标红。 */
     private fun entryDisplay(entry: TradeEntry): ItemStack {
         val stack = entry.result.clone()
         val existing = stack.getData(DataComponentTypes.LORE)?.lines() ?: emptyList()
         val lines = ArrayList<ComponentLike>()
         lines.addAll(existing)
         if (existing.isNotEmpty()) lines.add(Component.empty())
+        val soldOut = entry.soldOut
         lines.add(
-            message(
-                "entry.villager",
-                RebarArgument.of("villager", entry.villagerName),
-                RebarArgument.of("level", entry.level),
+            redIfSoldOut(
+                soldOut,
+                message(
+                    "entry.villager",
+                    RebarArgument.of("villager", entry.villagerName),
+                    RebarArgument.of("level", entry.level),
+                ),
             )
         )
-        lines.add(message("entry.cost", RebarArgument.of("cost", costText(entry))))
+        lines.add(redIfSoldOut(soldOut, message("entry.cost", RebarArgument.of("cost", costText(entry)))))
         lines.add(
-            message(
-                "entry.uses",
-                RebarArgument.of("uses", entry.uses),
-                RebarArgument.of("max_uses", entry.maxUses),
+            redIfSoldOut(
+                soldOut,
+                message(
+                    "entry.uses",
+                    RebarArgument.of("uses", entry.uses),
+                    RebarArgument.of("max_uses", entry.maxUses),
+                ),
             )
         )
-        lines.add(message(if (entry.soldOut) "entry.sold_out" else "entry.click"))
+        lines.add(message(if (soldOut) "entry.sold_out" else "entry.click"))
+        if (soldOut) {
+            stack.setData(DataComponentTypes.CUSTOM_NAME, stack.displayName().color(NamedTextColor.RED))
+        }
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines))
         return stack
     }
+
+    private fun redIfSoldOut(soldOut: Boolean, component: Component): Component =
+        if (soldOut) component.color(NamedTextColor.RED) else component
 
     private fun costText(entry: TradeEntry): Component {
         val first = formatCost(entry.costA)

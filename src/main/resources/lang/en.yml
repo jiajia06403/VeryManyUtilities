@@ -486,10 +486,10 @@ message:
       current: "<gray>Current: <white>%mode%"
       hint: "<green>Click to change sorting"
       mode:
-        default: "Default (villager order)"
-        name: "Item name"
-        price: "Price"
-        uses: "Remaining uses"
+        default: "Item → Price → Stock → Distance"
+        price: "Price first"
+        stock: "Stock first"
+        distance: "Distance first"
     filter:
       name: "<yellow>Filter"
       current: "<gray>Current: <white>%mode%"

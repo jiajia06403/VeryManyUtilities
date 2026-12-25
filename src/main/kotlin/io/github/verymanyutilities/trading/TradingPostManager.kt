@@ -57,6 +57,8 @@ internal data class TradeEntry(
     val maxUses: Int,
     val villagerName: Component,
     val level: Int,
+    /** 村民到贸易站方块中心的距离（格），默认排序的末级依据。 */
+    val distance: Double,
 ) {
     val key: TradeOfferKey get() = TradeOfferKey(villagerUuid, offerIndex)
     val soldOut: Boolean get() = uses >= maxUses
@@ -106,13 +108,15 @@ internal object TradingPostManager : Listener {
         return profession != Villager.Profession.NONE && profession != Villager.Profession.NITWIT
     }
 
-    /** 汇总 [player] 视角下 [block] 周围全部村民的交易条目（含折算后的价格）。 */
+    /** 汇总 [player] 视角下 [block] 周围全部村民的交易条目（含折算后的价格与村民距离）。 */
     fun buildEntries(player: Player, block: Block): List<TradeEntry> {
         val entries = ArrayList<TradeEntry>()
+        val center = block.location.toCenterLocation()
         for (villager in findVillagers(block)) {
             val recipes = runCatching { villager.recipes }.getOrNull() ?: continue
             val name = villagerName(villager)
             val level = villager.villagerLevel
+            val distance = villager.location.distance(center)
             for ((index, recipe) in recipes.withIndex()) {
                 val ingredients = recipe.ingredients
                 if (ingredients.isEmpty()) continue
@@ -129,6 +133,7 @@ internal object TradingPostManager : Listener {
                         maxUses = recipe.maxUses,
                         villagerName = name,
                         level = level,
+                        distance = distance,
                     )
                 )
             }
