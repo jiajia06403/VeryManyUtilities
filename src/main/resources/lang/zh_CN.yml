@@ -513,13 +513,15 @@ message:
     item_filter:
       set: "<green>仅显示%kind%：<white>%item%"
       clear_hint: "<green>点击取消物品筛选"
+    repeat:
+      done: "<green>已连续交易 %count% 次"
     gui:
       title: "贸易站"
       page: "第 %page%/%pages% 页"
       summary: "<gray>共 %trades% 条交易，来自 %villagers% 位村民"
       item_filter: "<gray>物品筛选（%kind%）：<white>%item%"
       filtered: "<gray>筛选结果：%shown% / %total% 条"
-      hint: "<gray>左键交易条目直接交易，右键只看该物品"
+      hint: "<gray>左键交易，Shift+左键连续交易，右键只看该物品"
       prev: "上一页"
       next: "下一页"
 

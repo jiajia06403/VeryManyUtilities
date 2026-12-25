@@ -513,13 +513,15 @@ message:
     item_filter:
       set: "<green>Showing only %kind%: <white>%item%"
       clear_hint: "<green>Click to clear item filter"
+    repeat:
+      done: "<green>Traded %count% times"
     gui:
       title: "Trading Post"
       page: "Page %page%/%pages%"
       summary: "<gray>%trades% trades from %villagers% villagers"
       item_filter: "<gray>Item filter (%kind%): <white>%item%"
       filtered: "<gray>Showing %shown% / %total% trades"
-      hint: "<gray>Left-click an entry to trade, right-click to show only that item"
+      hint: "<gray>Left-click to trade, Shift+left-click to trade repeatedly, right-click to show only that item"
       prev: "Previous Page"
       next: "Next Page"
 

@@ -214,7 +214,8 @@ internal class TradingPostSession(
             .setItemProvider(display)
             .addClickHandler { _, click ->
                 when (click.clickType()) {
-                    ClickType.LEFT -> handleTrade(click.player(), entry)
+                    ClickType.LEFT -> handleTrade(click.player(), entry, repeat = false)
+                    ClickType.SHIFT_LEFT -> handleTrade(click.player(), entry, repeat = true)
                     ClickType.RIGHT -> setItemFilter(click.player(), entry)
                     else -> Unit
                 }
@@ -291,19 +292,52 @@ internal class TradingPostSession(
             RebarArgument.of("item", stack.displayName()),
         )
 
-    private fun handleTrade(clicker: Player, entry: TradeEntry) {
+    private fun handleTrade(clicker: Player, entry: TradeEntry, repeat: Boolean) {
         if (clicker != player) return
-        when (val outcome = TradingPostManager.executeTrade(player, block, entry)) {
-            TradeOutcome.SUCCESS -> refreshAfterTrade()
+        if (!repeat) {
+            when (val outcome = TradingPostManager.executeTrade(player, block, entry)) {
+                TradeOutcome.SUCCESS -> refreshAfterTrade()
+                TradeOutcome.TOO_FAR -> {
+                    player.sendActionBar(message("too_far"))
+                    close()
+                }
+                // 被其它插件取消：由拦截方负责提示，这里不打扰玩家。
+                TradeOutcome.CANCELLED -> Unit
+                else -> {
+                    outcome.messageKey?.let { player.sendActionBar(message(it)) }
+                    refreshAfterTrade()
+                }
+            }
+            return
+        }
+
+        // Shift+左键：连续交易直到材料不足、售罄、报价变化或被其它插件取消。
+        var count = 0
+        var outcome = TradeOutcome.SUCCESS
+        while (count < MAX_REPEAT_TRADES) {
+            outcome = TradingPostManager.executeTrade(player, block, entry)
+            if (outcome != TradeOutcome.SUCCESS) break
+            count++
+        }
+        when (outcome) {
             TradeOutcome.TOO_FAR -> {
+                if (count > 0) refreshAfterTrade()
                 player.sendActionBar(message("too_far"))
                 close()
             }
-            // 被其它插件取消：由拦截方负责提示，这里不打扰玩家。
-            TradeOutcome.CANCELLED -> Unit
-            else -> {
-                outcome.messageKey?.let { player.sendActionBar(message(it)) }
+            TradeOutcome.CANCELLED -> if (count > 0) refreshAfterTrade()
+            TradeOutcome.SUCCESS -> {
+                // 达到单次连续交易上限
                 refreshAfterTrade()
+                player.sendActionBar(message("repeat.done", RebarArgument.of("count", count)))
+            }
+            else -> {
+                refreshAfterTrade()
+                if (count > 0) {
+                    player.sendActionBar(message("repeat.done", RebarArgument.of("count", count)))
+                } else {
+                    outcome.messageKey?.let { player.sendActionBar(message(it)) }
+                }
             }
         }
     }
@@ -532,6 +566,9 @@ internal class TradingPostSession(
 
         /** 前 5 行共 45 格用于交易条目。 */
         private const val PAGE_SIZE = 45
+
+        /** Shift+左键单次连续交易的最大次数（正常受背包材料与报价次数限制会先停止）。 */
+        private const val MAX_REPEAT_TRADES = 4096
         private const val EMPTY_SLOT = 22
         private const val PREV_SLOT = 45
         private const val SORT_SLOT = 46
