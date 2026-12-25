@@ -77,6 +77,7 @@ object Redstone {
     private fun registerRecipes() {
         registerBudRecipe()
         registerAdvancedBudRecipe()
+        registerRedstoneClockRecipe()
     }
 
     /**
@@ -130,6 +131,24 @@ object Redstone {
                 key = recipeKey("bud_advanced"),
             )
         )
+    }
+
+    /**
+     * 红石钟：`RSR / STS / RSR`
+     * R=红石粉、S=石头、T=红石火把（ExU 原版材料）。
+     */
+    private fun registerRedstoneClockRecipe() {
+        val result = RebarRegistry.ITEMS[VmuKeys.REDSTONE_CLOCK]?.createNewItemStack() ?: return
+        val recipe = ShapedRecipe(recipeKey("redstone_clock"), result)
+            .shape(
+                "RSR",
+                "STS",
+                "RSR",
+            )
+            .setIngredient('R', Material.REDSTONE)
+            .setIngredient('S', Material.STONE)
+            .setIngredient('T', Material.REDSTONE_TORCH)
+        ShapedRecipeType.addRecipe(ShapedRebarRecipe.fromVanilla(recipe))
     }
 
     private fun recipeKey(name: String): NamespacedKey =
