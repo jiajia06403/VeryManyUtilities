@@ -1,0 +1,151 @@
+# VeryManyUtilities · Super Many Useful Devices
+
+English | [简体中文](README.md)
+
+A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** and adds more useful items.
+
+**Requirements**: Minecraft / Paper **26.3**, Java **25**, [Rebar](https://github.com/pylonmc/rebar) **0.48.0-26.3**.
+
+> 0.1.0 used the legacy key namespace `verymanyutilites`; from 0.1.1 it is `verymanyutilities`. Blocks, items, entities, and research progress from old saves are migrated automatically when loaded / opened / joined.
+
+## Items
+
+### Building
+
+- **Angel Block**: Can be placed in mid-air (default max reach 5 blocks, 3 blocks while sneaking); left-click breaks it instantly and puts it straight into your inventory.
+  - Recipe: Gold Ingot ×1 + Feather ×2 + Obsidian ×1
+
+### Environment Control
+
+- **Sound Muffler**: Greatly reduces the volume of blocks / entities within an 8-block radius. Multiple mufflers stack multiplicatively. Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
+  - Recipe: White Wool ×8 + Note Block ×1
+- **Rain Muffler (No Rain)**: Silences rain sound and rain particles within a 64-block radius only. Client-side only; does not change world weather.
+  - Recipe: White Wool ×8 + Water Bucket ×1
+
+### Compressed Blocks
+
+- **Compressed Blocks**: The 4 original ExU compressed block types (Cobblestone / Dirt / Gravel / Sand × compression levels 1–8, 32 in total, placeable). Listed in a dedicated "Compressed Blocks" category page in the guide.
+- 9 items of one tier craft 1 of the next tier; 1 higher-tier item can be split back into 9 lower-tier items.
+
+### Logistics
+
+- **Trash Can**: Accepts items from item pipes or adjacent item-transport blocks on all six faces and destroys them immediately. Right-click with an item in hand to destroy a full stack.
+  - Recipe: Iron Ingot ×8 + Hopper ×1
+- **Trash Can (Fluid)**: Fluid input on all six faces; destroys any fluid flowing in once connected to a logistics network.
+  - Recipe: Iron Ingot ×8 + Water Bucket ×1
+- **Trash Can (Energy)**: Accepts power on all six faces; absorbs and destroys excess network power (priority as a consumer).
+  - Recipe: Iron Ingot ×8 + Block of Redstone ×1
+
+### Defense
+
+- **Spikes**: The 6 ExU types (Wood / Stone / Iron / Gold / Diamond / Creative). Can be placed on floors, walls, and ceilings; the tip always faces the clicked face.
+  - Traits: Wood spikes only reduce health to 1 and never kill; Stone / Iron spikes clear XP on kill; Gold spikes do not clear XP; Diamond spikes drop player-kill-only loot; Creative spikes kill instantly with no drops and cannot be broken in Survival.
+  - Recipe (3 swords + 3 materials + 1 block → 4 spikes):
+    | Type | Sword | Material | Base Block |
+    |---|---|---|---|
+    | Wood | Wooden Sword | Any Planks | Any Log |
+    | Stone | Stone Sword | Cobblestone | Compressed Cobblestone |
+    | Iron | Iron Sword | Iron Ingot | Block of Iron |
+    | Gold | Golden Sword | Gold Ingot | Block of Gold |
+    | Diamond | Diamond Sword | Diamond | Block of Diamond |
+    | Creative | — | — | No recipe |
+- **Magnum Torch**: Prevents natural mob spawning centered on itself within a horizontal radius of 64 blocks and a vertical radius of 32 blocks, regardless of light level. Only blocks natural spawning; does not affect spawners, spawn eggs, raids, or Cursed Earth. Can only be placed on top of a block.
+  - Recipe: Potion of Regeneration ×1 + Diamond ×1 + Potion of Healing ×1 + Gold Ingot ×4 + Any Log ×2 → ×1
+
+### Cursed Earth
+
+- In darkness, ignores light level and Magnum Torch no-spawn zones, spawning mobs rapidly above the block according to the current dimension / biome spawn settings.
+- In darkness, spreads to nearby dirt using vanilla random ticks (affected by `randomTickSpeed`); cannot be pushed by pistons.
+- When lit, stops spawning, damages mobs above it and may set them on fire; after a while it reverts to plain dirt.
+- No crafting recipe for now.
+
+### Castle Door
+
+- A Castle Door Frame combined with any full block crafts into a "<Block Name> Castle Door"; placing the door alone in the crafting grid splits out the inner block and returns the frame. Supports Shift for batch fill / split (returning old blocks one by one).
+- After right-clicking empty-handed or triggering with redstone, connected castle doors disappear in sequence and reappear about 4 seconds later (recreating the Twilight Forest Castle Door).
+- Recipe: Iron Ingot ×8 in a ring → Castle Door Frame.
+
+### Division Sigil & Unstable Ingot
+
+- **Division Sigil (three states: Inactive / Activated / Pseudo-Inverse)**
+  - Not craftable: Dungeon / Stronghold / Trial Chamber chests drop an inactive sigil with an 8% chance; the Wither drops one with a 5% chance on death. Sigils obtained from the guide or `/rebar give` start activated with full uses (256).
+  - **Activation**: Kill a mob at midnight (around world time 18:00) on a Dirt Altar (Enchanting Table + 8 Redstone Dust around it + outer ring of Dirt + open sky + light level ≤ 7). Lightning strikes, nearby ground may turn into Cursed Earth, and all inactive sigils in your inventory become activated (256 uses). Shift+right-click an Enchanting Table while holding an inactive sigil to view each requirement in chat (time and current time, redstone ring, dirt altar, darkness, open sky seeing the moon).
+  - **Pseudo-Inverse Ritual** (End-type dimensions only): Lay a 9×9 spiral (40 Redstone Dust + 40 Tripwire) centered on a Beacon, and place a chest 5 blocks away from the beacon on each of the four cardinal sides:
+    - North chest, 12 kinds: Stone / Glass / Charcoal / Gold Ingot / Iron Ingot / Cooked Porkchop / Steak / Terracotta / Cooked Chicken / Green Dye / Baked Potato / Cooked Cod
+    - East chest: 12 potions with different effects
+    - South chest, 12 kinds: Dirt / Grass Block / Sand / Gravel / Clay + Coal / Iron / Gold / Redstone / Diamond / Emerald / Lapis Lazuli Ore
+    - West chest: 12 different music discs
+  - Shift+right-click a Beacon while holding an activated sigil to view the ritual requirements in chat: dimension (Overworld shows `Too much natural earth`, Nether `Too hot`, other dimensions `Too otherworldly`), difficulty (Peaceful prevents starting), 9×9 spiral redstone / tripwire counts, and progress for the four chests. When unmet, lists the exact missing items in the North / South chests, how many distinct potion effects are still missing in the East chest (including effects already counted), how many discs are still missing in the West chest and which of the classic 12 have not been placed. When all ready, shows `Everything is prepared.` Once the structure is complete, sacrifice an Iron Golem in the ritual area to start it. After killing the 100 spawned mobs, the first activated sigil in your inventory turns into a Pseudo-Inverse Sigil (infinite durability). Dying or leaving the End midway fails the ritual.
+- **Unstable Ingot / Nugget / Mobius Ingot**
+  - Unstable Ingot (`Iron Ingot / Sigil / Diamond` vertically): if obtained by any means and not used in crafting within 10 seconds, it explodes (without breaking blocks); using it to craft a tool within 10 seconds is safe.
+  - Unstable Nugget (Gold Nugget in place of the Iron Ingot): safe, stackable to 64; 9 nuggets craft 1 stable Unstable Ingot.
+  - Mobius Ingot: crafted with a Pseudo-Inverse Sigil using the same recipe; stable and stackable.
+- **Unstable Tools (5 items, infinite durability, stable once crafted)**
+  | Tool | Materials | Effect |
+  |---|---|---|
+  | Axe of Healing | 3 Ingots + 2 Obsidian | Slowly restores hunger while held; deals 1.5× damage to undead and backfires half onto the wielder; heals zombie villagers; deals no damage to non-undead (except cats) and restores their health |
+  | Pickaxe of Destruction | 3 Ingots + 2 Obsidian | Instantly mines stone-type blocks; roughly hand-speed for others; mining drops nothing |
+  | Shovel of Erosion | 1 Ingot + 2 Obsidian | Instantly mines soft blocks and also removes sand / gravel above them; no drops |
+  | Hoe of Reversion | 2 Ingots + 2 Obsidian | Right-click: Farmland→Dirt / Dirt→Grass Block / Cobblestone→Stone / Ripe crops→Unripe |
+  | Sword of the Heavens | 2 Ingots + 1 Obsidian | 8 magic damage (ignores armor); attacking costs no durability |
+
+### Redstone
+
+All three redstone devices use the vanilla Target Block as their physical carrier (they look like targets) and output a redstone signal of strength 15.
+
+- **Block Update Detector**: Immediately outputs a strength-15 redstone pulse when an adjacent block changes (default 2 ticks). Changes during the pulse refresh its duration; default no cooldown, and with a cooldown configured, changes during cooldown fire the moment cooldown ends. Event-driven; detects crop growth, bone meal, signs, and extended change sources such as furnaces / brewing stands / composters / farmland / cauldrons. Adjacent Block Update Detectors ignore each other.
+  - Recipe: Stone ×4 + Redstone Dust ×1 + Sticky Piston ×1 + Redstone Torch ×1 (`SRS / SPS / STS`)
+- **Block Update Detector (Advanced)**: Event-driven immediate response, plus polls the state and block data of the six adjacent blocks every tick (container items, furnace progress, jukebox, lectern, chiseled bookshelf, sign text, banner patterns, beacon effects, beehive, hopper, spawner, mob heads, etc.). The first poll only establishes a baseline. Pulse and cooldown mechanics match the normal BUD.
+  - Recipe: Block of Redstone ×4 + Stone ×4 + Block Update Detector ×1 (`SBS / BDB / SBS`)
+- **Redstone Clock**: A faithful port of the ExU `BlockTimer` state machine: outputs its first 2-tick pulse 18 ticks after placement, then every 20 ticks. Pauses while redstone power is applied to a side; restarts 20 ticks after the signal disappears. Multiple redstone clocks sharing a redstone line interfere with each other and speed up (same as vanilla). Interaction follows Utilitarian's redstone clock: right-click empty-handed to adjust frequency (+1, sneak +10, wraps to the minimum above the max of 100; default 5, configurable), left-click to view the current frequency, with action bar feedback. Frequency changes take effect immediately and persist.
+  - Recipe: Stone ×4 + Redstone Torch ×1 + Redstone Dust ×2 (`RSR / STS / RSR`)
+
+### Tools
+
+- **Golden Lasso**: Right-click a passive animal or villager to capture it in the lasso; right-click a block while holding a loaded lasso to release it on the outside of the clicked face. Renameable in an anvil; an unnamed lasso placed alone in a crafting table gets a random name (per client language, 24 Chinese / 24 English names); once named it cannot be randomized again. Releasing in Creative returns an empty lasso; in other modes the lasso empties in place.
+  - Recipe: Gold Nugget ×4 + String ×4 + Ender Pearl ×1 (`GSG / SPS / GSG`)
+
+## Research Categories
+
+| Category | Unlocks |
+|---|---|
+| Building (building) | Angel Block |
+| Environment Control (environment) | Sound Muffler, Rain Muffler (No Rain) |
+| Compressed Blocks (compressed) | All 32 compressed blocks |
+| Logistics (logistics) | Trash Can |
+| Defense (defense) | 6 Spike types, Magnum Torch |
+| Cursed Earth (cursed) | Cursed Earth |
+| Castle Door (castle) | Castle Door Frame |
+| Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot and the 5 tools |
+| Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock |
+| Tools (tools) | Golden Lasso |
+
+## Differences from ExU / Unimplemented Content
+
+- Not implemented: paint brushes, generators, pipes; items that heavily rely on client-side implementation; Sonar Goggles, Glowing Glass / pure-color light screens, Building Wand, Ethereal Glass.
+- The Watering Can is implemented by Pylon and is not included in this addon.
+- Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; Mobius Ingot tool variants are not implemented separately.
+- The three redstone devices use vanilla target blocks as their base appearance.
+
+## Configuration
+
+Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart or reload the server after editing.
+
+| File | Main options |
+|---|---|
+| `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
+| `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
+| `rain_muffler.yml` | `radius` (64.0) |
+| `spikes.yml` | `damage` per type |
+| `cursed_earth.yml` | Light threshold, decay time and damage, fire / spread chance, per-biome spawn toggles, fallback mob list |
+| `magnum_torch.yml` | `horizontal-radius` (64.0), `vertical-radius` (32.0), `shape` (ellipsoid) |
+| `unstable.yml` | Explosion countdown, explosion power, sigil drop rates, use count, ritual thresholds, etc. |
+| `bud.yml` | `pulse-ticks` (2), `cooldown-ticks` (0, no cooldown) for the normal / advanced Block Update Detector |
+| `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
+
+## Building & Local Testing
+
+```bash
+./gradlew build        # Output: build/libs/VeryManyUtilities-<version>.jar
+./gradlew runServer    # Local test server (create run/eula.txt with eula=true first)
+```
