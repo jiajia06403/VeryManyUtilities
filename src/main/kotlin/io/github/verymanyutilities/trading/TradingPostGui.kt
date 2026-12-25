@@ -1,0 +1,393 @@
+package io.github.verymanyutilities.trading
+
+import io.github.pylonmc.rebar.i18n.RebarArgument
+import io.github.verymanyutilities.formatNumber
+import io.papermc.paper.datacomponent.DataComponentTypes
+import io.papermc.paper.datacomponent.item.ItemLore
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.ComponentLike
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.translation.GlobalTranslator
+import org.bukkit.Material
+import org.bukkit.block.Block
+import org.bukkit.entity.Player
+import org.bukkit.event.inventory.ClickType
+import org.bukkit.inventory.ItemStack
+import xyz.xenondevs.invui.gui.Gui
+import xyz.xenondevs.invui.item.Item
+import xyz.xenondevs.invui.window.Window
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * 贸易站界面管理：每个打开界面的玩家持有一个独立的 [TradingPostSession]，
+ * 这样价格折扣（声望 / 英雄效果）、排序、筛选与翻页状态都按玩家隔离。
+ */
+internal object TradingPostGui {
+
+    private val sessions: MutableSet<TradingPostSession> =
+        Collections.newSetFromMap(ConcurrentHashMap())
+
+    fun open(player: Player, block: TradingPostBlock) {
+        val session = TradingPostSession(player, block.block)
+        sessions.add(session)
+        session.open()
+    }
+
+    /** 方块被破坏或区块卸载时关闭所有查看该方块的界面。 */
+    fun closeFor(block: Block) {
+        sessions.filter { it.block == block }.forEach { it.close() }
+    }
+
+    fun onClosed(session: TradingPostSession) {
+        sessions.remove(session)
+    }
+}
+
+/** 底部排序按钮可切换的排序方式。 */
+private enum class SortMode(val messageKey: String) {
+    DEFAULT("sort.mode.default"),
+    NAME("sort.mode.name"),
+    PRICE("sort.mode.price"),
+    USES("sort.mode.uses"),
+}
+
+/** 底部筛选按钮可切换的筛选条件。 */
+private enum class FilterMode(val messageKey: String) {
+    ALL("filter.mode.all"),
+    HIDE_SOLD_OUT("filter.mode.hide_sold_out"),
+    ONLY_SOLD_OUT("filter.mode.only_sold_out"),
+}
+
+/**
+ * 单个玩家的贸易站窗口：
+ * - 6 行箱子界面，前 5 行（45 格）每格一条交易，最后一行放翻页、排序、筛选、刷新与概览按钮；
+ * - 排序顺序在开启界面或手动切换排序 / 刷新时确定，交易后只按原顺序更新价格、次数与等级，
+ *   条目不会跳动重排；村民升级解锁的新报价追加到末尾；
+ * - 筛选只影响展示集合（全部 / 隐藏已售罄 / 只看已售罄），不改变底层排序。
+ */
+internal class TradingPostSession(
+    private val player: Player,
+    val block: Block,
+) {
+
+    private val gui: Gui = Gui.empty(WIDTH, HEIGHT)
+
+    private val window: Window = Window.builder()
+        .setUpperGui(gui)
+        .setTitle(render("gui.title"))
+        .setViewer(player)
+        .addCloseHandler { _ -> TradingPostGui.onClosed(this) }
+        .build()
+
+    /** 默认顺序（村民由近到远、报价原顺序）的全部条目，交易后只在原位更新并追加新报价。 */
+    private var entries: List<TradeEntry> = emptyList()
+
+    /** 当前展示顺序（开启界面或切换排序 / 刷新时确定，交易不会改变它）。 */
+    private var order: List<TradeOfferKey> = emptyList()
+
+    private var sortMode: SortMode = SortMode.DEFAULT
+    private var filterMode: FilterMode = FilterMode.ALL
+    private var page: Int = 0
+
+    fun open() {
+        reloadEntries()
+        window.open()
+    }
+
+    fun close() {
+        window.close()
+    }
+
+    /** 首次打开 / 手动刷新 / 切换排序时：重新扫描并按当前排序方式生成展示顺序。 */
+    private fun reloadEntries() {
+        entries = TradingPostManager.buildEntries(player, block)
+        order = sortedOrder()
+        render()
+    }
+
+    /** 仅按当前数据重绘界面（翻页、切换筛选时调用，不重新扫描村民）。 */
+    private fun render() {
+        val visible = visibleEntries()
+        val pages = pageCount(visible)
+        page = page.coerceIn(0, pages - 1)
+
+        for (slot in 0 until WIDTH * HEIGHT) gui.setItem(slot, null)
+
+        val start = page * PAGE_SIZE
+        for (offset in 0 until PAGE_SIZE) {
+            val entry = visible.getOrNull(start + offset) ?: break
+            gui.setItem(offset, entryItem(entry))
+        }
+
+        if (visible.isEmpty()) {
+            gui.setItem(EMPTY_SLOT, if (entries.isEmpty()) emptyItem() else filteredEmptyItem())
+        } else {
+            if (page > 0) gui.setItem(PREV_SLOT, navItem(previous = true))
+            if (page < pages - 1) gui.setItem(NEXT_SLOT, navItem(previous = false))
+        }
+        gui.setItem(SORT_SLOT, sortItem())
+        gui.setItem(FILTER_SLOT, filterItem())
+        gui.setItem(REFRESH_SLOT, refreshItem())
+        gui.setItem(INFO_SLOT, infoItem(visible, pages))
+    }
+
+    // ---- 排序 / 筛选 ----
+
+    /** 按当前排序方式基于 [entries] 计算展示顺序；数据相同时保持默认顺序（稳定排序）。 */
+    private fun sortedOrder(): List<TradeOfferKey> {
+        val sorted = when (sortMode) {
+            SortMode.DEFAULT -> entries
+            SortMode.NAME -> entries.sortedWith(compareBy { sortName(it) })
+            SortMode.PRICE -> entries.sortedWith(
+                compareBy<TradeEntry> { it.costA.amount }.thenBy { it.costB?.amount ?: 0 }
+            )
+            SortMode.USES -> entries.sortedWith(compareByDescending<TradeEntry> { it.maxUses - it.uses })
+        }
+        return sorted.map { it.key }
+    }
+
+    /** 按玩家语言渲染后的物品名称文本，用于名称排序。 */
+    private fun sortName(entry: TradeEntry): String =
+        PlainTextComponentSerializer.plainText()
+            .serialize(GlobalTranslator.render(entry.result.displayName(), player.locale()))
+            .lowercase()
+
+    /** 当前筛选条件下要展示的条目（保持 [order] 的顺序）。 */
+    private fun visibleEntries(): List<TradeEntry> {
+        val byKey = entries.associateBy { it.key }
+        return when (filterMode) {
+            FilterMode.ALL -> order.mapNotNull { byKey[it] }
+            FilterMode.HIDE_SOLD_OUT -> order.mapNotNull { byKey[it]?.takeIf { entry -> !entry.soldOut } }
+            FilterMode.ONLY_SOLD_OUT -> order.mapNotNull { byKey[it]?.takeIf { entry -> entry.soldOut } }
+        }
+    }
+
+    private fun pageCount(entries: List<TradeEntry>): Int = maxOf(1, (entries.size + PAGE_SIZE - 1) / PAGE_SIZE)
+
+    // ---- 交易条目 ----
+
+    private fun entryItem(entry: TradeEntry): Item {
+        val display = entryDisplay(entry)
+        return Item.builder()
+            .setItemProvider(display)
+            .addClickHandler { _, click ->
+                if (click.clickType() == ClickType.LEFT || click.clickType() == ClickType.RIGHT) {
+                    handleTrade(click.player(), entry)
+                }
+            }
+            .build()
+    }
+
+    /** 条目图标即产物本身，在原有 lore 之后追加村民、价格、次数与操作提示。 */
+    private fun entryDisplay(entry: TradeEntry): ItemStack {
+        val stack = entry.result.clone()
+        val existing = stack.getData(DataComponentTypes.LORE)?.lines() ?: emptyList()
+        val lines = ArrayList<ComponentLike>()
+        lines.addAll(existing)
+        if (existing.isNotEmpty()) lines.add(Component.empty())
+        lines.add(
+            message(
+                "entry.villager",
+                RebarArgument.of("villager", entry.villagerName),
+                RebarArgument.of("level", entry.level),
+            )
+        )
+        lines.add(message("entry.cost", RebarArgument.of("cost", costText(entry))))
+        lines.add(
+            message(
+                "entry.uses",
+                RebarArgument.of("uses", entry.uses),
+                RebarArgument.of("max_uses", entry.maxUses),
+            )
+        )
+        lines.add(message(if (entry.soldOut) "entry.sold_out" else "entry.click"))
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines))
+        return stack
+    }
+
+    private fun costText(entry: TradeEntry): Component {
+        val first = formatCost(entry.costA)
+        val second = entry.costB ?: return first
+        return first.append(message("entry.cost_separator")).append(formatCost(second))
+    }
+
+    private fun formatCost(stack: ItemStack): Component =
+        message(
+            "entry.cost_format",
+            RebarArgument.of("amount", stack.amount),
+            RebarArgument.of("item", stack.displayName()),
+        )
+
+    private fun handleTrade(clicker: Player, entry: TradeEntry) {
+        if (clicker != player) return
+        when (val outcome = TradingPostManager.executeTrade(player, block, entry)) {
+            TradeOutcome.SUCCESS -> refreshAfterTrade()
+            TradeOutcome.TOO_FAR -> {
+                player.sendActionBar(message("too_far"))
+                close()
+            }
+            // 被其它插件取消：由拦截方负责提示，这里不打扰玩家。
+            TradeOutcome.CANCELLED -> Unit
+            else -> {
+                outcome.messageKey?.let { player.sendActionBar(message(it)) }
+                refreshAfterTrade()
+            }
+        }
+    }
+
+    /**
+     * 交易后的刷新：沿用既有展示顺序，只更新价格 / 次数 / 等级等数据，不重新排序；
+     * 升级解锁的新报价追加到末尾，消失的村民或报价被移除。
+     */
+    private fun refreshAfterTrade() {
+        val previousOrder = order
+        entries = TradingPostManager.refreshEntries(player, block, entries)
+        val byKey = entries.associateBy { it.key }
+        val merged = ArrayList<TradeOfferKey>(entries.size)
+        val seen = HashSet<TradeOfferKey>()
+        for (key in previousOrder) {
+            if (key in byKey && seen.add(key)) merged.add(key)
+        }
+        for (entry in entries) {
+            if (seen.add(entry.key)) merged.add(entry.key)
+        }
+        order = merged
+        render()
+    }
+
+    // ---- 辅助按钮 ----
+
+    private fun emptyItem(): Item =
+        Item.simple(
+            buildStack(
+                Material.VILLAGER_SPAWN_EGG,
+                message("empty.name"),
+                listOf(message("empty.lore", RebarArgument.of("radius", formatNumber(TradingPostConfig.settings.radius)))),
+            )
+        )
+
+    private fun filteredEmptyItem(): Item =
+        Item.simple(
+            buildStack(
+                Material.BARRIER,
+                message("empty.filtered.name"),
+                listOf(message("empty.filtered.lore")),
+            )
+        )
+
+    private fun infoItem(visible: List<TradeEntry>, pages: Int): Item {
+        val villagers = visible.map { it.villagerUuid }.distinct().size
+        val lore = ArrayList<Component>()
+        lore.add(
+            message(
+                "gui.summary",
+                RebarArgument.of("trades", visible.size),
+                RebarArgument.of("villagers", villagers),
+            )
+        )
+        if (filterMode != FilterMode.ALL) {
+            lore.add(message("gui.filtered", RebarArgument.of("shown", visible.size), RebarArgument.of("total", entries.size)))
+        }
+        lore.add(message("gui.hint"))
+        return Item.simple(
+            buildStack(
+                Material.PAPER,
+                message("gui.page", RebarArgument.of("page", page + 1), RebarArgument.of("pages", pages)),
+                lore,
+            )
+        )
+    }
+
+    private fun navItem(previous: Boolean): Item {
+        val stack = buildStack(Material.ARROW, message(if (previous) "gui.prev" else "gui.next"), emptyList())
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, _ ->
+                page += if (previous) -1 else 1
+                render()
+            }
+            .build()
+    }
+
+    private fun sortItem(): Item {
+        val stack = buildStack(
+            Material.COMPARATOR,
+            message("sort.name"),
+            listOf(
+                message("sort.current", RebarArgument.of("mode", message(sortMode.messageKey))),
+                message("sort.hint"),
+            ),
+        )
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, _ ->
+                sortMode = SortMode.entries[(sortMode.ordinal + 1) % SortMode.entries.size]
+                order = sortedOrder()
+                page = 0
+                render()
+            }
+            .build()
+    }
+
+    private fun filterItem(): Item {
+        val stack = buildStack(
+            Material.HOPPER,
+            message("filter.name"),
+            listOf(
+                message("filter.current", RebarArgument.of("mode", message(filterMode.messageKey))),
+                message("filter.hint"),
+            ),
+        )
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, _ ->
+                filterMode = FilterMode.entries[(filterMode.ordinal + 1) % FilterMode.entries.size]
+                page = 0
+                render()
+            }
+            .build()
+    }
+
+    private fun refreshItem(): Item {
+        val stack = buildStack(Material.CLOCK, message("refresh.name"), listOf(message("refresh.lore")))
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, _ -> reloadEntries() }
+            .build()
+    }
+
+    private fun buildStack(material: Material, name: Component, lore: List<Component>): ItemStack =
+        ItemStack.of(material).apply {
+            setData(DataComponentTypes.CUSTOM_NAME, name)
+            if (lore.isNotEmpty()) setData(DataComponentTypes.LORE, ItemLore.lore(lore))
+        }
+
+    // ---- 文本渲染 ----
+
+    /** 渲染 `message.trading_post.*` 并按玩家语言翻译；物品文本取消默认斜体。 */
+    private fun message(key: String, vararg args: RebarArgument): Component =
+        render(key, *args).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE)
+
+    private fun render(key: String, vararg args: RebarArgument): Component =
+        GlobalTranslator.render(
+            Component.translatable("verymanyutilities.message.trading_post.$key", *args),
+            player.locale(),
+        )
+
+    companion object {
+        private const val WIDTH = 9
+        private const val HEIGHT = 6
+
+        /** 前 5 行共 45 格用于交易条目。 */
+        private const val PAGE_SIZE = 45
+        private const val EMPTY_SLOT = 22
+        private const val PREV_SLOT = 45
+        private const val SORT_SLOT = 46
+        private const val FILTER_SLOT = 47
+        private const val REFRESH_SLOT = 48
+        private const val INFO_SLOT = 49
+        private const val NEXT_SLOT = 53
+    }
+}

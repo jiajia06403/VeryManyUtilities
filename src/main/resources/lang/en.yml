@@ -326,6 +326,13 @@ item:
       <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
       <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
 
+  trading_post:
+    name: "Trading Post"
+    lore: |-
+      <arrow> Collects the trades of all vanilla villagers within %radius% blocks
+      <arrow> <insn>Right-click to open</insn>; click an entry to trade remotely
+      <arrow> Trade uses, restocking and price discounts still follow the original villager's rules
+
 message:
   redstone_clock:
     rate: "<#f9e981>Clock frequency: %rate%"
@@ -453,6 +460,56 @@ message:
       cylinder: "cylinder"
       cuboid: "cuboid"
 
+  trading_post:
+    too_far: "<red>You are too far from the Trading Post"
+    villager_gone: "<red>That villager is no longer near the Trading Post"
+    sold_out: "<red>This trade is sold out; wait for the villager to restock"
+    changed: "<red>The villager's trades have changed; please try again"
+    not_enough_items: "<red>You do not have enough items in your inventory for this trade"
+    inventory_full: "<red>Not enough inventory space for the trade result"
+    empty:
+      name: "<yellow>No tradeable villagers nearby"
+      lore: "<gray>Place a villager with a profession within %radius% blocks"
+      filtered:
+        name: "<yellow>No trades match the filter"
+        lore: "<gray>Click the hopper button below to change the filter"
+    entry:
+      villager: "<gray>Villager: <white>%villager% <gray>Lv.%level%"
+      cost: "<gray>Cost: %cost%"
+      cost_format: "%amount% × %item%"
+      cost_separator: " + "
+      uses: "<gray>Uses: %uses%/%max_uses%"
+      sold_out: "<red>Sold out; wait for restock"
+      click: "<green>Click to trade"
+    sort:
+      name: "<yellow>Sort"
+      current: "<gray>Current: <white>%mode%"
+      hint: "<green>Click to change sorting"
+      mode:
+        default: "Default (villager order)"
+        name: "Item name"
+        price: "Price"
+        uses: "Remaining uses"
+    filter:
+      name: "<yellow>Filter"
+      current: "<gray>Current: <white>%mode%"
+      hint: "<green>Click to change filter"
+      mode:
+        all: "All trades"
+        hide_sold_out: "Hide sold out"
+        only_sold_out: "Sold out only"
+    refresh:
+      name: "<yellow>Refresh"
+      lore: "<green>Click to rescan villagers and refresh stock"
+    gui:
+      title: "Trading Post"
+      page: "Page %page%/%pages%"
+      summary: "<gray>%trades% trades from %villagers% villagers"
+      filtered: "<gray>Showing %shown% / %total% trades"
+      hint: "<gray>Click a trade entry to trade directly"
+      prev: "Previous Page"
+      next: "Next Page"
+
 research:
   building: "Building Aids"
   environment: "Environment Control"
@@ -464,6 +521,7 @@ research:
   unstable: "Division Sigil & Unstable Metal"
   redstone: "Redstone"
   tools: "Tools"
+  trading: "Trading"
 
 guide:
   page:

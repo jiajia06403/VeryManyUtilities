@@ -105,6 +105,16 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 - **Golden Lasso**: Right-click a passive animal or villager to capture it in the lasso; right-click a block while holding a loaded lasso to release it on the outside of the clicked face. Renameable in an anvil; an unnamed lasso placed alone in a crafting table gets a random name (per client language, 24 Chinese / 24 English names); once named it cannot be randomized again. Releasing in Creative returns an empty lasso; in other modes the lasso empties in place.
   - Recipe: Gold Nugget ×4 + String ×4 + Ender Pearl ×1 (`GSG / SPS / GSG`)
 
+### Trading
+
+- **Trading Post**: Recreates the ExU Trading Post. Right-click to open a GUI that aggregates the buy / sell offers of all vanilla tradeable villagers within a 16-block radius (adult, with a profession, not a nitwit), 45 entries per page with pagination.
+  - Each entry shows the villager and profession level, the cost (including discounts), remaining / max uses, and the current item info. Left- or right-click to trade directly without walking up to the villager (trading from more than 8 blocks away reports too far).
+  - Trades settle by vanilla rules: reputation and Hero of the Village discounts, demand price increases, use consumption, villager XP and level-ups (including health regeneration and XP orbs on level-up), sounds / particles, the `TRADED_WITH_VILLAGER` statistic, and firing `PlayerTradeEvent` for other plugins.
+  - Bottom-row buttons: **Sort** (cycles through Default villager order / Item name / Price / Remaining uses), **Filter** (All / Hide sold out / Sold out only), **Refresh** (rescan villagers and stock), plus paging and an overview.
+  - The order is fixed when the GUI is opened or when you manually change sorting / refresh; trading only updates prices, uses, and levels in place without reordering. New trades unlocked by leveling up are appended to the end, and entries for villagers that left or died are removed.
+  - Each player has an independent GUI session (sort / filter / page state are isolated); the GUI closes automatically when the block is broken or unloaded.
+  - Recipe: Oak Planks ×6 + Block of Emerald ×1 + Jukebox ×1 + Birch Planks ×1 (`OEO / OJO / BOO`)
+
 ## Research Categories
 
 | Category | Unlocks |
@@ -119,6 +129,7 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 | Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot and the 5 tools |
 | Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock |
 | Tools (tools) | Golden Lasso |
+| Trading (trading) | Trading Post |
 
 ## Differences from ExU / Unimplemented Content
 
@@ -142,6 +153,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `unstable.yml` | Explosion countdown, explosion power, sigil drop rates, use count, ritual thresholds, etc. |
 | `bud.yml` | `pulse-ticks` (2), `cooldown-ticks` (0, no cooldown) for the normal / advanced Block Update Detector |
 | `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
+| `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–128) |
 
 ## Building & Local Testing
 

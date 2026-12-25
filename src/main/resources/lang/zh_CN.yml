@@ -326,6 +326,13 @@ item:
       <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
       <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
 
+  trading_post:
+    name: "贸易站"
+    lore: |-
+      <arrow> 汇总半径 %radius% 格内所有原版村民的交易
+      <arrow> <insn>右击打开界面</insn>，点击条目即可远程交易
+      <arrow> 交易次数、补货与价格折扣仍按原村民的规则计算
+
 message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
@@ -453,6 +460,56 @@ message:
       cylinder: "圆柱体"
       cuboid: "长方体"
 
+  trading_post:
+    too_far: "<red>距离贸易站太远"
+    villager_gone: "<red>该村民已不在贸易站附近"
+    sold_out: "<red>这笔交易已售罄，等待村民补货"
+    changed: "<red>村民的交易已发生变化，请重试"
+    not_enough_items: "<red>背包中的物品不足以完成这笔交易"
+    inventory_full: "<red>背包空间不足，无法放下交易产物"
+    empty:
+      name: "<yellow>附近没有可交易的村民"
+      lore: "<gray>在半径 %radius% 格内需要有职业的村民"
+      filtered:
+        name: "<yellow>没有符合筛选条件的交易"
+        lore: "<gray>点击下方漏斗按钮切换筛选条件"
+    entry:
+      villager: "<gray>村民：<white>%villager% <gray>Lv.%level%"
+      cost: "<gray>需要：%cost%"
+      cost_format: "%amount% × %item%"
+      cost_separator: " + "
+      uses: "<gray>交易次数：%uses%/%max_uses%"
+      sold_out: "<red>已售罄，等待村民补货"
+      click: "<green>点击交易"
+    sort:
+      name: "<yellow>排序方式"
+      current: "<gray>当前：<white>%mode%"
+      hint: "<green>点击切换排序方式"
+      mode:
+        default: "默认（村民顺序）"
+        name: "物品名称"
+        price: "价格"
+        uses: "剩余次数"
+    filter:
+      name: "<yellow>筛选"
+      current: "<gray>当前：<white>%mode%"
+      hint: "<green>点击切换筛选条件"
+      mode:
+        all: "全部交易"
+        hide_sold_out: "隐藏已售罄"
+        only_sold_out: "只看已售罄"
+    refresh:
+      name: "<yellow>刷新列表"
+      lore: "<green>点击重新扫描村民并刷新库存"
+    gui:
+      title: "贸易站"
+      page: "第 %page%/%pages% 页"
+      summary: "<gray>共 %trades% 条交易，来自 %villagers% 位村民"
+      filtered: "<gray>筛选结果：%shown% / %total% 条"
+      hint: "<gray>点击交易条目即可直接交易"
+      prev: "上一页"
+      next: "下一页"
+
 research:
   building: "建筑辅助"
   environment: "环境控制"
@@ -464,6 +521,7 @@ research:
   unstable: "分割徽章与不稳定金属"
   redstone: "红石"
   tools: "工具"
+  trading: "贸易"
 
 guide:
   page:

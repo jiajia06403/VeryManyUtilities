@@ -148,5 +148,11 @@ object VmuKeys {
     /** 黄金套索：是否已命名过（`1` 时合成台不能再随机改名）。 */
     val LASSO_NAMED: NamespacedKey by lazy { key("lasso_named") }
 
+    // ---- 贸易站 ----
+    val TRADING_POST: NamespacedKey by lazy { key("trading_post") }
+
+    /** 贸易分类（研究 / 指南页 key）。 */
+    val TRADING: NamespacedKey by lazy { key("trading") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitiesAddon.instance, name)
 }

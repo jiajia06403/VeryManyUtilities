@@ -18,6 +18,7 @@ import io.github.verymanyutilities.sound.RainMufflerManager
 import io.github.verymanyutilities.sound.SoundMufflerManager
 import io.github.verymanyutilities.torch.MagnumTorch
 import io.github.verymanyutilities.torch.MagnumTorchManager
+import io.github.verymanyutilities.trading.TradingPost
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
@@ -80,6 +81,9 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
             unlocks = listOf(VmuKeys.GOLDEN_LASSO),
         )
         VmuGuide.addItem(VmuKeys.GOLDEN_LASSO)
+
+        // 贸易站：自带物品 / 方块 / 配方 / 研究与指南登记。
+        TradingPost.initialize()
     }
 
     override fun onDisable() {
