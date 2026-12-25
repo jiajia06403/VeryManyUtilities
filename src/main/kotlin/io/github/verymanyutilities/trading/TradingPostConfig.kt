@@ -25,7 +25,7 @@ internal object TradingPostConfig {
         val section = loadSettingsSection(VmuKeys.TRADING_POST, "trading_post")
         Settings(
             radius = (section?.get("radius", ConfigAdapter.DOUBLE, 16.0) ?: 16.0).coerceIn(1.0, 64.0),
-            maxVillagers = (section?.get("max-villagers", ConfigAdapter.INTEGER, 32) ?: 32).coerceIn(1, 128),
+            maxVillagers = (section?.get("max-villagers", ConfigAdapter.INTEGER, 32) ?: 32).coerceIn(1, 512),
             refreshIntervalTicks = (section?.get("refresh-interval-ticks", ConfigAdapter.INTEGER, 10) ?: 10).coerceIn(1, 200),
         )
     }

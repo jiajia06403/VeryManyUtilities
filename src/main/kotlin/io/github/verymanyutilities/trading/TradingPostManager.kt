@@ -69,6 +69,11 @@ internal data class TradeEntry(
     val villagerExperience: Int,
     /** 村民到贸易站方块中心的距离（格），默认排序的末级依据。 */
     val distance: Double,
+    /**
+     * 该交易在界面打开期间是否仍然可用。村民死亡、转职、离开范围或报价被替换后变为 false，
+     * 条目仍保留在原位置并用屏障占位，不改变交易列表。
+     */
+    val available: Boolean = true,
 ) {
     val key: TradeOfferKey get() = TradeOfferKey(villagerUuid, offerIndex)
     val soldOut: Boolean get() = uses >= maxUses
@@ -265,23 +270,56 @@ internal object TradingPostManager : Listener {
 
     /**
      * 交易后的刷新：强制重新扫描并更新价格 / 次数 / 等级，但保持 [current] 中的原有顺序，
-     * 避免交易后列表重新排序；村民升级解锁的新报价按默认顺序追加到末尾，失效条目被移除。
+     * 避免交易后列表重新排序；村民升级解锁的新报价按默认顺序追加到末尾，
+     * 不可用的旧交易保留原位置并标记为不可用（界面用屏障占位）。
      */
     fun refreshEntries(player: Player, block: Block, current: List<TradeEntry>): List<TradeEntry> {
         val fresh = buildEntries(player, block, forceRescan = true)
         if (current.isEmpty()) return fresh
+        return mergeEntries(current, fresh)
+    }
+
+    /**
+     * 按 [current] 的原有顺序合并最新扫描结果 [fresh]：
+     * - 同一位置且报价内容未变的交易更新为最新数据（恢复可用状态）；
+     * - 报价消失或被替换（村民死亡 / 转职 / 离开范围等）的旧交易保留原位并标记为不可用；
+     * - 全新的报价（如村民升级解锁）追加到末尾。
+     *
+     * 这样打开界面后交易列表不会因为村民变化而缩短、重排或替换。
+     */
+    fun mergeEntries(current: List<TradeEntry>, fresh: List<TradeEntry>): List<TradeEntry> {
         val freshByKey = fresh.associateBy { it.key }
-        val merged = ArrayList<TradeEntry>(fresh.size)
-        val seen = HashSet<TradeOfferKey>()
+        val oldKeys = HashSet<TradeOfferKey>(current.size)
+        val merged = ArrayList<TradeEntry>(maxOf(current.size, fresh.size))
         for (old in current) {
-            val updated = freshByKey[old.key] ?: continue
-            if (seen.add(old.key)) merged.add(updated)
+            if (!oldKeys.add(old.key)) continue
+            val candidate = freshByKey[old.key]
+            if (candidate != null && sameOfferData(old, candidate)) {
+                merged.add(candidate)
+            } else {
+                merged.add(if (old.available) old.copy(available = false) else old)
+            }
         }
         for (entry in fresh) {
-            if (seen.add(entry.key)) merged.add(entry)
+            if (entry.key !in oldKeys) merged.add(entry)
         }
         return merged
     }
+
+    /** 判断两条快照是否为同一笔报价（产物、第一原料、第二原料的物品与基础数量都一致）。 */
+    private fun sameOfferData(a: TradeEntry, b: TradeEntry): Boolean {
+        if (!sameStack(a.result, b.result) || !sameStack(a.baseCostA, b.baseCostA)) return false
+        val costB = a.costB
+        val otherB = b.costB
+        return when {
+            costB == null -> otherB == null
+            otherB == null -> false
+            else -> sameStack(costB, otherB)
+        }
+    }
+
+    private fun sameStack(a: ItemStack, b: ItemStack): Boolean =
+        a.amount == b.amount && a.isSimilar(b)
 
     /** 村民展示名：有自定义名时用自定义名，否则用职业名（`entity.minecraft.villager.<职业>`）。 */
     private fun villagerName(villager: Villager): Component =

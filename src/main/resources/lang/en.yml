@@ -482,6 +482,11 @@ message:
       uses: "<gray>Uses: %uses%/%max_uses%"
       sold_out: "<red>Sold out; wait for restock"
       click: "<green>Click to trade"
+      unavailable:
+        name: "<red>Trade unavailable"
+        original: "<gray>Original trade: %item%"
+        lore: "<gray>The villager died, changed profession, or left the Trading Post range"
+        click: "<red>This trade is currently unavailable"
     sort:
       name: "<yellow>Sort"
       current: "<gray>Current: <white>%mode%"

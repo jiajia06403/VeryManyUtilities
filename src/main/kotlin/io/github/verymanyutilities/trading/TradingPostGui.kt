@@ -184,18 +184,19 @@ internal class TradingPostSession(
             return
         }
         val fresh = TradingPostManager.buildEntries(player, block)
-        if (sameEntries(entries, fresh)) return
-        entries = fresh
-        val byKey = fresh.associateBy { it.key }
-        val merged = ArrayList<TradeOfferKey>(fresh.size)
+        val merged = TradingPostManager.mergeEntries(entries, fresh)
+        if (sameEntries(entries, merged)) return
+        entries = merged
+        val byKey = merged.associateBy { it.key }
+        val mergedOrder = ArrayList<TradeOfferKey>(merged.size)
         val seen = HashSet<TradeOfferKey>()
         for (key in order) {
-            if (key in byKey && seen.add(key)) merged.add(key)
+            if (byKey.containsKey(key) && seen.add(key)) mergedOrder.add(key)
         }
-        for (entry in fresh) {
-            if (seen.add(entry.key)) merged.add(entry.key)
+        for (entry in merged) {
+            if (seen.add(entry.key)) mergedOrder.add(entry.key)
         }
-        order = merged
+        order = mergedOrder
         render()
     }
 
@@ -216,7 +217,8 @@ internal class TradingPostSession(
                 old.maxUses != new.maxUses ||
                 old.villagerName != new.villagerName ||
                 old.level != new.level ||
-                old.villagerExperience != new.villagerExperience
+                old.villagerExperience != new.villagerExperience ||
+                old.available != new.available
             ) {
                 return false
             }
@@ -274,7 +276,10 @@ internal class TradingPostSession(
             SortMode.DISTANCE -> byDistance.then(byItem).then(byPrice).then(byStock)
             SortMode.VILLAGER -> byVillager.then(byItem).then(byPrice).then(byStock).then(byDistance)
         }
-        return entries.sortedWith(comparator).map { it.key }
+        // 已不可用的旧交易手动切换排序时统一排到最后（自动刷新不会改变顺序）。
+        val (available, unavailable) = entries.partition { it.available }
+        val sorted = available.sortedWith(comparator).map { it.key }
+        return sorted + unavailable.map { it.key }
     }
 
     /** 按玩家语言渲染后的物品名称文本，用于名称排序。 */
@@ -317,6 +322,13 @@ internal class TradingPostSession(
         return Item.builder()
             .setItemProvider(display)
             .addClickHandler { _, click ->
+                if (!entry.available) {
+                    val clickType = click.clickType()
+                    if (clickType == ClickType.LEFT || clickType == ClickType.SHIFT_LEFT) {
+                        click.player().sendActionBar(message("entry.unavailable.click"))
+                    }
+                    return@addClickHandler
+                }
                 when (click.clickType()) {
                     ClickType.LEFT -> handleTrade(click.player(), entry, repeat = false)
                     ClickType.SHIFT_LEFT -> handleTrade(click.player(), entry, repeat = true)
@@ -332,6 +344,7 @@ internal class TradingPostSession(
      * 在原有 lore 之后追加村民、价格、次数与操作提示；已售罄条目名称与文本标红。
      */
     private fun entryDisplay(entry: TradeEntry): ItemStack {
+        if (!entry.available) return unavailableDisplay(entry)
         val showingCost = displayMode == DisplayMode.COST
         val stack = (if (showingCost) entry.costA else entry.result).clone()
         val existing = stack.getData(DataComponentTypes.LORE)?.lines() ?: emptyList()
@@ -379,6 +392,23 @@ internal class TradingPostSession(
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines))
         return stack
     }
+
+    /** 已不可用的旧交易：保留原位置，使用屏障外观占位并展示原交易信息。 */
+    private fun unavailableDisplay(entry: TradeEntry): ItemStack =
+        buildStack(
+            Material.BARRIER,
+            message("entry.unavailable.name"),
+            listOf(
+                message(
+                    "entry.villager",
+                    RebarArgument.of("villager", entry.villagerName),
+                    RebarArgument.of("level", entry.level),
+                ),
+                message("entry.unavailable.original", RebarArgument.of("item", entry.result.displayName())),
+                message("entry.unavailable.lore"),
+                message("entry.unavailable.click"),
+            ),
+        )
 
     private fun redIfSoldOut(soldOut: Boolean, component: Component): Component =
         if (soldOut) component.color(NamedTextColor.RED) else component

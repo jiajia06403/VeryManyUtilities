@@ -482,6 +482,11 @@ message:
       uses: "<gray>交易次数：%uses%/%max_uses%"
       sold_out: "<red>已售罄，等待村民补货"
       click: "<green>点击交易"
+      unavailable:
+        name: "<red>交易不可用"
+        original: "<gray>原交易：%item%"
+        lore: "<gray>村民已死亡、转职或离开贸易站范围"
+        click: "<red>该交易当前不可用"
     sort:
       name: "<yellow>排序方式"
       current: "<gray>当前：<white>%mode%"
