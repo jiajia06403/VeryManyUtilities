@@ -472,7 +472,7 @@ message:
       lore: "<gray>Place a villager with a profession within %radius% blocks"
       filtered:
         name: "<yellow>No trades match the filter"
-        lore: "<gray>Click the hopper button below to change the filter"
+        lore: "<gray>Click the hopper to change filters, or the filtered item button to clear the item filter"
     entry:
       villager: "<gray>Villager: <white>%villager% <gray>Lv.%level%"
       result: "<gray>Result: %amount% × %item%"
@@ -510,12 +510,16 @@ message:
       mode:
         result: "Result item"
         cost: "Required material (1st)"
+    item_filter:
+      set: "<green>Showing only %kind%: <white>%item%"
+      clear_hint: "<green>Click to clear item filter"
     gui:
       title: "Trading Post"
       page: "Page %page%/%pages%"
       summary: "<gray>%trades% trades from %villagers% villagers"
+      item_filter: "<gray>Item filter (%kind%): <white>%item%"
       filtered: "<gray>Showing %shown% / %total% trades"
-      hint: "<gray>Click a trade entry to trade directly"
+      hint: "<gray>Left-click an entry to trade, right-click to show only that item"
       prev: "Previous Page"
       next: "Next Page"
 

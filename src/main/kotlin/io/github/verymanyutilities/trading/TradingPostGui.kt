@@ -68,6 +68,9 @@ private enum class DisplayMode(val messageKey: String) {
     COST("display.mode.cost"),
 }
 
+/** 按右键条目设置的「只看该物品」筛选：匹配字段取决于设置时的列表显示模式。 */
+private data class ItemFilter(val mode: DisplayMode, val item: ItemStack)
+
 /**
  * 单个玩家的贸易站窗口：
  * - 6 行箱子界面，前 5 行（45 格）每格一条交易，最后一行放翻页、排序、筛选、刷新与概览按钮；
@@ -98,6 +101,7 @@ internal class TradingPostSession(
     private var sortMode: SortMode = SortMode.DEFAULT
     private var filterMode: FilterMode = FilterMode.ALL
     private var displayMode: DisplayMode = DisplayMode.RESULT
+    private var itemFilter: ItemFilter? = null
     private var page: Int = 0
 
     fun open() {
@@ -140,6 +144,7 @@ internal class TradingPostSession(
         gui.setItem(FILTER_SLOT, filterItem())
         gui.setItem(REFRESH_SLOT, refreshItem())
         gui.setItem(DISPLAY_SLOT, displayItem())
+        itemFilter?.let { gui.setItem(ITEM_FILTER_SLOT, itemFilterControl(it)) }
         gui.setItem(INFO_SLOT, infoItem(visible, pages))
     }
 
@@ -174,13 +179,28 @@ internal class TradingPostSession(
             .serialize(GlobalTranslator.render(entry.result.displayName(), player.locale()))
             .lowercase()
 
-    /** 当前筛选条件下要展示的条目（保持 [order] 的顺序）。 */
+    /** 当前筛选条件（物品筛选 + 售罄筛选）下要展示的条目（保持 [order] 的顺序）。 */
     private fun visibleEntries(): List<TradeEntry> {
         val byKey = entries.associateBy { it.key }
+        return order.mapNotNull { key ->
+            val entry = byKey[key] ?: return@mapNotNull null
+            if (matchesFilters(entry)) entry else null
+        }
+    }
+
+    private fun matchesFilters(entry: TradeEntry): Boolean {
+        val item = itemFilter
+        if (item != null) {
+            val target = when (item.mode) {
+                DisplayMode.RESULT -> entry.result
+                DisplayMode.COST -> entry.costA
+            }
+            if (!target.isSimilar(item.item)) return false
+        }
         return when (filterMode) {
-            FilterMode.ALL -> order.mapNotNull { byKey[it] }
-            FilterMode.HIDE_SOLD_OUT -> order.mapNotNull { byKey[it]?.takeIf { entry -> !entry.soldOut } }
-            FilterMode.ONLY_SOLD_OUT -> order.mapNotNull { byKey[it]?.takeIf { entry -> entry.soldOut } }
+            FilterMode.ALL -> true
+            FilterMode.HIDE_SOLD_OUT -> !entry.soldOut
+            FilterMode.ONLY_SOLD_OUT -> entry.soldOut
         }
     }
 
@@ -193,8 +213,10 @@ internal class TradingPostSession(
         return Item.builder()
             .setItemProvider(display)
             .addClickHandler { _, click ->
-                if (click.clickType() == ClickType.LEFT || click.clickType() == ClickType.RIGHT) {
-                    handleTrade(click.player(), entry)
+                when (click.clickType()) {
+                    ClickType.LEFT -> handleTrade(click.player(), entry)
+                    ClickType.RIGHT -> setItemFilter(click.player(), entry)
+                    else -> Unit
                 }
             }
             .build()
@@ -286,6 +308,33 @@ internal class TradingPostSession(
         }
     }
 
+    /** 右键条目：只看该条目当前展示的物品（输出产物或第一份需求材料，取决于列表显示模式）。 */
+    private fun setItemFilter(clicker: Player, entry: TradeEntry) {
+        if (clicker != player) return
+        val mode = displayMode
+        val item = when (mode) {
+            DisplayMode.RESULT -> entry.result.clone()
+            DisplayMode.COST -> entry.costA.clone()
+        }.apply { amount = 1 }
+        itemFilter = ItemFilter(mode, item)
+        page = 0
+        render()
+        player.sendActionBar(
+            message(
+                "item_filter.set",
+                RebarArgument.of("kind", message(mode.messageKey)),
+                RebarArgument.of("item", item.displayName()),
+            )
+        )
+    }
+
+    private fun clearItemFilter() {
+        if (itemFilter == null) return
+        itemFilter = null
+        page = 0
+        render()
+    }
+
     /**
      * 交易后的刷新：沿用既有展示顺序，只更新价格 / 次数 / 等级等数据，不重新排序；
      * 升级解锁的新报价追加到末尾，消失的村民或报价被移除。
@@ -336,6 +385,15 @@ internal class TradingPostSession(
                 RebarArgument.of("villagers", villagers),
             )
         )
+        itemFilter?.let { filter ->
+            lore.add(
+                message(
+                    "gui.item_filter",
+                    RebarArgument.of("kind", message(filter.mode.messageKey)),
+                    RebarArgument.of("item", filter.item.displayName()),
+                )
+            )
+        }
         if (filterMode != FilterMode.ALL) {
             lore.add(message("gui.filtered", RebarArgument.of("shown", visible.size), RebarArgument.of("total", entries.size)))
         }
@@ -426,6 +484,30 @@ internal class TradingPostSession(
             .build()
     }
 
+    /** 物品筛选生效时出现在底栏：图标即被筛选的物品，点击取消筛选。 */
+    private fun itemFilterControl(filter: ItemFilter): Item {
+        val stack = filter.item.clone().apply { amount = 1 }
+        val existing = stack.getData(DataComponentTypes.LORE)?.lines() ?: emptyList()
+        val lines = ArrayList<ComponentLike>()
+        lines.addAll(existing)
+        if (existing.isNotEmpty()) lines.add(Component.empty())
+        lines.add(
+            message(
+                "gui.item_filter",
+                RebarArgument.of("kind", message(filter.mode.messageKey)),
+                RebarArgument.of("item", stack.displayName()),
+            )
+        )
+        lines.add(message("item_filter.clear_hint"))
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lines))
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, click ->
+                if (click.clickType() == ClickType.LEFT || click.clickType() == ClickType.RIGHT) clearItemFilter()
+            }
+            .build()
+    }
+
     private fun buildStack(material: Material, name: Component, lore: List<Component>): ItemStack =
         ItemStack.of(material).apply {
             setData(DataComponentTypes.CUSTOM_NAME, name)
@@ -457,6 +539,7 @@ internal class TradingPostSession(
         private const val REFRESH_SLOT = 48
         private const val INFO_SLOT = 49
         private const val DISPLAY_SLOT = 50
+        private const val ITEM_FILTER_SLOT = 51
         private const val NEXT_SLOT = 53
     }
 }
