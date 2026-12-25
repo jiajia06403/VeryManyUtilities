@@ -490,6 +490,7 @@ message:
         price: "Price first"
         stock: "Stock first"
         distance: "Distance first"
+        villager: "Villager level first"
     filter:
       name: "<yellow>Filter"
       current: "<gray>Current: <white>%mode%"

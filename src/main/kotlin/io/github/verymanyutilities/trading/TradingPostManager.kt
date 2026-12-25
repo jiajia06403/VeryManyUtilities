@@ -57,6 +57,8 @@ internal data class TradeEntry(
     val maxUses: Int,
     val villagerName: Component,
     val level: Int,
+    /** 村民当前经验值，与 [level] 一起作为村民等级排序依据。 */
+    val villagerExperience: Int,
     /** 村民到贸易站方块中心的距离（格），默认排序的末级依据。 */
     val distance: Double,
 ) {
@@ -116,6 +118,7 @@ internal object TradingPostManager : Listener {
             val recipes = runCatching { villager.recipes }.getOrNull() ?: continue
             val name = villagerName(villager)
             val level = villager.villagerLevel
+            val experience = villager.villagerExperience
             val distance = villager.location.distance(center)
             for ((index, recipe) in recipes.withIndex()) {
                 val ingredients = recipe.ingredients
@@ -133,6 +136,7 @@ internal object TradingPostManager : Listener {
                         maxUses = recipe.maxUses,
                         villagerName = name,
                         level = level,
+                        villagerExperience = experience,
                         distance = distance,
                     )
                 )

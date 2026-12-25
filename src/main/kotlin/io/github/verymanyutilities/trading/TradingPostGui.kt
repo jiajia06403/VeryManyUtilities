@@ -52,6 +52,7 @@ private enum class SortMode(val messageKey: String) {
     PRICE("sort.mode.price"),
     STOCK("sort.mode.stock"),
     DISTANCE("sort.mode.distance"),
+    VILLAGER("sort.mode.villager"),
 }
 
 /** 底部筛选按钮可切换的筛选条件。 */
@@ -138,7 +139,8 @@ internal class TradingPostSession(
 
     /**
      * 按当前排序方式基于 [entries] 计算展示顺序；数据相同时保持默认顺序（稳定排序）。
-     * 默认按「物品类型 → 价格 → 库存（剩余次数降序）→ 村民距离」排序；其余方式各以一项优先，并沿用同一组后续依据。
+     * 默认按「物品类型 → 价格 → 库存（剩余次数降序）→ 村民距离」排序；
+     * 其余方式各以一项优先（村民等级按等级降序、同等级按经验降序），并沿用同一组后续依据。
      */
     private fun sortedOrder(): List<TradeOfferKey> {
         val byItem = Comparator<TradeEntry> { a, b -> sortName(a).compareTo(sortName(b)) }
@@ -146,11 +148,14 @@ internal class TradingPostSession(
             .thenBy { it.costB?.amount ?: 0 }
         val byStock = Comparator<TradeEntry> { a, b -> (b.maxUses - b.uses).compareTo(a.maxUses - a.uses) }
         val byDistance = Comparator<TradeEntry> { a, b -> a.distance.compareTo(b.distance) }
+        val byVillager = Comparator<TradeEntry> { a, b -> b.level.compareTo(a.level) }
+            .thenByDescending { it.villagerExperience }
         val comparator = when (sortMode) {
             SortMode.DEFAULT -> byItem.then(byPrice).then(byStock).then(byDistance)
             SortMode.PRICE -> byPrice.then(byItem).then(byStock).then(byDistance)
             SortMode.STOCK -> byStock.then(byItem).then(byPrice).then(byDistance)
             SortMode.DISTANCE -> byDistance.then(byItem).then(byPrice).then(byStock)
+            SortMode.VILLAGER -> byVillager.then(byItem).then(byPrice).then(byStock).then(byDistance)
         }
         return entries.sortedWith(comparator).map { it.key }
     }

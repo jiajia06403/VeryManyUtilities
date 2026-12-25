@@ -490,6 +490,7 @@ message:
         price: "价格优先"
         stock: "库存优先"
         distance: "距离优先"
+        villager: "村民等级优先"
     filter:
       name: "<yellow>筛选"
       current: "<gray>当前：<white>%mode%"
