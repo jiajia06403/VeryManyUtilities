@@ -17,6 +17,8 @@ internal object TradingPostConfig {
         val radius: Double,
         /** 最多同时展示的村民数量（按距离由近到远取）。 */
         val maxVillagers: Int,
+        /** 打开中的界面自动同步村民 / 价格变化的间隔（tick）。 */
+        val refreshIntervalTicks: Int,
     )
 
     val settings: Settings by lazy {
@@ -24,6 +26,7 @@ internal object TradingPostConfig {
         Settings(
             radius = (section?.get("radius", ConfigAdapter.DOUBLE, 16.0) ?: 16.0).coerceIn(1.0, 64.0),
             maxVillagers = (section?.get("max-villagers", ConfigAdapter.INTEGER, 32) ?: 32).coerceIn(1, 128),
+            refreshIntervalTicks = (section?.get("refresh-interval-ticks", ConfigAdapter.INTEGER, 10) ?: 10).coerceIn(1, 200),
         )
     }
 }

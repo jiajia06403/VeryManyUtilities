@@ -36,6 +36,11 @@ object TradingPost {
         VmuResearch.register(VmuKeys.TRADING, MATERIAL, cost = 25, unlocks = listOf(VmuKeys.TRADING_POST))
         VmuGuide.addItem(VmuKeys.TRADING_POST)
         Bukkit.getPluginManager().registerEvents(TradingPostManager, VeryManyUtilitiesAddon.instance)
+        TradingPostGui.initialize(VeryManyUtilitiesAddon.instance)
+    }
+
+    fun shutdown() {
+        TradingPostGui.shutdown()
     }
 
     /**

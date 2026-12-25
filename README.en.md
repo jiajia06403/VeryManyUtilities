@@ -112,6 +112,8 @@ All three redstone devices use the vanilla Target Block as their physical carrie
   - Trades settle by vanilla rules: reputation and Hero of the Village discounts, demand price increases, use consumption, villager XP and level-ups (including health regeneration and XP orbs on level-up), sounds / particles, the `TRADED_WITH_VILLAGER` statistic, and firing `PlayerTradeEvent` for other plugins.
   - Bottom-row buttons: **Sort** (default: item type → price → stock (remaining uses) → villager distance; can switch to Price first / Stock first / Distance first / Villager level first (higher level, then more experience)), **Filter** (All / Hide sold out / Sold out only), **Refresh** (rescan villagers and stock), **Icon toggle** (show the result item or the first required material; when showing required material the result is listed in the lore), plus paging and an overview.
   - The order is fixed when the GUI is opened or when you manually change sorting / refresh; trading only updates prices, uses, and levels in place without reordering. New trades unlocked by leveling up are appended to the end, and entries for villagers that left or died are removed.
+  - Open GUIs stay up to date: villager death, profession or trade changes, restocking, conversion (zapped into a witch / cured), and any player trading with a villager trigger a merged refresh on the next tick; price changes from reputation, demand, and Hero of the Village expiry sync periodically every `refresh-interval-ticks` (default 10 ticks); the GUI is not redrawn when nothing materially changed.
+  - Performance: within the same tick, the villager scan and offer snapshot for a Trading Post are shared by all viewers; reputation and hero discounts are computed once per villager; trades locate the villager directly by UUID; scanning is bounded by `radius` and `max-villagers`.
   - Each player has an independent GUI session (sort / filter / page state are isolated); the GUI closes automatically when the block is broken or unloaded.
   - Recipe: Oak Planks ×6 + Block of Emerald ×1 + Jukebox ×1 + Birch Planks ×1 (`OEO / OJO / BOO`)
 
@@ -153,7 +155,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `unstable.yml` | Explosion countdown, explosion power, sigil drop rates, use count, ritual thresholds, etc. |
 | `bud.yml` | `pulse-ticks` (2), `cooldown-ticks` (0, no cooldown) for the normal / advanced Block Update Detector |
 | `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
-| `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–128) |
+| `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–128), GUI auto-sync interval `refresh-interval-ticks` (10, clamped to 1–200) |
 
 ## Building & Local Testing
 

@@ -94,5 +94,6 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         SpikesManager.shutdown()
         CursedEarthManager.shutdown()
         Unstable.shutdown()
+        TradingPost.shutdown()
     }
 }

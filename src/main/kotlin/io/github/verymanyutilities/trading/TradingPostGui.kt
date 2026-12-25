@@ -1,6 +1,7 @@
 package io.github.verymanyutilities.trading
 
 import io.github.pylonmc.rebar.i18n.RebarArgument
+import io.github.verymanyutilities.VeryManyUtilitiesAddon
 import io.github.verymanyutilities.formatNumber
 import io.papermc.paper.datacomponent.DataComponentTypes
 import io.papermc.paper.datacomponent.item.ItemLore
@@ -11,24 +12,58 @@ import net.kyori.adventure.text.format.TextDecoration
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import net.kyori.adventure.translation.GlobalTranslator
 import org.bukkit.Material
+import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.inventory.ItemStack
+import org.bukkit.scheduler.BukkitTask
 import xyz.xenondevs.invui.gui.Gui
 import xyz.xenondevs.invui.item.Item
 import xyz.xenondevs.invui.window.Window
 import java.util.Collections
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 贸易站界面管理：每个打开界面的玩家持有一个独立的 [TradingPostSession]，
  * 这样价格折扣（声望 / 英雄效果）、排序、筛选与翻页状态都按玩家隔离。
+ *
+ * 刷新策略：
+ * - 周期性任务按配置间隔同步所有打开中的界面（覆盖英雄效果消失、声望变化、村民走进/走出范围等无事件的变化）；
+ * - 村民死亡、职业变化、获得/补充报价、被转换或任意玩家交易时由事件立即标脏，下一 tick 合并刷新；
+ * - 同一 tick 内多个界面共享一次方块扫描缓存。
  */
 internal object TradingPostGui {
 
     private val sessions: MutableSet<TradingPostSession> =
         Collections.newSetFromMap(ConcurrentHashMap())
+
+    private val dirtyWorlds = HashSet<UUID>()
+    private var refreshTask: BukkitTask? = null
+    private var dirtyTask: BukkitTask? = null
+
+    fun initialize(plugin: VeryManyUtilitiesAddon) {
+        val interval = TradingPostConfig.settings.refreshIntervalTicks.toLong()
+        refreshTask?.cancel()
+        refreshTask = plugin.server.scheduler.runTaskTimer(plugin, Runnable { syncAll() }, interval, interval)
+    }
+
+    fun shutdown() {
+        refreshTask?.cancel()
+        refreshTask = null
+        dirtyTask?.cancel()
+        dirtyTask = null
+        dirtyWorlds.clear()
+        for (session in sessions.toList()) runCatching { session.close() }
+        sessions.clear()
+    }
+
+    /** 周期同步：间隔由 `trading_post.yml` 的 `refresh-interval-ticks` 控制。 */
+    private fun syncAll() {
+        if (sessions.isEmpty()) return
+        for (session in sessions.toList()) session.syncFromWorld()
+    }
 
     fun open(player: Player, block: TradingPostBlock) {
         val session = TradingPostSession(player, block.block)
@@ -43,6 +78,25 @@ internal object TradingPostGui {
 
     fun onClosed(session: TradingPostSession) {
         sessions.remove(session)
+    }
+
+    /** 村民 / 交易数据变化：清除该世界扫描缓存，并在下一 tick 合并刷新该世界所有已打开界面。 */
+    fun markWorldDirty(world: World) {
+        if (sessions.isEmpty()) return
+        TradingPostManager.invalidateWorld(world)
+        dirtyWorlds.add(world.uid)
+        if (dirtyTask != null) return
+        val plugin = VeryManyUtilitiesAddon.instance
+        dirtyTask = plugin.server.scheduler.runTask(plugin, Runnable {
+            dirtyTask = null
+            if (dirtyWorlds.isEmpty()) return@Runnable
+            val worlds = HashSet(dirtyWorlds)
+            dirtyWorlds.clear()
+            if (sessions.isEmpty()) return@Runnable
+            for (session in sessions.toList()) {
+                if (session.block.world.uid in worlds) session.syncFromWorld()
+            }
+        })
     }
 }
 
@@ -113,11 +167,61 @@ internal class TradingPostSession(
         window.close()
     }
 
-    /** 首次打开 / 手动刷新 / 切换排序时：重新扫描并按当前排序方式生成展示顺序。 */
+    /** 首次打开 / 手动刷新时：强制重新扫描并按当前排序方式生成展示顺序。 */
     private fun reloadEntries() {
-        entries = TradingPostManager.buildEntries(player, block)
+        entries = TradingPostManager.buildEntries(player, block, forceRescan = true)
         order = sortedOrder()
         render()
+    }
+
+    /**
+     * 周期性 / 事件驱动的后台同步：按原顺序合并最新数据；
+     * 若条目内容没有实质变化（忽略仅距离变化）则跳过重绘，避免闪烁与无谓开销。
+     */
+    fun syncFromWorld() {
+        if (!player.isOnline) {
+            close()
+            return
+        }
+        val fresh = TradingPostManager.buildEntries(player, block)
+        if (sameEntries(entries, fresh)) return
+        entries = fresh
+        val byKey = fresh.associateBy { it.key }
+        val merged = ArrayList<TradeOfferKey>(fresh.size)
+        val seen = HashSet<TradeOfferKey>()
+        for (key in order) {
+            if (key in byKey && seen.add(key)) merged.add(key)
+        }
+        for (entry in fresh) {
+            if (seen.add(entry.key)) merged.add(entry.key)
+        }
+        order = merged
+        render()
+    }
+
+    /** 比较两份条目是否实质相同（不比较仅影响排序的村民距离，避免村民走动导致无谓重绘）。 */
+    private fun sameEntries(a: List<TradeEntry>, b: List<TradeEntry>): Boolean {
+        if (a === b) return true
+        if (a.size != b.size) return false
+        val mapA = a.associateBy { it.key }
+        val mapB = b.associateBy { it.key }
+        if (mapA.keys != mapB.keys) return false
+        for ((key, old) in mapA) {
+            val new = mapB[key] ?: return false
+            if (old.result != new.result ||
+                old.baseCostA != new.baseCostA ||
+                old.costA != new.costA ||
+                old.costB != new.costB ||
+                old.uses != new.uses ||
+                old.maxUses != new.maxUses ||
+                old.villagerName != new.villagerName ||
+                old.level != new.level ||
+                old.villagerExperience != new.villagerExperience
+            ) {
+                return false
+            }
+        }
+        return true
     }
 
     /** 仅按当前数据重绘界面（翻页、切换筛选时调用，不重新扫描村民）。 */
