@@ -296,7 +296,104 @@ item:
       <arrow> Magic damage ignores armor
       <arrow> Unbreakable
 
+  bud:
+    name: "Block Update Detector"
+    lore: |-
+      <arrow> Emits a redstone pulse when an adjacent block changes
+      <arrow> Enters a cooldown after the pulse and ignores changes meanwhile
+      <arrow> Ignores crop growth and other block update detectors
+
+  bud_advanced:
+    name: "Block Update Detector (Advanced)"
+    lore: |-
+      <arrow> Continuously checks the state and contents of the six adjacent blocks
+      <arrow> Also detects chest contents, furnace progress and other block data changes
+      <arrow> Enters a cooldown after triggering and ignores changes meanwhile
+
+  redstone_clock:
+    name: "Redstone Clock"
+    lore: |-
+      <arrow> Emits a 2-tick redstone pulse every 20 ticks (1 second)
+      <arrow> Pauses while powered by an external signal and restarts when it ends
+      <arrow> Clocks sharing a redstone line interfere with each other and speed up
+
+  golden_lasso:
+    name: "Golden Lasso"
+    lore: |-
+      <arrow> <insn>Right-click</insn> a passive mob or villager to capture it
+      <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
+      <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
+
+  precision_shears:
+    name: "Precision Shears"
+    lore: |-
+      <arrow> Mines blocks up to stone tier and keeps all vanilla shears behavior
+      <arrow> <insn>Sneak + right-click a block</insn> to break it instantly into your inventory
+      <arrow> Briefly unable to instant-break after breaking; Efficiency shortens the delay
+      <arrow> Durability 1024
+
 message:
+  golden_lasso:
+    contains: "<arrow> Contains: %mob%"
+    named: "<arrow> Name: %name%"
+    captured: "<green>Captured %mob%"
+    released: "<green>Released %mob%"
+    failed: "<red>Failed to capture"
+    not_passive: "<red>Only passive mobs and villagers can be captured"
+    already_filled: "<red>This lasso already holds a mob"
+    no_space: "<red>Not enough space to release the mob here"
+    release_failed: "<red>Failed to release"
+    random_names_zh:
+      - "大壮"
+      - "咪咪"
+      - "旺财"
+      - "来福"
+      - "小花"
+      - "团子"
+      - "豆豆"
+      - "球球"
+      - "毛毛"
+      - "阿黄"
+      - "小黑"
+      - "雪球"
+      - "元宝"
+      - "汤圆"
+      - "布丁"
+      - "土豆"
+      - "馒头"
+      - "麻薯"
+      - "芝麻"
+      - "可乐"
+      - "奶昔"
+      - "糯米"
+      - "将军"
+      - "大王"
+    random_names_en:
+      - "Bella"
+      - "Max"
+      - "Mittens"
+      - "Luna"
+      - "Charlie"
+      - "Daisy"
+      - "Milo"
+      - "Lucy"
+      - "Rocky"
+      - "Coco"
+      - "Oliver"
+      - "Simba"
+      - "Nala"
+      - "Peanut"
+      - "Biscuit"
+      - "Waffles"
+      - "Mochi"
+      - "Pickles"
+      - "Buttons"
+      - "Honey"
+      - "Oreo"
+      - "Pepper"
+      - "Teddy"
+      - "Winnie"
+
   angel_block:
     occupied: "<red>That space is occupied by an entity"
     blocked: "<red>Cannot place an angel block here"
@@ -368,6 +465,8 @@ research:
   cursed: "Cursed Earth"
   castle: "Castle Door"
   unstable: "Division Sigil & Unstable Metal"
+  redstone: "Redstone"
+  tools: "Tools"
 
 guide:
   page:

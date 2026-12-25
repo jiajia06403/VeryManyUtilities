@@ -107,5 +107,44 @@ object VmuKeys {
     /** 伪逆仪式多方块核心（以原版信标为物理方块）。 */
     val RITUAL_BEACON: NamespacedKey by lazy { key("ritual_beacon") }
 
+    // ---- 红石（BUD / 高级 BUD / 红石钟）----
+    val BUD: NamespacedKey by lazy { key("bud") }
+    val BUD_ADVANCED: NamespacedKey by lazy { key("bud_advanced") }
+    val REDSTONE_CLOCK: NamespacedKey by lazy { key("redstone_clock") }
+
+    /** 红石分类（研究 / 指南页 key）。 */
+    val REDSTONE: NamespacedKey by lazy { key("redstone") }
+
+    /** BUD 状态机：0 空闲 / 1 脉冲输出中 / 2 冷却中。 */
+    val BUD_MODE: NamespacedKey by lazy { key("bud_mode") }
+
+    /** BUD 当前状态结束时的世界刻（`world.gameTime`）。 */
+    val BUD_STATE_UNTIL: NamespacedKey by lazy { key("bud_state_until") }
+
+    /** 红石钟状态机：0 空闲（等待下一次脉冲）/ 1 脉冲输出中 / 2 被外部红石信号禁用。 */
+    val REDSTONE_CLOCK_MODE: NamespacedKey by lazy { key("redstone_clock_mode") }
+
+    /** 红石钟下一次计划刻的世界刻（`world.gameTime`）；-1 表示无计划刻。 */
+    val REDSTONE_CLOCK_NEXT_TICK: NamespacedKey by lazy { key("redstone_clock_next_tick") }
+
+    // ---- 工具（黄金套索 / 精密剪刀）----
+    val GOLDEN_LASSO: NamespacedKey by lazy { key("golden_lasso") }
+    val PRECISION_SHEARS: NamespacedKey by lazy { key("precision_shears") }
+
+    /** 工具分类（研究 / 指南页 key）。 */
+    val TOOLS: NamespacedKey by lazy { key("tools") }
+
+    /** 黄金套索：被捕捉生物的快照 NBT 字符串（`EntitySnapshot.getAsString()`）。 */
+    val LASSO_ENTITY: NamespacedKey by lazy { key("lasso_entity") }
+
+    /** 黄金套索：被捕捉生物的实体类型 ID（用于 lore 展示，如 `minecraft:cow`）。 */
+    val LASSO_ENTITY_TYPE: NamespacedKey by lazy { key("lasso_entity_type") }
+
+    /** 黄金套索：生物的自定义名称（铁砧命名 / 合成台随机命名写入）。 */
+    val LASSO_NAME: NamespacedKey by lazy { key("lasso_name") }
+
+    /** 黄金套索：是否已命名过（`1` 时合成台不能再随机改名）。 */
+    val LASSO_NAMED: NamespacedKey by lazy { key("lasso_named") }
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitiesAddon.instance, name)
 }

@@ -296,6 +296,42 @@ item:
       <arrow> 魔法伤害无视护甲
       <arrow> 无限耐久
 
+  bud:
+    name: "方块更新检测器"
+    lore: |-
+      <arrow> 相邻方块发生变化时输出一次红石脉冲
+      <arrow> 脉冲结束后进入冷却，冷却期间不再触发
+      <arrow> 不检测作物生长，相邻的方块更新检测器彼此忽略
+
+  bud_advanced:
+    name: "方块更新检测器(高级)"
+    lore: |-
+      <arrow> 持续检查六个相邻方块的状态与内容物变化
+      <arrow> 也能检测箱子物品、熔炉进度等方块数据变化
+      <arrow> 触发后进入冷却，冷却期间不响应
+
+  redstone_clock:
+    name: "红石钟"
+    lore: |-
+      <arrow> 放置后每 20 tick（1 秒）输出一次 2 tick 的红石脉冲
+      <arrow> 侧面输入红石信号时暂停，信号消失后重新计时
+      <arrow> 多个红石钟共用一条红石线时会互相干扰，频率变快
+
+  golden_lasso:
+    name: "黄金套索"
+    lore: |-
+      <arrow> <insn>右键点击</insn> 被动生物或村民将其收入套索
+      <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
+      <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
+
+  precision_shears:
+    name: "精密剪刀"
+    lore: |-
+      <arrow> 可采集石头及以下等级的方块，并保留剪刀的全部功能
+      <arrow> <insn>潜行 + 右键点击方块</insn> 瞬间破坏并直接收入背包
+      <arrow> 破坏后短暂无法再次瞬间破坏，效率附魔可缩短间隔
+      <arrow> 耐久 1024
+
 message:
   angel_block:
     occupied: "<red>此处空间被实体占用，无法放置天使方块"
@@ -353,6 +389,67 @@ message:
     pseudo_failed: "<red>仪式失败：你死了，所有投入的祭品化为乌有。"
     pseudo_left_end: "<red>仪式失败：你离开了末地，所有投入的祭品化为乌有。"
 
+  golden_lasso:
+    contains: "<arrow> 装有：%mob%"
+    named: "<arrow> 名字：%name%"
+    captured: "<green>已捕捉 %mob%"
+    released: "<green>已释放 %mob%"
+    failed: "<red>捕捉失败"
+    not_passive: "<red>只能捕捉被动生物与村民"
+    already_filled: "<red>套索中已经装有生物"
+    no_space: "<red>这里没有足够的空间释放生物"
+    release_failed: "<red>释放失败"
+    random_names_zh:
+      - "大壮"
+      - "咪咪"
+      - "旺财"
+      - "来福"
+      - "小花"
+      - "团子"
+      - "豆豆"
+      - "球球"
+      - "毛毛"
+      - "阿黄"
+      - "小黑"
+      - "雪球"
+      - "元宝"
+      - "汤圆"
+      - "布丁"
+      - "土豆"
+      - "馒头"
+      - "麻薯"
+      - "芝麻"
+      - "可乐"
+      - "奶昔"
+      - "糯米"
+      - "将军"
+      - "大王"
+    random_names_en:
+      - "Bella"
+      - "Max"
+      - "Mittens"
+      - "Luna"
+      - "Charlie"
+      - "Daisy"
+      - "Milo"
+      - "Lucy"
+      - "Rocky"
+      - "Coco"
+      - "Oliver"
+      - "Simba"
+      - "Nala"
+      - "Peanut"
+      - "Biscuit"
+      - "Waffles"
+      - "Mochi"
+      - "Pickles"
+      - "Buttons"
+      - "Honey"
+      - "Oreo"
+      - "Pepper"
+      - "Teddy"
+      - "Winnie"
+
   magnum_torch:
     shape:
       ellipsoid: "椭球体"
@@ -368,6 +465,8 @@ research:
   cursed: "诅咒之土"
   castle: "城堡门"
   unstable: "分割徽章与不稳定金属"
+  redstone: "红石"
+  tools: "工具"
 
 guide:
   page:
