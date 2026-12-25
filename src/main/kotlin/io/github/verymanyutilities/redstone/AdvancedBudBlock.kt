@@ -6,6 +6,7 @@ import io.github.pylonmc.rebar.block.interfaces.TickingRebarBlock
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.verymanyutilities.VmuKeys
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 
@@ -38,6 +39,12 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
 
     /** 六个方向上一次采样的指纹；null 表示尚未记录（首次 tick 建立基线）。 */
     private val fingerprints = arrayOfNulls<String>(SIX_FACES.size)
+
+    /**
+     * 本轮已由事件通道触发过的邻居方向：事件可能先于方块实际变化触发，
+     * 下一轮轮询若发现该方向指纹变化，只更新基线、不重复触发（每次轮询后清空）。
+     */
+    private val handledByEvent = BooleanArray(SIX_FACES.size)
 
     /** 是否已完成首轮基线采样（不持久化：每次加载后的首 tick 都重新建立基线，同原版）。 */
     private var initialized = false
@@ -133,9 +140,17 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
             }
             if (current != fingerprints[i]) {
                 fingerprints[i] = current
-                changed = true
+                if (handledByEvent[i]) {
+                    // 事件早于方块实际变化触发时，这里的差异就是同一次变化：只更新基线，不重复触发。
+                    handledByEvent[i] = false
+                } else {
+                    changed = true
+                }
             }
         }
+
+        // 事件通道的差异吸收只覆盖紧接着的一轮轮询：事件若是无实际变化的物理检查，不影响后续检测。
+        handledByEvent.fill(false)
 
         if (!initialized) {
             initialized = true
@@ -149,10 +164,14 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
      * 相邻方块变化事件到达时的即时通道（由 [RedstoneListener] 调用）：收到事件立即触发，不等待下 tick 轮询。
      *
      * 与普通 BUD 一致，脉冲中刷新时长、冷却中记为待触发；自身输出同步引发的物理事件由
-     * [writingOutput] 屏蔽，不会自触发。
+     * [writingOutput] 屏蔽，不会自触发。首轮基线建立前不响应（同 [tick] 的 init 语义）。
+     *
+     * @param direction 从本方块指向被改变邻居的方向，用于标记该方向本轮由事件通道处理。
      */
-    internal fun onNeighborChanged() {
-        if (writingOutput) return
+    internal fun onNeighborChanged(direction: BlockFace) {
+        if (!initialized || writingOutput) return
+        val index = SIX_FACES.indexOf(direction)
+        if (index >= 0) handledByEvent[index] = true
         requestTrigger()
     }
 

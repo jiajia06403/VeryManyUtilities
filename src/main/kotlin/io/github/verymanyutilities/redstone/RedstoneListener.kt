@@ -352,7 +352,7 @@ object RedstoneListener : Listener {
             if (!neighbor.isChunkLoaded) continue
             when (val rebar = BlockStorage.get(neighbor)) {
                 is BudBlock -> rebar.tryTrigger()
-                is AdvancedBudBlock -> rebar.onNeighborChanged()
+                is AdvancedBudBlock -> rebar.onNeighborChanged(face.oppositeFace)
             }
         }
     }
