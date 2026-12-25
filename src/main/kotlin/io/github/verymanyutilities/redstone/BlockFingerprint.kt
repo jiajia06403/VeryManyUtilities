@@ -1,15 +1,23 @@
 package io.github.verymanyutilities.redstone
 
 import io.papermc.paper.block.TileStateInventoryHolder
+import org.bukkit.block.Banner
+import org.bukkit.block.Beacon
+import org.bukkit.block.Beehive
 import org.bukkit.block.BlockState
 import org.bukkit.block.BrewingStand
 import org.bukkit.block.Campfire
 import org.bukkit.block.ChiseledBookshelf
 import org.bukkit.block.Crafter
+import org.bukkit.block.CreatureSpawner
 import org.bukkit.block.DecoratedPot
 import org.bukkit.block.Furnace
+import org.bukkit.block.Hopper
 import org.bukkit.block.Jukebox
 import org.bukkit.block.Lectern
+import org.bukkit.block.Sign
+import org.bukkit.block.Skull
+import org.bukkit.block.sign.Side
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 
@@ -29,10 +37,17 @@ import org.bukkit.inventory.ItemStack
  * - 雕纹书架：`lastInteractedSlot`（书本物品在物品栏内）；
  * - 合成器：`craftingTicks` / `isTriggered` / 9 个槽位的禁用状态（物品在物品栏内）；
  * - 饰纹陶罐：四面陶片图案（物品在物品栏内）；
- * - 营火：`Campfire` 未实现 `TileStateInventoryHolder`，单独读取物品与每个槽位的 `cookTime` / `cookTimeTotal`。
+ * - 营火：`Campfire` 未实现 `TileStateInventoryHolder`，单独读取物品与每个槽位的 `cookTime` / `cookTimeTotal`；
+ * - 告示牌：正反两面的文字、发光、颜色与蜡封状态；
+ * - 旗帜：底色与全部图案（图案类型 + 颜色）；
+ * - 信标：信标等级、主 / 副效果、效果范围；
+ * - 蜂巢 / 蜂箱：内部蜜蜂数量与镇静状态（蜂蜜等级属于方块状态，已由 `blockData` 覆盖）；
+ * - 漏斗：`transferCooldown`（每次吸取 / 输送物品时变化）；
+ * - 刷怪笼：生物类型、延迟、触发距离、生成范围；
+ * - 生物头颅：皮肤档案名称 / UUID / 属性数量（皮肤变化）。
  *
- * 未覆盖（Bukkit API 取不到或属于纯视觉状态，按需求跳过）：告示牌文字、蜂巢 / 蜂箱花朵位置、
- * 信标增益、生物头颅、命令方块等；这些方块的状态变化若伴随 `blockData` 变化仍会被指纹捕获。
+ * 未覆盖（Bukkit API 取不到或属于纯视觉状态，按需求跳过）：命令方块、结构方块等；这些方块的状态变化
+ * 若伴随 `blockData` 变化仍会被指纹捕获。
  */
 internal fun appendBlockEntityState(sb: StringBuilder, state: BlockState) {
     if (state is TileStateInventoryHolder) {
@@ -81,7 +96,52 @@ internal fun appendBlockEntityState(sb: StringBuilder, state: BlockState) {
             state.sherds.entries.joinToString(",") { "${it.key.name}=${it.value.name}" }
         )
     }
+    if (state is Sign) {
+        for (side in SIDES) {
+            val signSide = state.getSide(side)
+            sb.append("|sign").append(side.name).append('=')
+                .append(signSide.lines().joinToString("\u0001"))
+                .append(',').append(signSide.isGlowingText)
+                .append(',').append(signSide.color?.name)
+        }
+        sb.append("|signwaxed=").append(state.isWaxed)
+    }
+    if (state is Banner) {
+        sb.append("|banner=").append(state.baseColor.name)
+        for (pattern in state.patterns) {
+            sb.append(',').append(pattern.pattern?.key).append(':').append(pattern.color?.name)
+        }
+    }
+    if (state is Beacon) {
+        sb.append("|beacon=")
+            .append(state.tier).append(',')
+            .append(state.primaryEffect?.type?.key).append(',')
+            .append(state.secondaryEffect?.type?.key).append(',')
+            .append(state.effectRange)
+    }
+    if (state is Beehive) {
+        sb.append("|hive=").append(state.entityCount).append(',').append(state.isSedated)
+    }
+    if (state is Hopper) {
+        sb.append("|hopper=").append(state.transferCooldown)
+    }
+    if (state is CreatureSpawner) {
+        sb.append("|spawner=")
+            .append(state.spawnedType?.name).append(',')
+            .append(state.delay).append(',')
+            .append(state.requiredPlayerRange).append(',')
+            .append(state.spawnRange)
+    }
+    if (state is Skull) {
+        val profile = state.profile
+        sb.append("|skull=")
+            .append(profile?.name()).append(',')
+            .append(profile?.uuid()).append(',')
+            .append(profile?.properties()?.size)
+    }
 }
+
+private val SIDES = arrayOf(Side.FRONT, Side.BACK)
 
 private fun inventoryFingerprint(inventory: Inventory): String {
     val contents = inventory.contents

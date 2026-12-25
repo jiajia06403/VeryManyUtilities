@@ -20,7 +20,10 @@ internal object BudConfig {
     data class Settings(
         /** 脉冲输出持续的 tick 数（默认 2，与 ExU 普通 BUD 的 tickRate 一致）。 */
         val pulseTicks: Long,
-        /** 脉冲结束后的冷却 tick 数（默认 60 = 3 秒，mcmod 描述的高级 BUD 冷却 3 秒）。 */
+        /**
+         * 脉冲结束后的冷却 tick 数（默认 0 = 无冷却，脉冲结束即可立即响应下一次变化）。
+         * 设为 > 0 时冷却期间收到的变化不会丢失，而是在冷却结束的瞬间补发一次脉冲。
+         */
         val cooldownTicks: Long,
     )
 
@@ -37,7 +40,7 @@ internal object BudConfig {
     }
 
     private const val DEFAULT_PULSE_TICKS = 2L
-    private const val DEFAULT_COOLDOWN_TICKS = 60L
+    private const val DEFAULT_COOLDOWN_TICKS = 0L
     private const val MAX_PULSE_TICKS = 200L
     private const val MAX_COOLDOWN_TICKS = 20L * 60L * 60L
 }

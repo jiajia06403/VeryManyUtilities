@@ -10,16 +10,17 @@ import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 
 /**
- * 方块更新检测器(高级)（移植 ExU `TileEntityBUD` 的轮询检测）。
+ * 方块更新检测器(高级)（移植 ExU `TileEntityBUD` 的轮询检测，并叠加事件驱动即时响应）。
  *
- * 与普通 BUD 的区别：
- * - 不依赖方块变化事件，而是每 tick 主动轮询六个邻居的「指纹」
- *   （方块类型 + `blockData.asString` + 方块实体数据，见 [appendBlockEntityState]），
- *   因此也能检测物品栏 / 熔炉进度 / 唱片机 / 讲台页码等方块实体数据变化，以及原版 metadata 变化；
+ * 在普通 BUD 的基础上：
+ * - 事件驱动 + 轮询双通道：相邻方块变化事件到达时立即响应（与普通 BUD 同一 tick，无 1 tick 延迟），
+ *   同时每 tick 轮询六个邻居的「指纹」（方块类型 + `blockData.asString` + 方块实体数据，
+ *   见 [appendBlockEntityState]），因此也能检测物品栏 / 熔炉进度 / 告示牌文字等方块实体数据变化；
  * - 首次 tick（放置 / 区块加载后）只建立基线，不触发（对应原版 `init` 标志）；
  * - 邻居是 BUD 类方块（普通 / 高级）时整项跳过（对应原版 `id != getBlockType()`）；
- * - 脉冲 / 冷却状态机与普通 BUD 完全一致，共用 `bud.yml` 与 `BUD_MODE` / `BUD_STATE_UNTIL` 两个 PDC key；
- *   冷却期间邻居变化只更新指纹、不补触发（同原版）。
+ * - 脉冲 / 重触发 / 冷却补发状态机与普通 BUD 完全一致，共用 `bud.yml` 与 `BUD_MODE` / `BUD_STATE_UNTIL` 两个 PDC key；
+ * - 每次自身输出变化后立即重采样邻居指纹，避免把自己的红石输出（如相邻红石线 `power` 变化）
+ *   误判成邻居变化而自激振荡。
  */
 class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
 
@@ -28,6 +29,12 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
 
     /** 当前状态结束的 `world.gameTime`。 */
     internal var stateUntil: Long = 0L
+
+    /** 冷却期间收到过更新：冷却结束后立即补发脉冲（不持久化，随加载重置）。 */
+    private var pendingTrigger: Boolean = false
+
+    /** 正在写自身输出：忽略这次写入同步引发的邻居变化事件与指纹差异，避免自触发循环。 */
+    private var writingOutput: Boolean = false
 
     /** 六个方向上一次采样的指纹；null 表示尚未记录（首次 tick 建立基线）。 */
     private val fingerprints = arrayOfNulls<String>(SIX_FACES.size)
@@ -56,20 +63,28 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
     override fun postLoad() {
         // 与普通 BUD 相同的加载恢复：保证物理标靶 power 与逻辑状态一致。
         val now = block.world.gameTime
+        val settings = BudConfig.settings
         when (mode) {
             BUD_MODE_PULSE -> {
                 if (now >= stateUntil) {
                     block.setTargetPower(0)
-                    mode = BUD_MODE_COOLDOWN
-                    stateUntil = now + BudConfig.settings.cooldownTicks
+                    enterAfterPulse(now, settings)
                 } else {
                     block.setTargetPower(TARGET_MAX_POWER)
                 }
             }
 
-            BUD_MODE_COOLDOWN -> block.setTargetPower(0)
+            BUD_MODE_COOLDOWN -> {
+                block.setTargetPower(0)
+                if (now >= stateUntil) {
+                    mode = BUD_MODE_IDLE
+                    stateUntil = 0L
+                }
+            }
+
             else -> {
                 mode = BUD_MODE_IDLE
+                stateUntil = 0L
                 block.setTargetPower(0)
             }
         }
@@ -87,17 +102,22 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
         // 1. 先推进脉冲 / 冷却状态机（与普通 BUD 完全一致）。
         when (mode) {
             BUD_MODE_PULSE -> if (now >= stateUntil) {
-                block.setTargetPower(0)
-                mode = BUD_MODE_COOLDOWN
-                stateUntil = now + settings.cooldownTicks
+                writePower(0)
+                enterAfterPulse(now, settings)
             }
 
             BUD_MODE_COOLDOWN -> if (now >= stateUntil) {
-                mode = BUD_MODE_IDLE
+                if (pendingTrigger) {
+                    pendingTrigger = false
+                    startPulse(now)
+                } else {
+                    mode = BUD_MODE_IDLE
+                    stateUntil = 0L
+                }
             }
         }
 
-        // 2. 轮询六个邻居并更新指纹。
+        // 2. 轮询六个邻居并更新指纹（兜底：捕捉没有对应 Bukkit 事件的状态 / 方块实体数据变化）。
         var changed = false
         for (i in SIX_FACES.indices) {
             val neighbor = block.getRelative(SIX_FACES[i])
@@ -122,11 +142,81 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
             return
         }
 
-        // 冷却 / 脉冲期间只更新指纹，不补触发。
-        if (changed && mode == BUD_MODE_IDLE) {
-            mode = BUD_MODE_PULSE
-            stateUntil = now + settings.pulseTicks
-            block.setTargetPower(TARGET_MAX_POWER)
+        if (changed) requestTrigger()
+    }
+
+    /**
+     * 相邻方块变化事件到达时的即时通道（由 [RedstoneListener] 调用）：收到事件立即触发，不等待下 tick 轮询。
+     *
+     * 与普通 BUD 一致，脉冲中刷新时长、冷却中记为待触发；自身输出同步引发的物理事件由
+     * [writingOutput] 屏蔽，不会自触发。
+     */
+    internal fun onNeighborChanged() {
+        if (writingOutput) return
+        requestTrigger()
+    }
+
+    /**
+     * 统一的触发入口（事件 / 轮询 / 冷却补发共用）：
+     * - 空闲：立即开始脉冲；
+     * - 脉冲中：刷新脉冲时长，输出继续保持 15；
+     * - 冷却中：记为待触发，冷却结束立即补发。
+     */
+    private fun requestTrigger() {
+        if (writingOutput) return
+        val now = block.world.gameTime
+        when (mode) {
+            BUD_MODE_PULSE -> {
+                val until = now + BudConfig.settings.pulseTicks
+                if (until > stateUntil) stateUntil = until
+            }
+
+            BUD_MODE_COOLDOWN -> pendingTrigger = true
+            else -> startPulse(now)
+        }
+    }
+
+    private fun startPulse(now: Long) {
+        mode = BUD_MODE_PULSE
+        stateUntil = now + BudConfig.settings.pulseTicks
+        pendingTrigger = false
+        writePower(TARGET_MAX_POWER)
+    }
+
+    private fun enterAfterPulse(now: Long, settings: BudConfig.Settings) {
+        if (settings.cooldownTicks > 0L) {
+            mode = BUD_MODE_COOLDOWN
+            stateUntil = now + settings.cooldownTicks
+        } else {
+            mode = BUD_MODE_IDLE
+            stateUntil = 0L
+        }
+    }
+
+    /**
+     * 写自身红石输出；写完后立刻重采样邻居指纹。
+     *
+     * 自身输出会同步改变相邻红石线 / 中继器等的 `blockData`，若不重采样会被下一 tick 的轮询
+     * （或事件通道）当成邻居变化再次触发，形成自激振荡。
+     */
+    private fun writePower(power: Int) {
+        writingOutput = true
+        try {
+            block.setTargetPower(power)
+        } finally {
+            writingOutput = false
+        }
+        refreshBaselines()
+    }
+
+    /** 把六个可跟踪邻居的当前指纹直接记为基线（不触发）。 */
+    private fun refreshBaselines() {
+        if (!initialized) return
+        for (i in SIX_FACES.indices) {
+            val neighbor = block.getRelative(SIX_FACES[i])
+            if (!neighbor.isChunkLoaded) continue
+            if (isBudType(rebarBlockAt(neighbor))) continue
+            fingerprints[i] = fingerprint(neighbor)
         }
     }
 

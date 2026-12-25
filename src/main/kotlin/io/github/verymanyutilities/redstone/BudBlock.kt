@@ -11,11 +11,13 @@ import org.bukkit.persistence.PersistentDataType
 /**
  * 方块更新检测器（普通 BUD，移植 ExU `BlockBUD` 的 meta 0/1/2 状态机）。
  *
- * 与原版一致：
- * - 触发来源是相邻方块的状态「变化」（事件驱动，不轮询），由 [RedstoneListener] 统一分发；
- * - 触发后输出 15 级红石脉冲（`pulseTicks`，默认 2 tick，对应原版 tickRate = 2），
- *   随后进入冷却（`cooldownTicks`，默认 60 tick = 3 秒）；
- * - 冷却期间（mode 1 / 2）不再响应任何变化；只有 mode 0 空闲时才能再次触发。
+ * 行为（灵敏度增强版）：
+ * - 完全事件驱动（不轮询）：由 [RedstoneListener] 分发相邻方块的「变化」事件，收到后立即输出
+ *   15 级红石脉冲（`pulseTicks`，默认 2 tick）；
+ * - 脉冲期间再次收到变化会刷新脉冲时长（输出保持 15，可重触发的单稳态），不会漏掉更新；
+ * - 脉冲结束后默认不冷却（`cooldownTicks = 0`）直接回到空闲；若配置了冷却，冷却期间的变化
+ *   会被记下（`pendingTrigger`），冷却结束的瞬间立刻补发一次脉冲，而不是丢弃；
+ * - 相邻的 BUD 类方块（普通 / 高级）彼此忽略，不互相触发。
  *
  * 物理载体为标靶方块（`Material.TARGET`）：mode == 1 时 `power = 15`，其余时刻为 0。
  * 状态持久化到 `BUD_MODE`（BYTE）与 `BUD_STATE_UNTIL`（LONG，当前状态结束的 `world.gameTime`）。
@@ -27,6 +29,12 @@ class BudBlock : RebarBlock, TickingRebarBlock {
 
     /** 当前状态结束（mode 1 为脉冲结束，mode 2 为冷却结束）的 `world.gameTime`。 */
     internal var stateUntil: Long = 0L
+
+    /** 冷却期间是否收到过更新：冷却结束后立即补发脉冲（不持久化，随加载重置）。 */
+    private var pendingTrigger: Boolean = false
+
+    /** 正在写自身输出：忽略这次写入同步引发的邻居物理事件，避免自触发循环。 */
+    private var writingOutput: Boolean = false
 
     @Suppress("unused")
     constructor(block: Block, context: BlockCreateContext) : super(block, context) {
@@ -48,22 +56,30 @@ class BudBlock : RebarBlock, TickingRebarBlock {
 
     override fun postLoad() {
         val now = block.world.gameTime
+        val settings = BudConfig.settings
         when (mode) {
             BUD_MODE_PULSE -> {
                 if (now >= stateUntil) {
-                    // 区块卸载 / 服务器关闭期间脉冲已结束：关输出并进入冷却。
+                    // 区块卸载 / 服务器关闭期间脉冲已结束：关输出并按配置进入冷却或空闲。
                     block.setTargetPower(0)
-                    mode = BUD_MODE_COOLDOWN
-                    stateUntil = now + BudConfig.settings.cooldownTicks
+                    enterAfterPulse(now, settings)
                 } else {
                     // 脉冲尚未结束：恢复物理输出，由后续 tick 正常收尾。
                     block.setTargetPower(TARGET_MAX_POWER)
                 }
             }
 
-            BUD_MODE_COOLDOWN -> block.setTargetPower(0)
+            BUD_MODE_COOLDOWN -> {
+                block.setTargetPower(0)
+                if (now >= stateUntil) {
+                    mode = BUD_MODE_IDLE
+                    stateUntil = 0L
+                }
+            }
+
             else -> {
                 mode = BUD_MODE_IDLE
+                stateUntil = 0L
                 block.setTargetPower(0)
             }
         }
@@ -78,28 +94,68 @@ class BudBlock : RebarBlock, TickingRebarBlock {
         val now = block.world.gameTime
         when (mode) {
             BUD_MODE_PULSE -> if (now >= stateUntil) {
-                block.setTargetPower(0)
-                mode = BUD_MODE_COOLDOWN
-                stateUntil = now + BudConfig.settings.cooldownTicks
+                // 先写输出（此刻仍为 PULSE 且 writingOutput 生效），再切换状态，避免自触发。
+                writePower(0)
+                enterAfterPulse(now, BudConfig.settings)
             }
 
             BUD_MODE_COOLDOWN -> if (now >= stateUntil) {
-                mode = BUD_MODE_IDLE
+                if (pendingTrigger) {
+                    pendingTrigger = false
+                    startPulse(now)
+                } else {
+                    mode = BUD_MODE_IDLE
+                    stateUntil = 0L
+                }
             }
         }
     }
 
     /**
-     * 相邻方块发生变化时由 [RedstoneListener] 调用：仅空闲状态（mode 0）触发一次脉冲。
+     * 相邻方块发生变化时由 [RedstoneListener] 调用（事件驱动的即时响应）。
      *
-     * 先切到 mode 1 再写物理 `power = 15`，这样写方块数据引发的 `BlockPhysicsEvent` 中
-     * 该 BUD 已是脉冲状态，不会重复触发。
+     * - 空闲：立刻开始脉冲；
+     * - 脉冲中：刷新脉冲时长，输出继续维持 15，不丢更新；
+     * - 冷却中：记为待触发，冷却结束立即补发，不丢更新。
      */
     internal fun tryTrigger() {
-        if (mode != BUD_MODE_IDLE) return
+        if (writingOutput) return
         val now = block.world.gameTime
+        when (mode) {
+            BUD_MODE_PULSE -> {
+                val until = now + BudConfig.settings.pulseTicks
+                if (until > stateUntil) stateUntil = until
+            }
+
+            BUD_MODE_COOLDOWN -> pendingTrigger = true
+            else -> startPulse(now)
+        }
+    }
+
+    private fun startPulse(now: Long) {
         mode = BUD_MODE_PULSE
         stateUntil = now + BudConfig.settings.pulseTicks
-        block.setTargetPower(TARGET_MAX_POWER)
+        pendingTrigger = false
+        writePower(TARGET_MAX_POWER)
+    }
+
+    /** 脉冲收尾：默认无冷却直接空闲；配置了冷却才进入冷却状态。 */
+    private fun enterAfterPulse(now: Long, settings: BudConfig.Settings) {
+        if (settings.cooldownTicks > 0L) {
+            mode = BUD_MODE_COOLDOWN
+            stateUntil = now + settings.cooldownTicks
+        } else {
+            mode = BUD_MODE_IDLE
+            stateUntil = 0L
+        }
+    }
+
+    private fun writePower(power: Int) {
+        writingOutput = true
+        try {
+            block.setTargetPower(power)
+        } finally {
+            writingOutput = false
+        }
     }
 }

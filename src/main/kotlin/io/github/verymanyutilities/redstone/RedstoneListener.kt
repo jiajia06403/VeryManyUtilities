@@ -4,14 +4,20 @@ import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.util.isChunkLoaded
 import io.github.verymanyutilities.VmuKeys
+import io.papermc.paper.event.block.BlockBreakBlockEvent
+import io.papermc.paper.event.block.CompostItemEvent
 import io.papermc.paper.event.block.TargetHitEvent
+import com.destroystokyo.paper.event.block.BlockDestroyEvent
+import com.destroystokyo.paper.event.block.TNTPrimeEvent
 import org.bukkit.block.Block
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
+import org.bukkit.event.block.BellRingEvent
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockBurnEvent
+import org.bukkit.event.block.BlockCookEvent
 import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.block.BlockExplodeEvent
 import org.bukkit.event.block.BlockFadeEvent
@@ -19,14 +25,22 @@ import org.bukkit.event.block.BlockFertilizeEvent
 import org.bukkit.event.block.BlockFormEvent
 import org.bukkit.event.block.BlockFromToEvent
 import org.bukkit.event.block.BlockGrowEvent
+import org.bukkit.event.block.BlockIgniteEvent
 import org.bukkit.event.block.BlockPhysicsEvent
 import org.bukkit.event.block.BlockPistonExtendEvent
 import org.bukkit.event.block.BlockPistonRetractEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.block.BlockReceiveGameEvent
 import org.bukkit.event.block.BlockSpreadEvent
+import org.bukkit.event.block.CauldronLevelChangeEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.block.FluidLevelChangeEvent
+import org.bukkit.event.block.InventoryBlockStartEvent
 import org.bukkit.event.block.LeavesDecayEvent
+import org.bukkit.event.block.MoistureChangeEvent
 import org.bukkit.event.block.NotePlayEvent
+import org.bukkit.event.block.SignChangeEvent
+import org.bukkit.event.block.SpongeAbsorbEvent
 import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.inventory.ItemStack
@@ -38,15 +52,16 @@ import java.util.UUID
  *
  * 1. 标靶保护：三个红石方块以原版标靶（`Material.TARGET`）为物理载体，
  *    监听 [TargetHitEvent] 并取消，防止玩家用弹射物击打物理标靶改变 `power` / 安排衰减刻。
- * 2. 普通 BUD 触发：监听相邻方块的「变化」事件，通知被改变方块六个相邻位置上的 [BudBlock]。
- *    高级 BUD 不在此列（它自己每 tick 轮询方块实体数据）。
+ * 2. BUD 触发：监听相邻方块的「变化」事件，通知被改变方块六个相邻位置上的 [BudBlock] 与 [AdvancedBudBlock]。
+ *    普通 BUD 完全依赖事件驱动；高级 BUD 除了同样即时响应事件外，自身还每 tick 轮询方块实体数据作为兜底。
  *
  * 触发规则（对应 ExU `BlockBUD.onNeighborBlockChange`）：
- * - 只有普通 BUD 处于空闲（mode 0）时才响应；冷却 / 脉冲中忽略；
+ * - 普通 BUD 空闲时立即响应；脉冲中会刷新脉冲时长；冷却中记录待触发、冷却结束立即补发；
+ * - 高级 BUD 走 [AdvancedBudBlock.onNeighborChanged]，收到事件立即触发，并保留每 tick 指纹轮询兜底；
  * - 被改变方块本身是 BUD 类方块（普通或高级）时，不通知任何 BUD
  *   （原版 `par5 != this`，两类 BUD 共用同一方块类）；
- * - 作物生长（`BlockGrowEvent`）与骨粉催熟（`BlockFertilizeEvent`）不检测：
- *   既不作为触发源，也会抑制同一 tick 内因这些事件衍生出的 `BlockPhysicsEvent` 误触发。
+ * - 作物生长（`BlockGrowEvent`）与骨粉催熟（`BlockFertilizeEvent`）现在也会立即触发；
+ *   同一 tick 内由它们衍生的 `BlockPhysicsEvent` 仍被抑制，避免同一次变化重复触发。
  *
  * 优先级统一使用 `HIGHEST`：
  * - 低于 Rebar 的 `LOWEST` 权限 / 保护检查之后，`ignoreCancelled = true` 能看到保护取消结果；
@@ -60,7 +75,7 @@ object RedstoneListener : Listener {
     /** 单次清理阈值：超过后顺带移除过期的作物生长抑制记录。 */
     private const val MAX_SUPPRESSED = 512
 
-    /** 本 tick 因作物生长 / 骨粉被排除的方块位置 → 记录时的 `world.gameTime`。 */
+    /** 本 tick 因作物生长 / 骨粉衍生而需要忽略物理事件的方块位置 → 记录时的 `world.gameTime`。 */
     private val growthSuppressed = HashMap<PosKey, Long>()
 
     fun initialize(plugin: Plugin) {
@@ -85,7 +100,7 @@ object RedstoneListener : Listener {
     }
 
     // ------------------------------------------------------------------
-    // 普通 BUD：方块变化事件
+    // BUD：方块变化事件（事件驱动，覆盖所有会改变方块状态 / 方块数据的 Bukkit 事件）
     // ------------------------------------------------------------------
 
     /** 方块状态变更（门 / 活板门 / 栅栏 / 红石火把 / 音符盒 / 比较器 / 红石线等的状态变化都会触发）。 */
@@ -209,28 +224,113 @@ object RedstoneListener : Listener {
     }
 
     // ------------------------------------------------------------------
-    // 作物生长 / 骨粉催熟：不检测，并抑制同 tick 衍生的物理事件
+    // 扩展变化源（灵敏度增强：原版方块更新 / 方块数据变化的补充事件）
     // ------------------------------------------------------------------
 
-    /**
-     * 作物 / 植物自然生长（`BlockGrowEvent`）不触发普通 BUD。
-     *
-     * 不在此调用 [notifyChanged]；只记录位置，用于忽略同一 tick 内因该生长而引发的
-     * [BlockPhysicsEvent]（若 26.3 服务端在生长时对作物调用 `notifyAndUpdatePhysics`）。
-     * 注意 `BlockSpreadEvent` / `BlockFormEvent` 各自有独立的 HandlerList，不会进入本方法。
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    /** 作物 / 植物自然生长：立即触发，并记录位置以抑制同 tick 衍生的物理事件（避免重复触发）。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockGrow(event: BlockGrowEvent) {
+        notifyChanged(event.block)
         suppressGrowth(event.block)
     }
 
-    /** 骨粉催熟（`BlockFertilizeEvent`）不触发普通 BUD：记录被催熟的方块与所有结果方块位置。 */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    /** 骨粉催熟：被催熟方块与所有结果方块位置都算发生变化。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockFertilize(event: BlockFertilizeEvent) {
+        notifyChanged(event.block)
         suppressGrowth(event.block)
         for (state in event.blocks) {
+            notifyChanged(state.block)
             suppressGrowth(state.block)
         }
+    }
+
+    /** 告示牌文字 / 发光 / 蜡封变化。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onSignChange(event: SignChangeEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 熔炉 / 烟熏炉 / 高炉 / 营火烹饪完成（物品变化）。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockCook(event: BlockCookEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 熔炉 / 酿造台 / 营火开始工作（`FurnaceStartSmeltEvent` / `BrewingStartEvent` / `CampfireStartEvent`）。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onInventoryBlockStart(event: InventoryBlockStartEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 堆肥桶等级变化。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onCompostItem(event: CompostItemEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 耕地湿润 / 干涸。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onMoistureChange(event: MoistureChangeEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 炼药锅液位 / 内容变化。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onCauldronLevelChange(event: CauldronLevelChangeEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 海绵吸水：海绵与所有被吸干的位置。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onSpongeAbsorb(event: SpongeAbsorbEvent) {
+        notifyChanged(event.block)
+        for (state in event.blocks) {
+            notifyChanged(state.block)
+        }
+    }
+
+    /** TNT 被点燃。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onTntPrime(event: TNTPrimeEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 方块被火 / 爆炸等摧毁。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockDestroy(event: BlockDestroyEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 活塞 / 流体等强制破坏另一方块：被破坏方块与来源方块。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockBreakBlock(event: BlockBreakBlockEvent) {
+        notifyChanged(event.block)
+        notifyChanged(event.source)
+    }
+
+    /** 钟被敲响。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBellRing(event: BellRingEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 合成器合成。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 幽匿感测体 / 幽匿尖啸体收到振动。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockReceiveGame(event: BlockReceiveGameEvent) {
+        notifyChanged(event.block)
+    }
+
+    /** 方块被点燃（火 / 岩浆等）。 */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockIgnite(event: BlockIgniteEvent) {
+        notifyChanged(event.block)
     }
 
     // ------------------------------------------------------------------
@@ -238,7 +338,9 @@ object RedstoneListener : Listener {
     // ------------------------------------------------------------------
 
     /**
-     * 通知 [changed] 六个相邻位置上的普通 BUD（高级 BUD 走自身轮询，不在此列）。
+     * 通知 [changed] 六个相邻位置上的 BUD：
+     * - 普通 BUD（[BudBlock]）：事件驱动立即触发 / 刷新脉冲 / 冷却补发；
+     * - 高级 BUD（[AdvancedBudBlock]）：按指纹立即响应（无 1 tick 轮询延迟）。
      *
      * 若 [changed] 本身是 BUD 类方块（普通 / 高级），直接返回，不触发任何 BUD。
      */
@@ -248,8 +350,10 @@ object RedstoneListener : Listener {
         for (face in SIX_FACES) {
             val neighbor = changed.getRelative(face)
             if (!neighbor.isChunkLoaded) continue
-            val bud = BlockStorage.get(neighbor) as? BudBlock ?: continue
-            bud.tryTrigger()
+            when (val rebar = BlockStorage.get(neighbor)) {
+                is BudBlock -> rebar.tryTrigger()
+                is AdvancedBudBlock -> rebar.onNeighborChanged()
+            }
         }
     }
 
