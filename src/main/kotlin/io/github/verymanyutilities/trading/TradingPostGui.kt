@@ -62,6 +62,12 @@ private enum class FilterMode(val messageKey: String) {
     ONLY_SOLD_OUT("filter.mode.only_sold_out"),
 }
 
+/** 列表条目图标展示的是输出产物还是第一份需求材料。 */
+private enum class DisplayMode(val messageKey: String) {
+    RESULT("display.mode.result"),
+    COST("display.mode.cost"),
+}
+
 /**
  * 单个玩家的贸易站窗口：
  * - 6 行箱子界面，前 5 行（45 格）每格一条交易，最后一行放翻页、排序、筛选、刷新与概览按钮；
@@ -91,6 +97,7 @@ internal class TradingPostSession(
 
     private var sortMode: SortMode = SortMode.DEFAULT
     private var filterMode: FilterMode = FilterMode.ALL
+    private var displayMode: DisplayMode = DisplayMode.RESULT
     private var page: Int = 0
 
     fun open() {
@@ -132,6 +139,7 @@ internal class TradingPostSession(
         gui.setItem(SORT_SLOT, sortItem())
         gui.setItem(FILTER_SLOT, filterItem())
         gui.setItem(REFRESH_SLOT, refreshItem())
+        gui.setItem(DISPLAY_SLOT, displayItem())
         gui.setItem(INFO_SLOT, infoItem(visible, pages))
     }
 
@@ -192,9 +200,13 @@ internal class TradingPostSession(
             .build()
     }
 
-    /** 条目图标即产物本身，在原有 lore 之后追加村民、价格、次数与操作提示；已售罄条目名称与文本标红。 */
+    /**
+     * 条目图标：按 [displayMode] 显示输出产物或第一份需求材料（折算后实际数量）；
+     * 在原有 lore 之后追加村民、价格、次数与操作提示；已售罄条目名称与文本标红。
+     */
     private fun entryDisplay(entry: TradeEntry): ItemStack {
-        val stack = entry.result.clone()
+        val showingCost = displayMode == DisplayMode.COST
+        val stack = (if (showingCost) entry.costA else entry.result).clone()
         val existing = stack.getData(DataComponentTypes.LORE)?.lines() ?: emptyList()
         val lines = ArrayList<ComponentLike>()
         lines.addAll(existing)
@@ -210,6 +222,18 @@ internal class TradingPostSession(
                 ),
             )
         )
+        if (showingCost) {
+            lines.add(
+                redIfSoldOut(
+                    soldOut,
+                    message(
+                        "entry.result",
+                        RebarArgument.of("amount", entry.result.amount),
+                        RebarArgument.of("item", entry.result.displayName()),
+                    ),
+                )
+            )
+        }
         lines.add(redIfSoldOut(soldOut, message("entry.cost", RebarArgument.of("cost", costText(entry)))))
         lines.add(
             redIfSoldOut(
@@ -383,6 +407,25 @@ internal class TradingPostSession(
             .build()
     }
 
+    private fun displayItem(): Item {
+        val icon = if (displayMode == DisplayMode.RESULT) Material.CHEST else Material.CRAFTING_TABLE
+        val stack = buildStack(
+            icon,
+            message("display.name"),
+            listOf(
+                message("display.current", RebarArgument.of("mode", message(displayMode.messageKey))),
+                message("display.hint"),
+            ),
+        )
+        return Item.builder()
+            .setItemProvider(stack)
+            .addClickHandler { _, _ ->
+                displayMode = DisplayMode.entries[(displayMode.ordinal + 1) % DisplayMode.entries.size]
+                render()
+            }
+            .build()
+    }
+
     private fun buildStack(material: Material, name: Component, lore: List<Component>): ItemStack =
         ItemStack.of(material).apply {
             setData(DataComponentTypes.CUSTOM_NAME, name)
@@ -413,6 +456,7 @@ internal class TradingPostSession(
         private const val FILTER_SLOT = 47
         private const val REFRESH_SLOT = 48
         private const val INFO_SLOT = 49
+        private const val DISPLAY_SLOT = 50
         private const val NEXT_SLOT = 53
     }
 }

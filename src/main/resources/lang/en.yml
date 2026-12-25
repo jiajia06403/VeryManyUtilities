@@ -475,6 +475,7 @@ message:
         lore: "<gray>Click the hopper button below to change the filter"
     entry:
       villager: "<gray>Villager: <white>%villager% <gray>Lv.%level%"
+      result: "<gray>Result: %amount% × %item%"
       cost: "<gray>Cost: %cost%"
       cost_format: "%amount% × %item%"
       cost_separator: " + "
@@ -502,6 +503,13 @@ message:
     refresh:
       name: "<yellow>Refresh"
       lore: "<green>Click to rescan villagers and refresh stock"
+    display:
+      name: "<yellow>Entry icon"
+      current: "<gray>Current: <white>%mode%"
+      hint: "<green>Click to switch between required material and result"
+      mode:
+        result: "Result item"
+        cost: "Required material (1st)"
     gui:
       title: "Trading Post"
       page: "Page %page%/%pages%"

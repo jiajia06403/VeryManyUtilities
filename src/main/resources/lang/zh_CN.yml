@@ -475,6 +475,7 @@ message:
         lore: "<gray>点击下方漏斗按钮切换筛选条件"
     entry:
       villager: "<gray>村民：<white>%villager% <gray>Lv.%level%"
+      result: "<gray>产出：%amount% × %item%"
       cost: "<gray>需要：%cost%"
       cost_format: "%amount% × %item%"
       cost_separator: " + "
@@ -502,6 +503,13 @@ message:
     refresh:
       name: "<yellow>刷新列表"
       lore: "<green>点击重新扫描村民并刷新库存"
+    display:
+      name: "<yellow>列表显示内容"
+      current: "<gray>当前：<white>%mode%"
+      hint: "<green>点击切换显示需求材料 / 输出产物"
+      mode:
+        result: "输出产物"
+        cost: "需求材料（第一原料）"
     gui:
       title: "贸易站"
       page: "第 %page%/%pages% 页"
