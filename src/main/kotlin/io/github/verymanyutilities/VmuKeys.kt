@@ -130,9 +130,8 @@ object VmuKeys {
     /** 红石钟频率（INTEGER）：完整周期 = 2 × 频率 tick，默认 10（20 tick 周期）。 */
     val REDSTONE_CLOCK_RATE: NamespacedKey by lazy { key("redstone_clock_rate") }
 
-    // ---- 工具（黄金套索 / 精密剪刀）----
+    // ---- 工具（黄金套索）----
     val GOLDEN_LASSO: NamespacedKey by lazy { key("golden_lasso") }
-    val PRECISION_SHEARS: NamespacedKey by lazy { key("precision_shears") }
 
     /** 工具分类（研究 / 指南页 key）。 */
     val TOOLS: NamespacedKey by lazy { key("tools") }

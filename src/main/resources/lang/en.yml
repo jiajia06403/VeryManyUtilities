@@ -326,14 +326,6 @@ item:
       <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
       <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
 
-  precision_shears:
-    name: "Precision Shears"
-    lore: |-
-      <arrow> Mines blocks up to stone tier and keeps all vanilla shears behavior
-      <arrow> <insn>Sneak + right-click a block</insn> to break it instantly into your inventory
-      <arrow> Briefly unable to instant-break after breaking; Efficiency shortens the delay
-      <arrow> Durability 1024
-
 message:
   redstone_clock:
     rate: "<#f9e981>Clock frequency: %rate%"
@@ -476,3 +468,7 @@ research:
 guide:
   page:
     utilities: "Very Many Utilities"
+    compressed: "Compressed Blocks"
+  button:
+    compressed:
+      lore: "<arrow> All 32 compressed blocks"

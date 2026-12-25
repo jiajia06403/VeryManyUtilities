@@ -10,7 +10,6 @@ import io.github.verymanyutilities.cursed.CursedEarthManager
 import io.github.verymanyutilities.legacy.LegacyDataMigration
 import io.github.verymanyutilities.lasso.GoldenLasso
 import io.github.verymanyutilities.redstone.Redstone
-import io.github.verymanyutilities.shears.PrecisionShears
 import io.github.verymanyutilities.spikes.Spikes
 import io.github.verymanyutilities.spikes.SpikesManager
 import io.github.verymanyutilities.trash.TrashCan
@@ -72,17 +71,15 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
 
         // 红石模块：BUD / 高级 BUD / 红石钟（自带研究 redstone 与指南登记）。
         Redstone.initialize()
-        // 工具：黄金套索、精密剪刀（配方依赖天使方块与不稳定金属锭，故放在 Unstable 之后）。
+        // 工具：黄金套索（配方依赖天使方块与不稳定金属锭，故放在 Unstable 之后）。
         GoldenLasso.initialize()
-        PrecisionShears.initialize()
         VmuResearch.register(
             VmuKeys.TOOLS,
-            Material.SHEARS,
+            Material.LEAD,
             cost = 50,
-            unlocks = listOf(VmuKeys.GOLDEN_LASSO, VmuKeys.PRECISION_SHEARS),
+            unlocks = listOf(VmuKeys.GOLDEN_LASSO),
         )
         VmuGuide.addItem(VmuKeys.GOLDEN_LASSO)
-        VmuGuide.addItem(VmuKeys.PRECISION_SHEARS)
     }
 
     override fun onDisable() {

@@ -85,6 +85,8 @@ object CompressedBlocks {
             unlocks = registered,
         )
 
-        for (key in registered) VmuGuide.addItem(key)
+        // 32 个压缩方块统一收进根页上的「压缩方块」分类子页，避免撑爆平铺页。
+        val guidePage = VmuGuide.addCategory(VmuKeys.COMPRESSED, CompressedType.COBBLESTONE.key(1))
+        for (key in registered) VmuGuide.addItem(key, guidePage)
     }
 }

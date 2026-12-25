@@ -326,14 +326,6 @@ item:
       <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
       <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
 
-  precision_shears:
-    name: "精密剪刀"
-    lore: |-
-      <arrow> 可采集石头及以下等级的方块，并保留剪刀的全部功能
-      <arrow> <insn>潜行 + 右键点击方块</insn> 瞬间破坏并直接收入背包
-      <arrow> 破坏后短暂无法再次瞬间破坏，效率附魔可缩短间隔
-      <arrow> 耐久 1024
-
 message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
@@ -476,3 +468,7 @@ research:
 guide:
   page:
     utilities: "超多实用设备"
+    compressed: "压缩方块"
+  button:
+    compressed:
+      lore: "<arrow> 共 32 种压缩方块"

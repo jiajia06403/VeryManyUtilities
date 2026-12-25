@@ -9,8 +9,9 @@ import org.bukkit.inventory.ItemStack
 import xyz.xenondevs.invui.item.Item
 
 /**
- * 指南：单一根页 `utilities`，所有模块的物品与自定义按钮直接平铺展示
- * （Rebar 的分页页面自动分页），不再按分类拆子页。
+ * 指南：单一根页 `utilities`，其余模块的物品与自定义按钮直接平铺展示
+ * （Rebar 的分页页面自动分页）；需要收敛大量条目的模块（如压缩方块）
+ * 通过 [addCategory] 在根页放置分类按钮，条目放进分类子页。
  */
 object VmuGuide {
 
@@ -24,8 +25,14 @@ object VmuGuide {
         RebarGuide.rootPage.addPage(icon(VmuKeys.ANGEL_BLOCK, Material.BLACK_WOOL), page)
     }
 
-    fun addItem(key: NamespacedKey) {
-        RebarRegistry.ITEMS[key]?.createNewItemStack()?.let(page::addItem)
+    /** 在根页添加分类按钮并返回分类子页，供模块把物品放进该分类。 */
+    fun addCategory(key: NamespacedKey, iconKey: NamespacedKey): SimpleStaticGuidePage =
+        SimpleStaticGuidePage(key).also { subPage ->
+            page.addPage(icon(iconKey, Material.CHEST), subPage)
+        }
+
+    fun addItem(key: NamespacedKey, target: SimpleStaticGuidePage = page) {
+        RebarRegistry.ITEMS[key]?.createNewItemStack()?.let(target::addItem)
     }
 
     fun addButton(button: Item) = page.addButton(button)
