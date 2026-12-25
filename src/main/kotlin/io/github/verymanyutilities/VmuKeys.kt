@@ -127,6 +127,9 @@ object VmuKeys {
     /** 红石钟下一次计划刻的世界刻（`world.gameTime`）；-1 表示无计划刻。 */
     val REDSTONE_CLOCK_NEXT_TICK: NamespacedKey by lazy { key("redstone_clock_next_tick") }
 
+    /** 红石钟频率（INTEGER）：完整周期 = 2 × 频率 tick，默认 10（20 tick 周期）。 */
+    val REDSTONE_CLOCK_RATE: NamespacedKey by lazy { key("redstone_clock_rate") }
+
     // ---- 工具（黄金套索 / 精密剪刀）----
     val GOLDEN_LASSO: NamespacedKey by lazy { key("golden_lasso") }
     val PRECISION_SHEARS: NamespacedKey by lazy { key("precision_shears") }

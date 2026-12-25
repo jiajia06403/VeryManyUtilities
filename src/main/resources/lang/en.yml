@@ -313,7 +313,9 @@ item:
   redstone_clock:
     name: "Redstone Clock"
     lore: |-
-      <arrow> Emits a 2-tick redstone pulse every 20 ticks (1 second)
+      <arrow> Emits a 2-tick redstone pulse every 20 ticks (1 second) by default
+      <arrow> <insn>Right-click with an empty hand</insn> to change the frequency (+1, +10 while <insn>sneaking</insn>; wraps to the minimum above the maximum)
+      <arrow> <insn>Left-click</insn> to view the current frequency
       <arrow> Pauses while powered by an external signal and restarts when it ends
       <arrow> Clocks sharing a redstone line interfere with each other and speed up
 
@@ -333,6 +335,9 @@ item:
       <arrow> Durability 1024
 
 message:
+  redstone_clock:
+    rate: "<#f9e981>Clock frequency: %rate%"
+
   golden_lasso:
     contains: "<arrow> Contains: %mob%"
     named: "<arrow> Name: %name%"

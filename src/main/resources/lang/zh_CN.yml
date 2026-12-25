@@ -313,7 +313,9 @@ item:
   redstone_clock:
     name: "红石钟"
     lore: |-
-      <arrow> 放置后每 20 tick（1 秒）输出一次 2 tick 的红石脉冲
+      <arrow> 默认每 20 tick（1 秒）输出一次 2 tick 的红石脉冲
+      <arrow> <insn>空手右键点击</insn> 调整频率（+1，潜行时 +10；超过上限回到最小值）
+      <arrow> <insn>左键点击</insn> 查看当前频率
       <arrow> 侧面输入红石信号时暂停，信号消失后重新计时
       <arrow> 多个红石钟共用一条红石线时会互相干扰，频率变快
 
@@ -333,6 +335,9 @@ item:
       <arrow> 耐久 1024
 
 message:
+  redstone_clock:
+    rate: "<#f9e981>时钟频率：%rate%"
+
   angel_block:
     occupied: "<red>此处空间被实体占用，无法放置天使方块"
     blocked: "<red>此处无法放置天使方块"

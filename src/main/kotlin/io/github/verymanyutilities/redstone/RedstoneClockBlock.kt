@@ -2,33 +2,53 @@ package io.github.verymanyutilities.redstone
 
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
+import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.block.interfaces.TickingRebarBlock
+import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
+import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.verymanyutilities.VmuKeys
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.translation.GlobalTranslator
+import org.bukkit.GameMode
 import org.bukkit.block.Block
+import org.bukkit.entity.Player
+import org.bukkit.event.Event
+import org.bukkit.event.EventPriority
+import org.bukkit.event.block.Action
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.persistence.PersistentDataType
 
 /**
- * 红石钟（忠实移植 ExU 1.2.13 的 `BlockTimer`）。
+ * 红石钟（忠实移植 ExU 1.2.13 的 `BlockTimer`，交互参考 Utilitarian 红石钟）。
  *
  * 原版没有 TileEntity，只有方块 metadata 状态机 + 计划刻：
  * - `mode == 0`（空闲）：等待下一次脉冲（计划刻到期时输出脉冲）；
  * - `mode == 1`（脉冲输出中）：标靶 `power = 15`，2 tick 后计划刻到期时关断；
- * - `mode == 2`（被外部红石信号禁用）：输出恒为 0，外部信号消失后 20 tick 重新开始。
+ * - `mode == 2`（被外部红石信号禁用）：输出恒为 0，外部信号消失后按完整周期重新开始。
  *
  * 原版语义与本实现的对应关系：
  * - `world.scheduleBlockUpdate(x, y, z, this, delay)` → [scheduleIn]：同一时刻只保留一个计划刻，
  *   「更早者生效」（已到期 / 过去的旧值同样视为更早），对应原版多钟共用红石线时互相干扰、
  *   频率变快且不稳定的来源；这里不添加任何随机抖动或额外限频；
- * - `onBlockAdded` 计划 `20 - 2 = 18` tick 后第一次脉冲；
+ * - `onBlockAdded` 计划 `周期 - 2` tick 后第一次脉冲；
  * - `updateTick` 到期后先消费计划刻，再按当前模式决定下一次计划刻；
- * - `onNeighborBlockChange` → 每 tick 采样 [Block.maxReceivedPower]，完成 `mode 2 → 0`（重新计划 20 tick）
+ * - `onNeighborBlockChange` → 每 tick 采样 [Block.maxReceivedPower]，完成 `mode 2 → 0`（重新计划一个周期）
  *   与 `mode 0 → 2`（保留已有计划刻）的迁移。
  *
- * 状态持久化在 Rebar 方块 PDC：`REDSTONE_CLOCK_MODE`（BYTE）与 `REDSTONE_CLOCK_NEXT_TICK`（LONG）。
- * 所有时间统一使用 `world.gameTime`（不能用 `world.fullTime`：关闭昼夜循环 / 时钟暂停时会冻结）。
+ * 频率（[rate]）：
+ * - 含义与 Utilitarian 一致：完整周期 = 2 × rate tick，默认 10（20 tick 周期），脉冲固定 2 tick；
+ * - 空手右键：rate +1（潜行 +10），超过上限 100 或低于下限时回到可调节下限（默认 5，见 [RedstoneClockConfig]）；
+ * - 左键点击：仅提示当前频率，不拦截正常挖掘；
+ * - 调整后立即生效：空闲时把已排定的下一次脉冲平移相应间隔（已超时则在下一 tick 立即触发），
+ *   脉冲输出中不改变本次关断时刻；被外部信号禁用时按周期差值平移保留的计划刻。
+ *
+ * 状态持久化在 Rebar 方块 PDC：`REDSTONE_CLOCK_MODE`（BYTE）、`REDSTONE_CLOCK_NEXT_TICK`（LONG）
+ * 与 `REDSTONE_CLOCK_RATE`（INTEGER）。所有时间统一使用 `world.gameTime`
+ * （不能用 `world.fullTime`：关闭昼夜循环 / 时钟暂停时会冻结）。
  */
-class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
+class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHandler {
 
     /** 0 空闲 / 1 脉冲输出中 / 2 被外部红石信号禁用。 */
     internal var mode: Int = MODE_IDLE
@@ -36,12 +56,16 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
     /** 下一次计划刻到期的 `world.gameTime`；-1 表示当前没有计划刻。 */
     internal var nextTickAt: Long = -1L
 
+    /** 频率（半周期 tick 数）：完整周期 = 2 × [rate] tick。默认 10（20 tick 周期）。 */
+    internal var rate: Int = RedstoneClockConfig.clampRate(RedstoneClockConfig.DEFAULT_RATE)
+
     @Suppress("unused")
     constructor(block: Block, context: BlockCreateContext) : super(block, context) {
         setTickInterval(1)
         mode = MODE_IDLE
-        // 对应原版 onBlockAdded：放置后 18 tick 触发首次脉冲。
-        nextTickAt = block.world.gameTime + INITIAL_DELAY
+        rate = RedstoneClockConfig.clampRate(RedstoneClockConfig.DEFAULT_RATE)
+        // 对应原版 onBlockAdded：放置后 `周期 - 2` tick 触发首次脉冲（默认 18 tick）。
+        nextTickAt = block.world.gameTime + RedstoneClockConfig.gapTicks(rate)
         block.setTargetPower(0)
     }
 
@@ -49,14 +73,16 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
     constructor(block: Block, pdc: PersistentDataContainer) : super(block, pdc) {
         setTickInterval(1)
         val now = block.world.gameTime
+        val savedRate = pdc.get(VmuKeys.REDSTONE_CLOCK_RATE, PersistentDataType.INTEGER)
+        rate = RedstoneClockConfig.clampRate(savedRate ?: RedstoneClockConfig.DEFAULT_RATE)
         val savedMode = pdc.get(VmuKeys.REDSTONE_CLOCK_MODE, PersistentDataType.BYTE)
             ?.toInt()
             ?.takeIf { it in MODE_IDLE..MODE_DISABLED }
         val savedNextTick = pdc.get(VmuKeys.REDSTONE_CLOCK_NEXT_TICK, PersistentDataType.LONG)
         if (savedMode == null || savedNextTick == null) {
-            // 旧数据缺少状态：按新放置的时钟继续（空闲，18 tick 后首次脉冲）。
+            // 旧数据缺少状态：按新放置的时钟继续（空闲，`周期 - 2` tick 后首次脉冲）。
             mode = MODE_IDLE
-            nextTickAt = now + INITIAL_DELAY
+            nextTickAt = now + RedstoneClockConfig.gapTicks(rate)
         } else {
             mode = savedMode
             // 保留保存的计划刻（含已过期的值：下一次 tick 会立即按原版语义消费）。
@@ -72,6 +98,7 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
     override fun write(pdc: PersistentDataContainer) {
         pdc.set(VmuKeys.REDSTONE_CLOCK_MODE, PersistentDataType.BYTE, mode.toByte())
         pdc.set(VmuKeys.REDSTONE_CLOCK_NEXT_TICK, PersistentDataType.LONG, nextTickAt)
+        pdc.set(VmuKeys.REDSTONE_CLOCK_RATE, PersistentDataType.INTEGER, rate)
     }
 
     override fun tick() {
@@ -79,11 +106,11 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
         val input = block.maxReceivedPower() > 0
 
         // 对应原版 onNeighborBlockChange：
-        // meta 2 且 p 变为 false → meta 0，并在 20 tick 后重新计划一次脉冲；
+        // meta 2 且 p 变为 false → meta 0，并在一个完整周期后重新计划一次脉冲；
         // meta 0 且 p 为 true → meta 2（不取消已有计划刻；此时输出本就为 0）。
         if (mode == MODE_DISABLED && !input) {
             mode = MODE_IDLE
-            scheduleIn(now, RESTART_DELAY)
+            scheduleIn(now, RedstoneClockConfig.periodTicks(rate))
         }
         if (mode == MODE_IDLE && input) {
             mode = MODE_DISABLED
@@ -101,12 +128,12 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
                     if (block.maxReceivedPower() > 0) {
                         mode = MODE_DISABLED
                     } else {
-                        scheduleIn(now, PULSE_GAP)
+                        scheduleIn(now, RedstoneClockConfig.gapTicks(rate))
                     }
                 }
 
                 MODE_IDLE -> {
-                    // meta 0 → 1：输出 15 级脉冲，2 tick 后关断（脉冲 2 tick、周期 20 tick）。
+                    // meta 0 → 1：输出 15 级脉冲，2 tick 后关断。
                     mode = MODE_PULSE
                     block.setTargetPower(TARGET_MAX_POWER)
                     scheduleIn(now, PULSE_DURATION)
@@ -117,6 +144,71 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
             }
         }
     }
+
+    /**
+     * 交互（参考 Utilitarian 红石钟）：
+     * - 空手右键：调整频率（+1，潜行 +10），超限回到最小频率，动作栏提示当前频率；
+     * - 左键点击：动作栏提示当前频率，不拦截正常挖掘；
+     * - 主手持有物品时右键完全不处理，交给原版放置 / 使用流程。
+     */
+    @MultiHandler(priorities = [EventPriority.NORMAL])
+    override fun onInteractedWith(event: PlayerInteractEvent, priority: EventPriority) {
+        // 仅处理主手，避免副手事件重复触发。
+        if (event.hand != EquipmentSlot.HAND) return
+        val player = event.player
+        if (player.gameMode == GameMode.SPECTATOR) return
+
+        if (event.action == Action.LEFT_CLICK_BLOCK) {
+            player.sendActionBar(rateMessage(player))
+            return
+        }
+        if (!event.action.isRightClick) return
+        if (event.useInteractedBlock() == Event.Result.DENY) return
+        val held = event.item
+        if (held != null && !held.isEmpty && !held.type.isAir) return
+
+        event.setUseInteractedBlock(Event.Result.DENY)
+        val step = if (player.isSneaking) RedstoneClockConfig.SNEAK_STEP else RedstoneClockConfig.STEP
+        adjustRate(step)
+        player.sendActionBar(rateMessage(player))
+        player.swingHand(EquipmentSlot.HAND)
+    }
+
+    /**
+     * 调整频率并立即更正已排定的计划刻。
+     *
+     * 规则与 Utilitarian 一致：每次加 [step]，超出 `[最小频率, 100]` 时回到最小频率；
+     * 空闲时把下一次脉冲按新旧间隔差值平移（相当于原版 tickCounter 继续累加：
+     * 新阈值若已被超过则下一 tick 立即触发）；被外部信号禁用时按周期差值平移。
+     */
+    internal fun adjustRate(step: Int) {
+        val minRate = RedstoneClockConfig.minRate
+        val candidate = rate + step
+        val next = if (candidate < minRate || candidate > RedstoneClockConfig.MAX_RATE) minRate else candidate
+        setRate(next)
+    }
+
+    private fun setRate(newRate: Int) {
+        val clamped = RedstoneClockConfig.clampRate(newRate)
+        if (clamped == rate) return
+        val old = rate
+        rate = clamped
+        if (nextTickAt < 0) return
+        val delta = when (mode) {
+            MODE_IDLE -> RedstoneClockConfig.gapTicks(clamped) - RedstoneClockConfig.gapTicks(old)
+            MODE_DISABLED -> RedstoneClockConfig.periodTicks(clamped) - RedstoneClockConfig.periodTicks(old)
+            // 脉冲输出中：本次脉冲仍按 2 tick 正常关断，不改变关断时刻。
+            else -> return
+        }
+        // 已超时的计划刻保持"立即到期"（下一 tick 消费），不要推回到过去或未来。
+        nextTickAt = maxOf(block.world.gameTime, nextTickAt + delta)
+    }
+
+    private fun rateMessage(player: Player): Component =
+        GlobalTranslator.render(
+            Component.translatable(MESSAGE_PREFIX + "rate", RebarArgument.of("rate", rate)),
+            player.locale(),
+        )
 
     /**
      * 对应原版 `world.scheduleBlockUpdate`：新的计划时间若早于现有计划（或当前没有计划）则覆盖。
@@ -136,14 +228,9 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock {
         const val MODE_PULSE = 1
         const val MODE_DISABLED = 2
 
-        /** 原版 `getTickRate(metadata) - 2` = 20 - 2：放置后 / 每个周期关断后到下一次脉冲的间隔。 */
-        const val INITIAL_DELAY = 18L
-        const val PULSE_GAP = 18L
-
-        /** 原版 meta 0 → 1 后计划 2 tick 关断：脉冲持续 2 tick。 */
+        /** meta 0 → 1 后计划 2 tick 关断：脉冲持续 2 tick（与频率无关，保持 ExU 语义）。 */
         const val PULSE_DURATION = 2L
 
-        /** 原版外部信号消失（meta 2 → 0）后计划 `getTickRate` = 20 tick 重新开始。 */
-        const val RESTART_DELAY = 20L
+        private const val MESSAGE_PREFIX = "verymanyutilities.message.redstone_clock."
     }
 }
