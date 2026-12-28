@@ -304,7 +304,8 @@ internal class TradingPostSession(
                 DisplayMode.RESULT -> entry.result
                 DisplayMode.COST -> entry.costA
             }
-            if (!target.isSimilar(item.item)) return false
+            // 按物品类型筛选：例如右键附魔书时显示所有附魔书，不限于同一种附魔。
+            if (!matchesItemType(item.item, target)) return false
         }
         return when (filterMode) {
             FilterMode.ALL -> true

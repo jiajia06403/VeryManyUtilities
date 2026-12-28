@@ -3,6 +3,7 @@ package io.github.verymanyutilities.trading
 import com.destroystokyo.paper.entity.villager.ReputationType
 import io.github.pylonmc.rebar.event.RebarBlockBreakEvent
 import io.github.pylonmc.rebar.event.RebarBlockUnloadEvent
+import io.github.pylonmc.rebar.item.ItemTypeWrapper
 import io.papermc.paper.event.player.PlayerTradeEvent
 import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
@@ -43,6 +44,15 @@ internal enum class TradeOutcome(val messageKey: String?) {
     NOT_ENOUGH_ITEMS("not_enough_items"),
     INVENTORY_FULL("inventory_full"),
     CANCELLED(null),
+}
+
+/**
+ * 按物品类型匹配（与 Rebar `ItemChoice.addFuzzy(ItemTypeWrapper)` 一致）：
+ * 忽略附魔、染色、自定义名等组件差异；原版类型不会匹配同材质的 Rebar 自定义物品。
+ */
+internal fun matchesItemType(template: ItemStack, stack: ItemStack?): Boolean {
+    if (template.isEmpty || stack == null || stack.isEmpty) return false
+    return ItemTypeWrapper(template).matches(stack)
 }
 
 /** 一条报价的唯一标识：来源村民 + 村民报价列表中的索引。 */
@@ -512,30 +522,32 @@ internal object TradingPostManager : Listener {
         if (!hasItem(inventory, costA)) return false
         if (costB == null) return true
         // 两份原料是同一种物品时必须合计数量，避免各自单独判定通过但合计不足。
-        if (costA.isSimilar(costB)) return countItem(inventory, costA) >= costA.amount + costB.amount
+        if (matchesItemType(costA, costB)) return countItem(inventory, costA) >= costA.amount + costB.amount
         return hasItem(inventory, costB)
     }
 
     private fun hasItem(inventory: PlayerInventory, item: ItemStack): Boolean = countItem(inventory, item) >= item.amount
 
     private fun countItem(inventory: PlayerInventory, item: ItemStack): Int {
+        val type = ItemTypeWrapper(item)
         var total = 0
         for (slot in 0..MAIN_INVENTORY_END) {
             val stack = inventory.getItem(slot) ?: continue
-            if (stack.isSimilar(item)) total += stack.amount
+            if (type.matches(stack)) total += stack.amount
         }
         val offhand = inventory.getItem(OFFHAND_SLOT)
-        if (offhand != null && offhand.isSimilar(item)) total += offhand.amount
+        if (offhand != null && type.matches(offhand)) total += offhand.amount
         return total
     }
 
     /** 从主背包（含快捷栏）与副手扣除 [item] 指定数量；调用前已确认数量充足。 */
     private fun removeItems(inventory: PlayerInventory, item: ItemStack) {
+        val type = ItemTypeWrapper(item)
         var remaining = item.amount
         for (slot in 0..MAIN_INVENTORY_END) {
             if (remaining <= 0) return
             val stack = inventory.getItem(slot) ?: continue
-            if (!stack.isSimilar(item)) continue
+            if (!type.matches(stack)) continue
             val take = minOf(remaining, stack.amount)
             stack.amount -= take
             inventory.setItem(slot, if (stack.amount <= 0) null else stack)
@@ -543,7 +555,7 @@ internal object TradingPostManager : Listener {
         }
         if (remaining > 0) {
             val offhand = inventory.getItem(OFFHAND_SLOT)
-            if (offhand != null && offhand.isSimilar(item)) {
+            if (offhand != null && type.matches(offhand)) {
                 val take = minOf(remaining, offhand.amount)
                 offhand.amount -= take
                 inventory.setItem(OFFHAND_SLOT, if (offhand.amount <= 0) null else offhand)
