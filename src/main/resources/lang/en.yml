@@ -300,20 +300,20 @@ item:
     name: "Block Update Detector"
     lore: |-
       <arrow> Emits a level-15 redstone pulse immediately when an adjacent block changes
-      <arrow> Further changes refresh the pulse duration; no cooldown by default
       <arrow> Detects crop growth and bone meal; other BUDs ignore each other
+      <arrow> 1-game-tick pulse with a 3-game-tick cooldown; changes during cooldown are re-emitted once it ends
 
   bud_advanced:
     name: "Block Update Detector (Advanced)"
     lore: |-
-      <arrow> Responds instantly via events and checks the six adjacent blocks every tick
-      <arrow> Detects chest contents, furnace progress, sign text, banner patterns, beacon effects and more
-      <arrow> Pulses can be refreshed and have no cooldown by default; changes during cooldown are re-emitted once it ends
+      <arrow> Checks the six adjacent blocks' state and contents in addition to block update events
+      <arrow> Detects changes to chest items, furnace progress, sign text, beacon effects and more
+      <arrow> 1-game-tick pulse with a 3-game-tick cooldown
 
   redstone_clock:
     name: "Redstone Clock"
     lore: |-
-      <arrow> Emits a 2-tick redstone pulse every 20 ticks (1 second) by default
+      <arrow> Emits a 1-game-tick redstone pulse every 20 game ticks (1 second) by default
       <arrow> <insn>Right-click with an empty hand</insn> to change the frequency (+1, +10 while <insn>sneaking</insn>; wraps to the minimum above the maximum)
       <arrow> <insn>Left-click</insn> to view the current frequency
       <arrow> Pauses while powered by an external signal and restarts when it ends

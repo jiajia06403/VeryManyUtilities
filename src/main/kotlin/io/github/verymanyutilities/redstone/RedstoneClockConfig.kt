@@ -8,14 +8,14 @@ import io.github.verymanyutilities.loadSettingsSection
  * 红石钟配置（`settings/redstone_clock.yml`）。
  *
  * `rate` 的数值含义与 Utilitarian 红石钟一致：完整周期 = 2 × rate tick。
- * 默认 rate 10 → 周期 20 tick（与 ExU 原版红石钟一致，脉冲仍固定 2 tick）。
+ * 默认 rate 10 → 周期 20 游戏刻（1 秒，与 ExU 原版红石钟一致），脉冲固定 1 游戏刻。
  * 交互也与 Utilitarian 对齐：空手右键 +1（潜行 +10），超过 100 回到最小值，左键查看当前值。
  *
  * 与项目其他配置一致：首次读取后缓存，修改后需重启（或重载插件）生效。
  */
 internal object RedstoneClockConfig {
 
-    /** 默认频率（rate 10 → 20 tick 周期，对应原版红石钟）。 */
+    /** 默认频率（rate 10 → 20 游戏刻周期，对应原版红石钟）。 */
     const val DEFAULT_RATE = 10
 
     /** 频率上限（与 Utilitarian 一致，固定为 100，不开放配置）。 */
@@ -29,7 +29,7 @@ internal object RedstoneClockConfig {
 
     private const val DEFAULT_MIN_RATE = 5
 
-    /** 周期至少 4 tick（2 tick 脉冲 + 至少 2 tick 间隔），因此 rate 下限硬限制为 2。 */
+    /** 周期至少 4 游戏刻（1 游戏刻脉冲 + 至少 3 游戏刻间隔），因此 rate 下限硬限制为 2。 */
     private const val HARD_MIN_RATE = 2
 
     /** 可调节的最小频率（默认 5，限制在 2–100）。 */
@@ -41,9 +41,9 @@ internal object RedstoneClockConfig {
 
     fun clampRate(value: Int): Int = value.coerceIn(minRate, MAX_RATE)
 
-    /** 完整周期 tick 数（2 × rate）。 */
+    /** 完整周期游戏刻数（2 × rate）。 */
     fun periodTicks(rate: Int): Long = 2L * rate
 
-    /** 放置后 / 脉冲关断后到下一次脉冲的间隔（周期减去固定的 2 tick 脉冲）。 */
+    /** 放置后 / 脉冲关断后到下一次脉冲的间隔（周期减去固定的 1 游戏刻脉冲）。 */
     fun gapTicks(rate: Int): Long = periodTicks(rate) - RedstoneClockBlock.PULSE_DURATION
 }

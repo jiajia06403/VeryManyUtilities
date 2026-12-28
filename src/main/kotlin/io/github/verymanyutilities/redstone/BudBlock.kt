@@ -13,9 +13,9 @@ import org.bukkit.persistence.PersistentDataType
  *
  * 行为（灵敏度增强版）：
  * - 完全事件驱动（不轮询）：由 [RedstoneListener] 分发相邻方块的「变化」事件，收到后立即输出
- *   15 级红石脉冲（`pulseTicks`，默认 2 tick）；
+ *   15 级红石脉冲（`pulseTicks`，默认 1 游戏刻）；
  * - 脉冲期间再次收到变化会刷新脉冲时长（输出保持 15，可重触发的单稳态），不会漏掉更新；
- * - 脉冲结束后默认不冷却（`cooldownTicks = 0`）直接回到空闲；若配置了冷却，冷却期间的变化
+ * - 脉冲结束后默认冷却 3 游戏刻（`cooldownTicks = 3`，与 ExU 一致；设为 0 则不冷却）；冷却期间的变化
  *   会被记下（`pendingTrigger`），冷却结束的瞬间立刻补发一次脉冲，而不是丢弃；
  * - 相邻的 BUD 类方块（普通 / 高级）彼此忽略，不互相触发。
  *

@@ -93,11 +93,11 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 All three redstone devices use the vanilla Target Block as their physical carrier (they look like targets) and output a redstone signal of strength 15.
 
-- **Block Update Detector**: Immediately outputs a strength-15 redstone pulse when an adjacent block changes (default 2 ticks). Changes during the pulse refresh its duration; default no cooldown, and with a cooldown configured, changes during cooldown fire the moment cooldown ends. Event-driven; detects crop growth, bone meal, signs, and extended change sources such as furnaces / brewing stands / composters / farmland / cauldrons. Adjacent Block Update Detectors ignore each other.
+- **Block Update Detector**: Immediately outputs a strength-15 redstone pulse when an adjacent block changes (default 1 game tick; further changes during the pulse refresh its duration). After the pulse it cools down for 3 game ticks; changes during cooldown fire the moment cooldown ends (all in game ticks, 20 game ticks = 1 second). Event-driven; detects crop growth, bone meal, signs, and extended change sources such as furnaces / brewing stands / composters / farmland / cauldrons. Adjacent Block Update Detectors ignore each other.
   - Recipe: Stone ×4 + Redstone Dust ×1 + Sticky Piston ×1 + Redstone Torch ×1 (`SRS / SPS / STS`)
 - **Block Update Detector (Advanced)**: Event-driven immediate response, plus polls the state and block data of the six adjacent blocks every tick (container items, furnace progress, jukebox, lectern, chiseled bookshelf, sign text, banner patterns, beacon effects, beehive, hopper, spawner, mob heads, etc.). The first poll only establishes a baseline. Pulse and cooldown mechanics match the normal BUD.
   - Recipe: Block of Redstone ×4 + Stone ×4 + Block Update Detector ×1 (`SBS / BDB / SBS`)
-- **Redstone Clock**: A faithful port of the ExU `BlockTimer` state machine: outputs its first 2-tick pulse 18 ticks after placement, then every 20 ticks. Pauses while redstone power is applied to a side; restarts 20 ticks after the signal disappears. Multiple redstone clocks sharing a redstone line interfere with each other and speed up (same as vanilla). Interaction follows Utilitarian's redstone clock: right-click empty-handed to adjust frequency (+1, sneak +10, wraps to the minimum above the max of 100; default 5, configurable), left-click to view the current frequency, with action bar feedback. Frequency changes take effect immediately and persist.
+- **Redstone Clock**: A faithful port of the ExU `BlockTimer` state machine: outputs its first 1-game-tick pulse 19 game ticks after placement, then every 20 game ticks (1 second). Pauses while redstone power is applied to a side; restarts 20 ticks after the signal disappears. Multiple redstone clocks sharing a redstone line interfere with each other and speed up (same as vanilla). Interaction follows Utilitarian's redstone clock: right-click empty-handed to adjust frequency (+1, sneak +10, wraps to the minimum above the max of 100; default 5, configurable), left-click to view the current frequency, with action bar feedback. Frequency changes take effect immediately and persist.
   - Recipe: Stone ×4 + Redstone Torch ×1 + Redstone Dust ×2 (`RSR / STS / RSR`)
 
 ### Tools
@@ -153,7 +153,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `cursed_earth.yml` | Light threshold, decay time and damage, fire / spread chance, per-biome spawn toggles, fallback mob list |
 | `magnum_torch.yml` | `horizontal-radius` (64.0), `vertical-radius` (32.0), `shape` (ellipsoid) |
 | `unstable.yml` | Explosion countdown, explosion power, sigil drop rates, use count, ritual thresholds, etc. |
-| `bud.yml` | `pulse-ticks` (2), `cooldown-ticks` (0, no cooldown) for the normal / advanced Block Update Detector |
+| `bud.yml` | `pulse-ticks` (1 game tick), `cooldown-ticks` (3 game ticks) for the normal / advanced Block Update Detector |
 | `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
 | `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–512), GUI auto-sync interval `refresh-interval-ticks` (10, clamped to 1–200) |
 
