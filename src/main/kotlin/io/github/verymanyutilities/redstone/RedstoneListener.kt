@@ -45,23 +45,27 @@ import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
-import java.util.UUID
 
 /**
  * 红石模块事件监听器。
  *
  * 1. 标靶保护：三个红石方块以原版标靶（`Material.TARGET`）为物理载体，
  *    监听 [TargetHitEvent] 并取消，防止玩家用弹射物击打物理标靶改变 `power` / 安排衰减刻。
- * 2. BUD 触发：监听相邻方块的「变化」事件，通知被改变方块六个相邻位置上的 [BudBlock] 与 [AdvancedBudBlock]。
+ * 2. BUD 触发（对应 ExU `BlockBUD.onNeighborBlockChange`：只响应「检测器这一格收到的方块更新」）：
+ *    - 方块变化事件（放置 / 破坏 / 生长等）：调用 [notifyChanged]，通知被改变方块六个相邻位置上的
+ *      [BudBlock] 与 [AdvancedBudBlock]（这些位置正是会收到该方块邻居更新的方块）；
+ *    - [BlockPhysicsEvent]：`block` 就是收到更新的那一格、`sourceBlock` 是引发更新的方块，
+ *      因此只触发该格本身（若它是 BUD），不再扩散到它周围的 6 格，避免与检测器相隔一格的
+ *      方块变化（经由中间格收到更新）被误检测。
  *    普通 BUD 完全依赖事件驱动；高级 BUD 除了同样即时响应事件外，自身还每 tick 轮询方块实体数据作为兜底。
  *
- * 触发规则（对应 ExU `BlockBUD.onNeighborBlockChange`）：
+ * 触发规则：
  * - 普通 BUD 空闲时立即响应；脉冲中会刷新脉冲时长；冷却中记录待触发、冷却结束立即补发；
- * - 高级 BUD 走 [AdvancedBudBlock.onNeighborChanged]，收到事件立即触发，并保留每 tick 指纹轮询兜底；
+ * - 高级 BUD 走 [AdvancedBudBlock.onNeighborChanged] / [AdvancedBudBlock.onBlockUpdated]，收到事件立即触发，
+ *   并保留每 tick 指纹轮询兜底；
  * - 被改变方块本身是 BUD 类方块（普通或高级）时，不通知任何 BUD
  *   （原版 `par5 != this`，两类 BUD 共用同一方块类）；
- * - 作物生长（`BlockGrowEvent`）与骨粉催熟（`BlockFertilizeEvent`）现在也会立即触发；
- *   同一 tick 内由它们衍生的 `BlockPhysicsEvent` 仍被抑制，避免同一次变化重复触发。
+ * - 作物生长（`BlockGrowEvent`）与骨粉催熟（`BlockFertilizeEvent`）也会立即触发。
  *
  * 优先级统一使用 `HIGHEST`：
  * - 低于 Rebar 的 `LOWEST` 权限 / 保护检查之后，`ignoreCancelled = true` 能看到保护取消结果；
@@ -69,14 +73,6 @@ import java.util.UUID
  *   因此 BUD 类方块被破坏 / 爆炸时仍能识别其类型并被排除（放置则在 [onBlockPlace] 中按手持物品识别）。
  */
 object RedstoneListener : Listener {
-
-    private data class PosKey(val world: UUID, val x: Int, val y: Int, val z: Int)
-
-    /** 单次清理阈值：超过后顺带移除过期的作物生长抑制记录。 */
-    private const val MAX_SUPPRESSED = 512
-
-    /** 本 tick 因作物生长 / 骨粉衍生而需要忽略物理事件的方块位置 → 记录时的 `world.gameTime`。 */
-    private val growthSuppressed = HashMap<PosKey, Long>()
 
     fun initialize(plugin: Plugin) {
         // 支持重复初始化：先反注册旧的监听器，避免重复触发。
@@ -103,12 +99,24 @@ object RedstoneListener : Listener {
     // BUD：方块变化事件（事件驱动，覆盖所有会改变方块状态 / 方块数据的 Bukkit 事件）
     // ------------------------------------------------------------------
 
-    /** 方块状态变更（门 / 活板门 / 栅栏 / 红石火把 / 音符盒 / 比较器 / 红石线等的状态变化都会触发）。 */
+    /**
+     * 本方块收到方块更新（[BlockPhysicsEvent.getBlock] 是收到更新的那一格，
+     * [BlockPhysicsEvent.getSourceBlock] 是引发更新的方块）。
+     *
+     * 只触发收到更新的这一格本身（若它是 BUD），绝不扩散到它周围的 6 格：
+     * 否则与检测器相隔一格的方块变化会让中间格收到更新，进而误触发检测器。
+     */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockPhysics(event: BlockPhysicsEvent) {
         val block = event.block
-        if (isGrowthSuppressed(block)) return
-        notifyChanged(block)
+        if (!block.isChunkLoaded) return
+        val source = event.sourceBlock
+        // source == block 是方块自身状态变化的根物理事件（包括 BUD 写自身输出），不是邻居更新。
+        if (source == block) return
+        when (val rebar = rebarBlockAt(block) ?: return) {
+            is BudBlock -> rebar.tryTrigger()
+            is AdvancedBudBlock -> rebar.onBlockUpdated(source)
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -227,21 +235,18 @@ object RedstoneListener : Listener {
     // 扩展变化源（灵敏度增强：原版方块更新 / 方块数据变化的补充事件）
     // ------------------------------------------------------------------
 
-    /** 作物 / 植物自然生长：立即触发，并记录位置以抑制同 tick 衍生的物理事件（避免重复触发）。 */
+    /** 作物 / 植物自然生长：立即触发相邻的 BUD。 */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockGrow(event: BlockGrowEvent) {
         notifyChanged(event.block)
-        suppressGrowth(event.block)
     }
 
     /** 骨粉催熟：被催熟方块与所有结果方块位置都算发生变化。 */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockFertilize(event: BlockFertilizeEvent) {
         notifyChanged(event.block)
-        suppressGrowth(event.block)
         for (state in event.blocks) {
             notifyChanged(state.block)
-            suppressGrowth(state.block)
         }
     }
 
@@ -338,7 +343,8 @@ object RedstoneListener : Listener {
     // ------------------------------------------------------------------
 
     /**
-     * 通知 [changed] 六个相邻位置上的 BUD：
+     * 方块变化事件（放置 / 破坏 / 生长等）：通知 [changed] 六个相邻位置上的 BUD
+     * （[changed] 变化后，发送邻居更新的正是这六个位置）：
      * - 普通 BUD（[BudBlock]）：事件驱动立即触发 / 刷新脉冲 / 冷却补发；
      * - 高级 BUD（[AdvancedBudBlock]）：按指纹立即响应（无 1 tick 轮询延迟）。
      *
@@ -359,25 +365,4 @@ object RedstoneListener : Listener {
 
     private fun isBudItem(stack: ItemStack?): Boolean =
         RebarItem.isRebarItem(stack, VmuKeys.BUD) || RebarItem.isRebarItem(stack, VmuKeys.BUD_ADVANCED)
-
-    private fun Block.posKey(): PosKey = PosKey(world.uid, x, y, z)
-
-    private fun suppressGrowth(block: Block) {
-        if (!block.isChunkLoaded) return
-        val now = block.world.gameTime
-        if (growthSuppressed.size >= MAX_SUPPRESSED) {
-            growthSuppressed.entries.removeIf { it.value < now }
-        }
-        growthSuppressed[block.posKey()] = now
-    }
-
-    private fun isGrowthSuppressed(block: Block): Boolean {
-        if (growthSuppressed.isEmpty()) return false
-        val key = block.posKey()
-        val recorded = growthSuppressed[key] ?: return false
-        if (recorded == block.world.gameTime) return true
-        // 过期记录：当前 tick 再次命中时清理。
-        growthSuppressed.remove(key)
-        return false
-    }
 }

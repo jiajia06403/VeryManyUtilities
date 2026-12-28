@@ -14,7 +14,7 @@ import org.bukkit.persistence.PersistentDataType
  * 方块更新检测器(高级)（移植 ExU `TileEntityBUD` 的轮询检测，并叠加事件驱动即时响应）。
  *
  * 在普通 BUD 的基础上：
- * - 事件驱动 + 轮询双通道：相邻方块变化事件到达时立即响应（与普通 BUD 同一 tick，无 1 tick 延迟），
+ * - 事件驱动 + 轮询双通道：相邻方块变化事件或本方块自身收到方块更新时立即响应（与普通 BUD 同一 tick，无 1 tick 延迟），
  *   同时每 tick 轮询六个邻居的「指纹」（方块类型 + `blockData.asString` + 方块实体数据，
  *   见 [appendBlockEntityState]），因此也能检测物品栏 / 熔炉进度 / 告示牌文字等方块实体数据变化；
  * - 首次 tick（放置 / 区块加载后）只建立基线，不触发（对应原版 `init` 标志）；
@@ -161,7 +161,8 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
     }
 
     /**
-     * 相邻方块变化事件到达时的即时通道（由 [RedstoneListener] 调用）：收到事件立即触发，不等待下 tick 轮询。
+     * 相邻方块变化事件到达时的即时通道（由 [RedstoneListener] 的 [notifyChanged] 调用）：
+     * 收到事件立即触发，不等待下 tick 轮询。
      *
      * 与普通 BUD 一致，脉冲中刷新时长、冷却中记为待触发；自身输出同步引发的物理事件由
      * [writingOutput] 屏蔽，不会自触发。首轮基线建立前不响应（同 [tick] 的 init 语义）。
@@ -170,9 +171,25 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
      */
     internal fun onNeighborChanged(direction: BlockFace) {
         if (!initialized || writingOutput) return
+        markHandledByEvent(direction)
+        requestTrigger()
+    }
+
+    /**
+     * 本方块这一格本身收到方块更新时的即时通道（由 [RedstoneListener] 的 `BlockPhysicsEvent` 处理调用）。
+     *
+     * 与 [onNeighborChanged] 行为一致；[source] 是引发更新的方块，相邻时可据此确定方向并吸收
+     * 紧随其后的轮询差异；不相邻（或无法确定方向）时同样触发，只是不做方向标记。
+     */
+    internal fun onBlockUpdated(source: Block?) {
+        if (!initialized || writingOutput) return
+        source?.let { block.getFace(it) }?.let { markHandledByEvent(it) }
+        requestTrigger()
+    }
+
+    private fun markHandledByEvent(direction: BlockFace) {
         val index = SIX_FACES.indexOf(direction)
         if (index >= 0) handledByEvent[index] = true
-        requestTrigger()
     }
 
     /**
