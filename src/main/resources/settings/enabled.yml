@@ -8,39 +8,11 @@ angel_block: true
 sound_muffler: true
 rain_muffler: true
 
-# ---- 压缩方块（4 种材料 × 8 级）----
-compressed_cobblestone_1: true
-compressed_cobblestone_2: true
-compressed_cobblestone_3: true
-compressed_cobblestone_4: true
-compressed_cobblestone_5: true
-compressed_cobblestone_6: true
-compressed_cobblestone_7: true
-compressed_cobblestone_8: true
-compressed_dirt_1: true
-compressed_dirt_2: true
-compressed_dirt_3: true
-compressed_dirt_4: true
-compressed_dirt_5: true
-compressed_dirt_6: true
-compressed_dirt_7: true
-compressed_dirt_8: true
-compressed_gravel_1: true
-compressed_gravel_2: true
-compressed_gravel_3: true
-compressed_gravel_4: true
-compressed_gravel_5: true
-compressed_gravel_6: true
-compressed_gravel_7: true
-compressed_gravel_8: true
-compressed_sand_1: true
-compressed_sand_2: true
-compressed_sand_3: true
-compressed_sand_4: true
-compressed_sand_5: true
-compressed_sand_6: true
-compressed_sand_7: true
-compressed_sand_8: true
+# ---- 压缩方块（每种材料统一控制其 8 个压缩等级）----
+compressed_cobblestone: true
+compressed_dirt: true
+compressed_gravel: true
+compressed_sand: true
 
 # ---- 垃圾桶 ----
 trash_can: true

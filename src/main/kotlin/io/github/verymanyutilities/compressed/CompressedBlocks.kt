@@ -58,11 +58,15 @@ object CompressedBlocks {
      * - 方块 schema 在注册时从物品注册表取同 key 的物品作为默认掉落/中键物品，
      *   所以物品必须先注册。
      */
+    /** 压缩方块按材料统一开关：配置键 `compressed_<type>`，一次控制该材料全部 8 级。 */
+    private fun isTypeEnabled(type: CompressedType): Boolean =
+        VmuEnabled.isEnabled(NamespacedKey(VmuKeys.COMPRESSED.namespace, "compressed_${type.id}"))
+
     private fun registerItemsAndBlocks() {
         for (type in CompressedType.entries) {
+            if (!isTypeEnabled(type)) continue
             for (tier in TIERS) {
                 val key = type.key(tier)
-                if (!VmuEnabled.isEnabled(key)) continue
                 RebarItem.register(
                     CompressedBlockItem::class.java,
                     ItemStackBuilder.rebar(type.material, key).build(),
@@ -70,11 +74,10 @@ object CompressedBlocks {
             }
         }
         for (type in CompressedType.entries) {
+            if (!isTypeEnabled(type)) continue
             for (tier in TIERS) {
                 val key = type.key(tier)
-                if (VmuEnabled.isEnabled(key)) {
-                    RebarBlock.register(CompressedBlock::class.java, type.material, key)
-                }
+                RebarBlock.register(CompressedBlock::class.java, type.material, key)
             }
         }
     }
