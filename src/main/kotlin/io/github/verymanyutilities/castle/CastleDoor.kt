@@ -5,6 +5,7 @@ import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -18,6 +19,7 @@ import io.github.verymanyutilities.VmuResearch
 object CastleDoor {
 
     fun initialize() {
+        if (!VmuEnabled.isEnabled(VmuKeys.CASTLE_DOOR_FRAME)) return
         registerItemsAndBlocks()
         CastleDoorManager.initialize(VeryManyUtilitiesAddon.instance)
         CastleDoorRecipeListener.initialize(VeryManyUtilitiesAddon.instance)

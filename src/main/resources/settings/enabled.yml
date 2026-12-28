@@ -1,0 +1,90 @@
+# VeryManyUtilities 物品总开关
+# 每一项的 key 与物品的 Rebar 注册名一致；true = 启用，false = 禁用。
+# 设为 false 后，启动时不注册该物品及其对应方块、配方、研究解锁与指南条目。
+# 修改后重启服务端生效；新增的默认项会自动补齐，不会覆盖已有设置。
+
+# ---- 基础 ----
+angel_block: true
+sound_muffler: true
+rain_muffler: true
+
+# ---- 压缩方块（4 种材料 × 8 级）----
+compressed_cobblestone_1: true
+compressed_cobblestone_2: true
+compressed_cobblestone_3: true
+compressed_cobblestone_4: true
+compressed_cobblestone_5: true
+compressed_cobblestone_6: true
+compressed_cobblestone_7: true
+compressed_cobblestone_8: true
+compressed_dirt_1: true
+compressed_dirt_2: true
+compressed_dirt_3: true
+compressed_dirt_4: true
+compressed_dirt_5: true
+compressed_dirt_6: true
+compressed_dirt_7: true
+compressed_dirt_8: true
+compressed_gravel_1: true
+compressed_gravel_2: true
+compressed_gravel_3: true
+compressed_gravel_4: true
+compressed_gravel_5: true
+compressed_gravel_6: true
+compressed_gravel_7: true
+compressed_gravel_8: true
+compressed_sand_1: true
+compressed_sand_2: true
+compressed_sand_3: true
+compressed_sand_4: true
+compressed_sand_5: true
+compressed_sand_6: true
+compressed_sand_7: true
+compressed_sand_8: true
+
+# ---- 垃圾桶 ----
+trash_can: true
+trash_can_fluid: true
+trash_can_energy: true
+
+# ---- 卓越火炬 ----
+magnum_torch: true
+
+# ---- 锥刺 ----
+spike_wood: true
+spike_stone: true
+spike_iron: true
+spike_gold: true
+spike_diamond: true
+spike_creative: true
+
+# ---- 诅咒之土 ----
+cursed_earth: true
+
+# ---- 城堡门 ----
+castle_door_frame: true
+
+# ---- 分割徽章 / 不稳定金属 ----
+division_sigil: true
+unstable_ingot: true
+unstable_nugget: true
+mobius_ingot: true
+healing_axe: true
+destruction_pickaxe: true
+erosion_shovel: true
+reversing_hoe: true
+etheric_sword: true
+
+# ---- 红石 ----
+bud: true
+bud_advanced: true
+redstone_clock: true
+
+# ---- 工具 ----
+golden_lasso: true
+
+# ---- 贸易站 ----
+trading_post: true
+
+# ---- 子沙 ----
+snad: true

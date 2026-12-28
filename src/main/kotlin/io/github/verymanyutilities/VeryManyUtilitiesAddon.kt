@@ -47,10 +47,13 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
     override fun onEnable() {
         instance = this
         registerWithRebar()
+        VmuEnabled.initialize()
 
-        server.pluginManager.registerEvents(AngelBlockBreakListener, this)
-        SoundMufflerManager.initialize(this)
-        RainMufflerManager.initialize(this)
+        if (VmuEnabled.isEnabled(VmuKeys.ANGEL_BLOCK)) {
+            server.pluginManager.registerEvents(AngelBlockBreakListener, this)
+        }
+        if (VmuEnabled.isEnabled(VmuKeys.SOUND_MUFFLER)) SoundMufflerManager.initialize(this)
+        if (VmuEnabled.isEnabled(VmuKeys.RAIN_MUFFLER)) RainMufflerManager.initialize(this)
 
         // 最早注册：在 Rebar 读取区块 / 玩家数据之前把 0.1.0 旧命名空间（verymanyutilites）迁移到新命名空间。
         LegacyDataMigration.initialize(this)

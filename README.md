@@ -144,8 +144,11 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 
 配置文件位于 `plugins/Rebar/settings/verymanyutilities/`，修改后重启或重载服务器生效。
 
+`enabled.yml` 为物品总开关：逐项列出全部物品的 Rebar 注册名，设为 `false` 后启动时不注册该物品及其方块、配方、研究解锁与指南条目；依赖被禁用物品的配方也会自动跳过。缺失项默认启用并自动补齐。
+
 | 文件 | 主要配置项 |
 |---|---|
+| `enabled.yml` | 全部 62 个物品的启用开关（默认全为 `true`） |
 | `angel_block.yml` | `reach`（默认 5.0）、`sneak-reach`（3.0） |
 | `sound_muffler.yml` | `radius`（8.0）、`reduction`（0.9） |
 | `rain_muffler.yml` | `radius`（64.0） |

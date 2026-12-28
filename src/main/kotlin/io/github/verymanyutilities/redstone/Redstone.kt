@@ -11,6 +11,7 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -42,7 +43,11 @@ object Redstone {
         registerRecipes()
         registerResearch()
         registerGuide()
-        RedstoneListener.initialize(VeryManyUtilitiesAddon.instance)
+        if (listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK)
+                .any { VmuEnabled.isEnabled(it) }
+        ) {
+            RedstoneListener.initialize(VeryManyUtilitiesAddon.instance)
+        }
     }
 
     // ------------------------------------------------------------------
@@ -56,6 +61,7 @@ object Redstone {
     }
 
     private fun registerItem(itemClass: Class<out RebarItem>, key: NamespacedKey) {
+        if (!VmuEnabled.isEnabled(key)) return
         // 物品模板为标靶方块物品；withBlock 让右键放置时生成对应的 Rebar 方块。
         RebarItem.register(itemClass, ItemStackBuilder.rebar(MATERIAL, key).build()).withBlock(key)
     }
@@ -65,9 +71,15 @@ object Redstone {
     // ------------------------------------------------------------------
 
     private fun registerBlocks() {
-        RebarBlock.register(BudBlock::class.java, MATERIAL, VmuKeys.BUD)
-        RebarBlock.register(AdvancedBudBlock::class.java, MATERIAL, VmuKeys.BUD_ADVANCED)
-        RebarBlock.register(RedstoneClockBlock::class.java, MATERIAL, VmuKeys.REDSTONE_CLOCK)
+        if (VmuEnabled.isEnabled(VmuKeys.BUD)) {
+            RebarBlock.register(BudBlock::class.java, MATERIAL, VmuKeys.BUD)
+        }
+        if (VmuEnabled.isEnabled(VmuKeys.BUD_ADVANCED)) {
+            RebarBlock.register(AdvancedBudBlock::class.java, MATERIAL, VmuKeys.BUD_ADVANCED)
+        }
+        if (VmuEnabled.isEnabled(VmuKeys.REDSTONE_CLOCK)) {
+            RebarBlock.register(RedstoneClockBlock::class.java, MATERIAL, VmuKeys.REDSTONE_CLOCK)
+        }
     }
 
     // ------------------------------------------------------------------

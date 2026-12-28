@@ -5,6 +5,7 @@ import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -18,6 +19,7 @@ import org.bukkit.Material
 object CursedEarth {
 
     fun initialize() {
+        if (!VmuEnabled.isEnabled(VmuKeys.CURSED_EARTH)) return
         val plugin = VeryManyUtilitiesAddon.instance
 
         // 物品与方块材质必须一致（Rebar 的放置校验）。

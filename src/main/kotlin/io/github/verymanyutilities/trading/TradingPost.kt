@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -26,6 +27,7 @@ object TradingPost {
     private val MATERIAL: Material = Material.EMERALD_BLOCK
 
     fun initialize() {
+        if (!VmuEnabled.isEnabled(VmuKeys.TRADING_POST)) return
         RebarItem.register(
             TradingPostItem::class.java,
             ItemStackBuilder.rebar(MATERIAL, VmuKeys.TRADING_POST).build(),

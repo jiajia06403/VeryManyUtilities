@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -22,7 +23,9 @@ object Spikes {
         SpikeRecipes.register()
         registerResearch()
         registerGuide()
-        SpikesManager.initialize(VeryManyUtilitiesAddon.instance)
+        if (SpikeType.entries.any { VmuEnabled.isEnabled(it.key) }) {
+            SpikesManager.initialize(VeryManyUtilitiesAddon.instance)
+        }
     }
 
     /**
@@ -32,6 +35,7 @@ object Spikes {
      */
     private fun registerItemsAndBlocks() {
         for (type in SpikeType.entries) {
+            if (!VmuEnabled.isEnabled(type.key)) continue
             RebarItem.register(
                 SpikesItem::class.java,
                 ItemStackBuilder.rebar(Material.BARRIER, type.key)
@@ -40,7 +44,9 @@ object Spikes {
             ).withBlock(type.key)
         }
         for (type in SpikeType.entries) {
-            RebarBlock.register(SpikesBlock::class.java, Material.BARRIER, type.key)
+            if (VmuEnabled.isEnabled(type.key)) {
+                RebarBlock.register(SpikesBlock::class.java, Material.BARRIER, type.key)
+            }
         }
     }
 

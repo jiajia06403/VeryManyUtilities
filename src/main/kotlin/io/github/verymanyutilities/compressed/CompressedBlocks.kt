@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.registry.RebarRegistry
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -61,6 +62,7 @@ object CompressedBlocks {
         for (type in CompressedType.entries) {
             for (tier in TIERS) {
                 val key = type.key(tier)
+                if (!VmuEnabled.isEnabled(key)) continue
                 RebarItem.register(
                     CompressedBlockItem::class.java,
                     ItemStackBuilder.rebar(type.material, key).build(),
@@ -69,7 +71,10 @@ object CompressedBlocks {
         }
         for (type in CompressedType.entries) {
             for (tier in TIERS) {
-                RebarBlock.register(CompressedBlock::class.java, type.material, type.key(tier))
+                val key = type.key(tier)
+                if (VmuEnabled.isEnabled(key)) {
+                    RebarBlock.register(CompressedBlock::class.java, type.material, key)
+                }
             }
         }
     }
@@ -77,6 +82,7 @@ object CompressedBlocks {
     private fun registerResearchAndGuide() {
         // 只解锁实际注册成功的物品，避免悬空 key。
         val registered = allKeys().filter { it in RebarRegistry.ITEMS }
+        if (registered.isEmpty()) return
 
         VmuResearch.register(
             VmuKeys.COMPRESSED,

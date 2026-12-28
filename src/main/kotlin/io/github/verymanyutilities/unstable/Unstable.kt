@@ -10,6 +10,7 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.pylonmc.rebar.block.RebarBlock
@@ -34,9 +35,13 @@ object Unstable {
         registerRecipes()
         registerGuide()
 
-        SigilRitualManager.initialize(VeryManyUtilitiesAddon.instance)
-        UnstableExplosionManager.initialize(VeryManyUtilitiesAddon.instance)
-        UnstableRecipeListener.initialize(VeryManyUtilitiesAddon.instance)
+        if (VmuEnabled.isEnabled(VmuKeys.DIVISION_SIGIL)) {
+            SigilRitualManager.initialize(VeryManyUtilitiesAddon.instance)
+            UnstableRecipeListener.initialize(VeryManyUtilitiesAddon.instance)
+        }
+        if (VmuEnabled.isEnabled(VmuKeys.UNSTABLE_INGOT)) {
+            UnstableExplosionManager.initialize(VeryManyUtilitiesAddon.instance)
+        }
     }
 
     fun shutdown() {
@@ -44,65 +49,89 @@ object Unstable {
         UnstableExplosionManager.shutdown()
     }
 
+    private fun registerItem(key: NamespacedKey, register: () -> Unit) {
+        if (VmuEnabled.isEnabled(key)) register()
+    }
+
     private fun registerItems() {
         // 分割徽章：注册模板即为「已激活 + 满次数」，指南 / 搜索、/rebar give 等
         // 通过 schema.createNewItemStack() 取得的徽章默认满耐久；地牢与凋灵掉落另行构造未激活态。
-        RebarItem.register(
-            DivisionSigilItem::class.java,
-            DivisionSigilItem.stack(DivisionSigilItem.STATE_ACTIVE),
-        )
+        registerItem(VmuKeys.DIVISION_SIGIL) {
+            RebarItem.register(
+                DivisionSigilItem::class.java,
+                DivisionSigilItem.stack(DivisionSigilItem.STATE_ACTIVE),
+            )
+        }
 
         // 不稳定金属
-        RebarItem.register(
-            UnstableIngotItem::class.java,
-            ItemStackBuilder.rebar(Material.IRON_INGOT, VmuKeys.UNSTABLE_INGOT)
-                .set(DataComponentTypes.MAX_STACK_SIZE, 1)
-                .build(),
-        )
-        RebarItem.register(
-            UnstableNuggetItem::class.java,
-            ItemStackBuilder.rebar(Material.GOLD_NUGGET, VmuKeys.UNSTABLE_NUGGET).build(),
-        )
+        registerItem(VmuKeys.UNSTABLE_INGOT) {
+            RebarItem.register(
+                UnstableIngotItem::class.java,
+                ItemStackBuilder.rebar(Material.IRON_INGOT, VmuKeys.UNSTABLE_INGOT)
+                    .set(DataComponentTypes.MAX_STACK_SIZE, 1)
+                    .build(),
+            )
+        }
+        registerItem(VmuKeys.UNSTABLE_NUGGET) {
+            RebarItem.register(
+                UnstableNuggetItem::class.java,
+                ItemStackBuilder.rebar(Material.GOLD_NUGGET, VmuKeys.UNSTABLE_NUGGET).build(),
+            )
+        }
         // 莫比乌斯锭：注册模板与配方产物统一由 UnstableMetals.mobiusIngot() 构造。
-        RebarItem.register(
-            MobiusIngotItem::class.java,
-            UnstableMetals.mobiusIngot(),
-        )
+        registerItem(VmuKeys.MOBIUS_INGOT) {
+            RebarItem.register(
+                MobiusIngotItem::class.java,
+                UnstableMetals.mobiusIngot(),
+            )
+        }
 
         // 工具（全部无限耐久）
-        RebarItem.register(
-            HealingAxeItem::class.java,
-            unbreakable(Material.DIAMOND_AXE, VmuKeys.HEALING_AXE).build(),
-        )
-        RebarItem.register(
-            DestructionPickaxeItem::class.java,
-            unbreakable(Material.DIAMOND_PICKAXE, VmuKeys.DESTRUCTION_PICKAXE)
-                .pickaxe(40.0f, 0)
-                .build(),
-        )
-        RebarItem.register(
-            ErosionShovelItem::class.java,
-            unbreakable(Material.DIAMOND_SHOVEL, VmuKeys.EROSION_SHOVEL)
-                .shovel(24.0f, 0)
-                .build(),
-        )
-        RebarItem.register(
-            ReversingHoeItem::class.java,
-            unbreakable(Material.DIAMOND_HOE, VmuKeys.REVERSING_HOE)
-                .hoe(8.0f, 0)
-                .build(),
-        )
-        RebarItem.register(
-            EthericSwordItem::class.java,
-            unbreakable(Material.DIAMOND_SWORD, VmuKeys.ETHERIC_SWORD)
-                .weapon(attackDamage = 8.0, attackSpeed = 1.6, attackDurabilityDamage = 0, disableShieldSeconds = 0.5f)
-                .build(),
-        )
+        registerItem(VmuKeys.HEALING_AXE) {
+            RebarItem.register(
+                HealingAxeItem::class.java,
+                unbreakable(Material.DIAMOND_AXE, VmuKeys.HEALING_AXE).build(),
+            )
+        }
+        registerItem(VmuKeys.DESTRUCTION_PICKAXE) {
+            RebarItem.register(
+                DestructionPickaxeItem::class.java,
+                unbreakable(Material.DIAMOND_PICKAXE, VmuKeys.DESTRUCTION_PICKAXE)
+                    .pickaxe(40.0f, 0)
+                    .build(),
+            )
+        }
+        registerItem(VmuKeys.EROSION_SHOVEL) {
+            RebarItem.register(
+                ErosionShovelItem::class.java,
+                unbreakable(Material.DIAMOND_SHOVEL, VmuKeys.EROSION_SHOVEL)
+                    .shovel(24.0f, 0)
+                    .build(),
+            )
+        }
+        registerItem(VmuKeys.REVERSING_HOE) {
+            RebarItem.register(
+                ReversingHoeItem::class.java,
+                unbreakable(Material.DIAMOND_HOE, VmuKeys.REVERSING_HOE)
+                    .hoe(8.0f, 0)
+                    .build(),
+            )
+        }
+        registerItem(VmuKeys.ETHERIC_SWORD) {
+            RebarItem.register(
+                EthericSwordItem::class.java,
+                unbreakable(Material.DIAMOND_SWORD, VmuKeys.ETHERIC_SWORD)
+                    .weapon(attackDamage = 8.0, attackSpeed = 1.6, attackDurabilityDamage = 0, disableShieldSeconds = 0.5f)
+                    .build(),
+            )
+        }
     }
 
     private fun registerBlocks() {
         // 伪逆仪式核心：以原版信标为物理方块的 Rebar 多方块（无独立物品，破坏退回信标）。
-        RebarBlock.register(RitualBeaconBlock::class.java, Material.BEACON, VmuKeys.RITUAL_BEACON)
+        if (VmuEnabled.isEnabled(VmuKeys.DIVISION_SIGIL)) {
+            RebarBlock.register(RitualBeaconBlock::class.java, Material.BEACON, VmuKeys.RITUAL_BEACON)
+        }
     }
 
     private fun unbreakable(material: Material, key: NamespacedKey): ItemStackBuilder =
@@ -181,6 +210,7 @@ object Unstable {
         )
         for (key in keys) {
             if (key == VmuKeys.DIVISION_SIGIL) {
+                if (!VmuEnabled.isEnabled(VmuKeys.DIVISION_SIGIL)) continue
                 // 三种徽章各自展示、各自发放对应状态。
                 val active = DivisionSigilItem.stack(DivisionSigilItem.STATE_ACTIVE)
                 val inactive = DivisionSigilItem.stack(DivisionSigilItem.STATE_INACTIVE)

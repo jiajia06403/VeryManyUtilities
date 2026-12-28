@@ -5,6 +5,7 @@ import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.i18n.RebarArgument
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuKeys
 import io.papermc.paper.datacomponent.DataComponentTypes
 import net.kyori.adventure.bossbar.BossBar
@@ -329,6 +330,7 @@ object SigilRitualManager : Listener {
 
     /** 按激活的徽章数（最多计 8 枚）叠加每枚徽章的诅咒之土转化概率。 */
     private fun spreadCursedEarth(world: World, altar: Block, sigilCount: Int, chancePerSigil: Double) {
+        if (!VmuEnabled.isEnabled(VmuKeys.CURSED_EARTH)) return
         val chance = (chancePerSigil * sigilCount.coerceAtMost(8)).coerceIn(0.0, 1.0)
         for (dx in -5..5) {
             for (dy in -2..2) {

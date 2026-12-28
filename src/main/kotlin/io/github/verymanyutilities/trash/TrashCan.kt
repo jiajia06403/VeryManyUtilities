@@ -7,6 +7,7 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
@@ -27,21 +28,30 @@ object TrashCan {
     private val ENERGY_MATERIAL: Material = Material.REDSTONE_BLOCK
 
     fun initialize() {
-        registerOne(TrashCanItem::class.java, VmuKeys.TRASH_CAN, MATERIAL)
-        registerOne(TrashCanFluidItem::class.java, VmuKeys.TRASH_CAN_FLUID, FLUID_MATERIAL)
-        registerOne(TrashCanEnergyItem::class.java, VmuKeys.TRASH_CAN_ENERGY, ENERGY_MATERIAL)
-
-        RebarBlock.register(TrashCanBlock::class.java, MATERIAL, VmuKeys.TRASH_CAN)
-        RebarBlock.register(TrashCanFluidBlock::class.java, FLUID_MATERIAL, VmuKeys.TRASH_CAN_FLUID)
-        RebarBlock.register(TrashCanEnergyBlock::class.java, ENERGY_MATERIAL, VmuKeys.TRASH_CAN_ENERGY)
+        registerOne(TrashCanItem::class.java, VmuKeys.TRASH_CAN, MATERIAL) {
+            RebarBlock.register(TrashCanBlock::class.java, MATERIAL, it)
+        }
+        registerOne(TrashCanFluidItem::class.java, VmuKeys.TRASH_CAN_FLUID, FLUID_MATERIAL) {
+            RebarBlock.register(TrashCanFluidBlock::class.java, FLUID_MATERIAL, it)
+        }
+        registerOne(TrashCanEnergyItem::class.java, VmuKeys.TRASH_CAN_ENERGY, ENERGY_MATERIAL) {
+            RebarBlock.register(TrashCanEnergyBlock::class.java, ENERGY_MATERIAL, it)
+        }
 
         registerRecipe()
         registerResearch()
         registerGuide()
     }
 
-    private fun registerOne(itemClass: Class<out RebarItem>, key: NamespacedKey, material: Material) {
+    private fun registerOne(
+        itemClass: Class<out RebarItem>,
+        key: NamespacedKey,
+        material: Material,
+        registerBlock: (NamespacedKey) -> Unit,
+    ) {
+        if (!VmuEnabled.isEnabled(key)) return
         RebarItem.register(itemClass, ItemStackBuilder.rebar(material, key).build()).withBlock(key)
+        registerBlock(key)
     }
 
     /** 铁锭 ×8 + 漏斗 ×1 → 垃圾桶；铁锭 ×8 + 水桶 → 垃圾桶(流体)；铁锭 ×8 + 红石块 → 垃圾桶(能量)。 */

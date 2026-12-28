@@ -50,34 +50,36 @@ object UnstableRecipes {
         ItemChoice.builder().addFuzzy(ItemTypeWrapper.Vanilla(material)).build()
 
     private fun registerSigilMetalRecipes(sigil: ItemChoice) {
-        val ingot = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT]?.createNewItemStack() ?: return
-        val nugget = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET]?.createNewItemStack() ?: return
-
         // 铁锭 / 钻石固定，中间为不消耗的分割徽章；结果由监听器按徽章状态重算。
-        addShaped(
-            UnstableRecipes.METAL_RECIPE,
-            ingot,
-            CraftingRecipeShape.of(
-                mutableMapOf<Char, ItemChoice?>(
-                    'I' to vanilla(Material.IRON_INGOT),
-                    'S' to sigil,
-                    'D' to vanilla(Material.DIAMOND),
+        // 两条配方各自检查产物是否已注册，互不影响。
+        RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT]?.createNewItemStack()?.let { ingot ->
+            addShaped(
+                METAL_RECIPE,
+                ingot,
+                CraftingRecipeShape.of(
+                    mutableMapOf<Char, ItemChoice?>(
+                        'I' to vanilla(Material.IRON_INGOT),
+                        'S' to sigil,
+                        'D' to vanilla(Material.DIAMOND),
+                    ),
+                    mutableListOf("I", "S", "D"),
                 ),
-                mutableListOf("I", "S", "D"),
-            ),
-        )
-        addShaped(
-            NUGGET_RECIPE,
-            nugget,
-            CraftingRecipeShape.of(
-                mutableMapOf<Char, ItemChoice?>(
-                    'G' to vanilla(Material.GOLD_NUGGET),
-                    'S' to sigil,
-                    'D' to vanilla(Material.DIAMOND),
+            )
+        }
+        RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET]?.createNewItemStack()?.let { nugget ->
+            addShaped(
+                NUGGET_RECIPE,
+                nugget,
+                CraftingRecipeShape.of(
+                    mutableMapOf<Char, ItemChoice?>(
+                        'G' to vanilla(Material.GOLD_NUGGET),
+                        'S' to sigil,
+                        'D' to vanilla(Material.DIAMOND),
+                    ),
+                    mutableListOf("G", "S", "D"),
                 ),
-                mutableListOf("G", "S", "D"),
-            ),
-        )
+            )
+        }
     }
 
     private fun addShaped(

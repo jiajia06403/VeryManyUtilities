@@ -10,19 +10,25 @@ import org.bukkit.Material
 object VmuItems {
 
     fun initialize() {
-        RebarItem.register(
-            AngelBlockItem::class.java,
-            ItemStackBuilder.rebar(Material.BLACK_WOOL, VmuKeys.ANGEL_BLOCK).build(),
-        ).withBlock(VmuKeys.ANGEL_BLOCK)
+        if (VmuEnabled.isEnabled(VmuKeys.ANGEL_BLOCK)) {
+            RebarItem.register(
+                AngelBlockItem::class.java,
+                ItemStackBuilder.rebar(Material.BLACK_WOOL, VmuKeys.ANGEL_BLOCK).build(),
+            ).withBlock(VmuKeys.ANGEL_BLOCK)
+        }
 
-        RebarItem.register(
-            SoundMufflerItem::class.java,
-            ItemStackBuilder.rebar(Material.WHITE_WOOL, VmuKeys.SOUND_MUFFLER).build(),
-        ).withBlock(VmuKeys.SOUND_MUFFLER)
+        if (VmuEnabled.isEnabled(VmuKeys.SOUND_MUFFLER)) {
+            RebarItem.register(
+                SoundMufflerItem::class.java,
+                ItemStackBuilder.rebar(Material.WHITE_WOOL, VmuKeys.SOUND_MUFFLER).build(),
+            ).withBlock(VmuKeys.SOUND_MUFFLER)
+        }
 
-        RebarItem.register(
-            RainMufflerItem::class.java,
-            ItemStackBuilder.rebar(Material.LIGHT_BLUE_WOOL, VmuKeys.RAIN_MUFFLER).build(),
-        ).withBlock(VmuKeys.RAIN_MUFFLER)
+        if (VmuEnabled.isEnabled(VmuKeys.RAIN_MUFFLER)) {
+            RebarItem.register(
+                RainMufflerItem::class.java,
+                ItemStackBuilder.rebar(Material.LIGHT_BLUE_WOOL, VmuKeys.RAIN_MUFFLER).build(),
+            ).withBlock(VmuKeys.RAIN_MUFFLER)
+        }
     }
 }

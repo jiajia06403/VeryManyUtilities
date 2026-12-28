@@ -144,8 +144,11 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 
 Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart or reload the server after editing.
 
+`enabled.yml` is the central item toggle file: it lists every item by its Rebar registry key. Setting an entry to `false` skips registering that item along with its block, recipes, research unlock, and guide entry on startup; recipes depending on a disabled item are skipped as well. Missing entries default to enabled and are added automatically.
+
 | File | Main options |
 |---|---|
+| `enabled.yml` | Enable/disable switches for all 62 items (all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
 | `rain_muffler.yml` | `radius` (64.0) |

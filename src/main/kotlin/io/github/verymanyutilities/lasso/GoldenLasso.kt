@@ -5,6 +5,7 @@ import io.github.pylonmc.rebar.recipe.vanilla.ShapedRebarRecipe
 import io.github.pylonmc.rebar.recipe.vanilla.ShapedRecipeType
 import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuKeys
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -16,6 +17,7 @@ import org.bukkit.inventory.ShapedRecipe
 object GoldenLasso {
 
     fun initialize() {
+        if (!VmuEnabled.isEnabled(VmuKeys.GOLDEN_LASSO)) return
         registerItem()
         registerRecipe()
         GoldenLassoListener.initialize(VeryManyUtilitiesAddon.instance)

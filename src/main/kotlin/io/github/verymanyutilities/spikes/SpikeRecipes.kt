@@ -54,6 +54,8 @@ internal object SpikeRecipes {
             SLOT_INGOT to ingot,
             SLOT_BLOCK to block,
         )
+        // 跨模块原料（如石锥刺使用压缩圆石）被禁用时跳过该配方，避免 requireSchema 抛异常。
+        if (ingredients.values.any { it is SpikeIngredient.Rebar && it.key !in RebarRegistry.ITEMS }) return
 
         val key = NamespacedKey(VeryManyUtilitiesAddon.instance, "crafting/spike_${type.id}")
 
