@@ -339,6 +339,103 @@ item:
       <arrow> <insn>右击打开界面</insn>，点击条目即可远程交易
       <arrow> 交易次数、补货与价格折扣仍按原村民的规则计算
 
+  trader_carpet_white:
+    name: "白色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_white:
+    name: "白色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_orange:
+    name: "橙色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_orange:
+    name: "橙色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_magenta:
+    name: "品红色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_magenta:
+    name: "品红色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_light_blue:
+    name: "浅蓝色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_light_blue:
+    name: "浅蓝色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_yellow:
+    name: "黄色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_yellow:
+    name: "黄色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_lime:
+    name: "黄绿色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_lime:
+    name: "黄绿色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_pink:
+    name: "粉红色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_pink:
+    name: "粉红色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_gray:
+    name: "灰色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_gray:
+    name: "灰色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_light_gray:
+    name: "浅灰色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_light_gray:
+    name: "浅灰色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_cyan:
+    name: "青色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_cyan:
+    name: "青色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_purple:
+    name: "紫色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_purple:
+    name: "紫色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_blue:
+    name: "蓝色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_blue:
+    name: "蓝色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_brown:
+    name: "棕色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_brown:
+    name: "棕色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_green:
+    name: "绿色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_green:
+    name: "绿色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_red:
+    name: "红色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_red:
+    name: "红色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+  trader_carpet_black:
+    name: "黑色商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
+  trapped_trader_carpet_black:
+    name: "黑色陷阱商人地毯"
+    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
+
 message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
@@ -536,103 +633,6 @@ message:
       prev: "上一页"
       next: "下一页"
 
-  trader_carpet_white:
-    name: "白色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_white:
-    name: "白色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_orange:
-    name: "橙色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_orange:
-    name: "橙色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_magenta:
-    name: "品红色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_magenta:
-    name: "品红色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_light_blue:
-    name: "浅蓝色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_light_blue:
-    name: "浅蓝色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_yellow:
-    name: "黄色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_yellow:
-    name: "黄色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_lime:
-    name: "黄绿色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_lime:
-    name: "黄绿色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_pink:
-    name: "粉红色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_pink:
-    name: "粉红色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_gray:
-    name: "灰色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_gray:
-    name: "灰色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_light_gray:
-    name: "浅灰色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_light_gray:
-    name: "浅灰色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_cyan:
-    name: "青色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_cyan:
-    name: "青色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_purple:
-    name: "紫色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_purple:
-    name: "紫色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_blue:
-    name: "蓝色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_blue:
-    name: "蓝色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_brown:
-    name: "棕色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_brown:
-    name: "棕色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_green:
-    name: "绿色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_green:
-    name: "绿色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_red:
-    name: "红色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_red:
-    name: "红色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-  trader_carpet_black:
-    name: "黑色商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
-  trapped_trader_carpet_black:
-    name: "黑色陷阱商人地毯"
-    lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上并立即被击杀"
-
 research:
   building: "建筑辅助"
   environment: "环境控制"
@@ -652,6 +652,7 @@ guide:
   page:
     utilities: "超多实用设备"
     compressed: "压缩方块"
+    trader_carpets: "商人地毯"
   button:
     compressed:
       lore: "<arrow> 共 32 种压缩方块"
