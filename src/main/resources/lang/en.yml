@@ -319,6 +319,12 @@ item:
       <arrow> Pauses while powered by an external signal and restarts when it ends
       <arrow> Clocks sharing a redstone line interfere with each other and speed up
 
+  tps_meter:
+    name: "TPS Meter"
+    lore: |-
+      <arrow> Outputs a 0-15 redstone signal based on server TPS (15 at 20 TPS)
+      <arrow> Refreshes every 100 game ticks (5 seconds) from the last 100 ticks' average time
+
   golden_lasso:
     name: "Golden Lasso"
     lore: |-

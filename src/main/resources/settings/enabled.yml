@@ -51,6 +51,7 @@ etheric_sword: true
 bud: true
 bud_advanced: true
 redstone_clock: true
+tps_meter: true
 
 # ---- 工具 ----
 golden_lasso: true

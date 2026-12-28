@@ -43,7 +43,7 @@ object Redstone {
         registerRecipes()
         registerResearch()
         registerGuide()
-        if (listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK)
+        if (listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK, VmuKeys.TPS_METER)
                 .any { VmuEnabled.isEnabled(it) }
         ) {
             RedstoneListener.initialize(VeryManyUtilitiesAddon.instance)
@@ -170,13 +170,13 @@ object Redstone {
     // 研究 / 指南
     // ------------------------------------------------------------------
 
-    /** 红石分类研究：一次解锁 BUD、高级 BUD、红石钟。 */
+    /** 红石分类研究：一次解锁 BUD、高级 BUD、红石钟、TPS 计量器。 */
     private fun registerResearch() {
         VmuResearch.register(
             VmuKeys.REDSTONE,
             icon = Material.REDSTONE,
             cost = 50,
-            unlocks = listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK),
+            unlocks = listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK, VmuKeys.TPS_METER),
         )
     }
 

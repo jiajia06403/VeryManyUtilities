@@ -319,6 +319,12 @@ item:
       <arrow> 侧面输入红石信号时暂停，信号消失后重新计时
       <arrow> 多个红石钟共用一条红石线时会互相干扰，频率变快
 
+  tps_meter:
+    name: "TPS计量器"
+    lore: |-
+      <arrow> 根据服务端 TPS 输出 0–15 级红石信号（20 TPS 时为 15 级）
+      <arrow> 每 100 游戏刻（5 秒）刷新一次，按最近 100 tick 的平均耗时计算
+
   golden_lasso:
     name: "黄金套索"
     lore: |-

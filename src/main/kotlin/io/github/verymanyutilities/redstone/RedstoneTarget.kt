@@ -3,6 +3,7 @@ package io.github.verymanyutilities.redstone
 import io.github.pylonmc.rebar.block.BlockStorage
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.util.isChunkLoaded
+import io.github.verymanyutilities.tpsmeter.TpsMeterBlock
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.AnaloguePowerable
@@ -66,6 +67,6 @@ internal fun rebarBlockAt(block: Block): RebarBlock? {
 /** 普通 / 高级 BUD 类方块（原版两类共用 `BlockBUD`，对应 `par5 != this` / `id != getBlockType()`）。 */
 internal fun isBudType(block: RebarBlock?): Boolean = block is BudBlock || block is AdvancedBudBlock
 
-/** 红石模块的三个方块之一（用于 [io.papermc.paper.event.block.TargetHitEvent] 拦截）。 */
+/** 借用标靶作为物理载体的方块（用于 [io.papermc.paper.event.block.TargetHitEvent] 拦截）。 */
 internal fun isRedstoneTargetBlock(block: RebarBlock?): Boolean =
-    block is BudBlock || block is AdvancedBudBlock || block is RedstoneClockBlock
+    block is BudBlock || block is AdvancedBudBlock || block is RedstoneClockBlock || block is TpsMeterBlock

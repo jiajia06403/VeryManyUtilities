@@ -91,7 +91,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 ### Redstone
 
-All three redstone devices use the vanilla Target Block as their physical carrier (they look like targets) and output a redstone signal of strength 15.
+All four redstone devices use the vanilla Target Block as their physical carrier (they look like targets). BUD / Advanced BUD / Redstone Clock emit strength-15 pulses; the TPS Meter outputs a 0–15 signal based on TPS.
 
 - **Block Update Detector**: Immediately outputs a strength-15 redstone pulse when an adjacent block changes (default 1 game tick; further changes during the pulse refresh its duration). After the pulse it cools down for 3 game ticks; changes during cooldown fire the moment cooldown ends (all in game ticks, 20 game ticks = 1 second). Event-driven; detects crop growth, bone meal, signs, and extended change sources such as furnaces / brewing stands / composters / farmland / cauldrons. Adjacent Block Update Detectors ignore each other.
   - Recipe: Stone ×4 + Redstone Dust ×1 + Sticky Piston ×1 + Redstone Torch ×1 (`SRS / SPS / STS`)
@@ -99,6 +99,8 @@ All three redstone devices use the vanilla Target Block as their physical carrie
   - Recipe: Block of Redstone ×4 + Stone ×4 + Block Update Detector ×1 (`SBS / BDB / SBS`)
 - **Redstone Clock**: A faithful port of the ExU `BlockTimer` state machine: outputs its first 1-game-tick pulse 19 game ticks after placement, then every 20 game ticks (1 second). Pauses while redstone power is applied to a side; restarts 20 ticks after the signal disappears. Multiple redstone clocks sharing a redstone line interfere with each other and speed up (same as vanilla). Interaction follows Utilitarian's redstone clock: right-click empty-handed to adjust frequency (+1, sneak +10, wraps to the minimum above the max of 100; default 5, configurable), left-click to view the current frequency, with action bar feedback. Frequency changes take effect immediately and persist.
   - Recipe: Stone ×4 + Redstone Torch ×1 + Redstone Dust ×2 (`RSR / STS / RSR`)
+- **TPS Meter**: Ported from Utilitarian's TPS Meter. Every 100 game ticks (5 seconds), computes TPS from Paper's rolling average of the last 100 ticks and emits `floor(15 * TPS / 20)` strength on all six faces (15 at 20 TPS, 0 at 0 TPS). Paper API does not expose per-dimension tick times, so the server-wide rolling window is used (same sample length and refresh interval as the original).
+  - Recipe: Comparator ×4 + Obsidian ×1 (` C  / CVC /  C `)
 
 ### Tools
 
@@ -135,7 +137,7 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 | Cursed Earth (cursed) | Cursed Earth |
 | Castle Door (castle) | Castle Door Frame |
 | Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot and the 5 tools |
-| Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock |
+| Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock, TPS Meter |
 | Tools (tools) | Golden Lasso |
 | Trading (trading) | Trading Post |
 | Trader Carpets (trader_carpets) | All 32 trader carpets (16 colors × normal / trapped) |
@@ -145,7 +147,7 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 - Not implemented: paint brushes, generators, pipes; items that heavily rely on client-side implementation; Sonar Goggles, Glowing Glass / pure-color light screens, Building Wand, Ethereal Glass.
 - The Watering Can is implemented by Pylon and is not included in this addon.
 - Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; Mobius Ingot tool variants are not implemented separately.
-- The three redstone devices use vanilla target blocks as their base appearance.
+- The four redstone devices use vanilla target blocks as their base appearance.
 
 ## Configuration
 
@@ -155,7 +157,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 36 switches covering all 94 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 40 switches covering all 98 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
 | `rain_muffler.yml` | `radius` (64.0) |

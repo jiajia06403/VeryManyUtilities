@@ -18,6 +18,7 @@ import io.github.verymanyutilities.sound.RainMufflerManager
 import io.github.verymanyutilities.sound.SoundMufflerManager
 import io.github.verymanyutilities.torch.MagnumTorch
 import io.github.verymanyutilities.torch.MagnumTorchManager
+import io.github.verymanyutilities.tpsmeter.TpsMeter
 import io.github.verymanyutilities.tradercarpet.TraderCarpet
 import io.github.verymanyutilities.tradercarpet.TraderCarpetManager
 import io.github.verymanyutilities.trading.TradingPost
@@ -74,6 +75,9 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         CursedEarth.initialize()
         CastleDoor.initialize()
         Unstable.initialize()
+
+        // TPS 计量器：需先于红石研究注册，便于并入 redstone 分类解锁列表。
+        TpsMeter.initialize()
 
         // 红石模块：BUD / 高级 BUD / 红石钟（自带研究 redstone 与指南登记）。
         Redstone.initialize()

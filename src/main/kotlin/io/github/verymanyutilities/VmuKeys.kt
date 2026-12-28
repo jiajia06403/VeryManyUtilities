@@ -111,6 +111,7 @@ object VmuKeys {
     val BUD: NamespacedKey by lazy { key("bud") }
     val BUD_ADVANCED: NamespacedKey by lazy { key("bud_advanced") }
     val REDSTONE_CLOCK: NamespacedKey by lazy { key("redstone_clock") }
+    val TPS_METER: NamespacedKey by lazy { key("tps_meter") }
 
     /** 红石分类（研究 / 指南页 key）。 */
     val REDSTONE: NamespacedKey by lazy { key("redstone") }
