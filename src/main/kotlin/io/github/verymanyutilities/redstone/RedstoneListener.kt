@@ -113,6 +113,9 @@ object RedstoneListener : Listener {
         val source = event.sourceBlock
         // source == block 是方块自身状态变化的根物理事件（包括 BUD 写自身输出），不是邻居更新。
         if (source == block) return
+        // 相邻 BUD 彼此忽略：BUD 写自身输出时也会向相邻方块发送更新，
+        // 若来源本身是 BUD 类方块则不触发（对应原版 `id != getBlockType()`），否则叠放的 BUD 会互相震荡。
+        if (isBudType(rebarBlockAt(source))) return
         when (val rebar = rebarBlockAt(block) ?: return) {
             is BudBlock -> rebar.tryTrigger()
             is AdvancedBudBlock -> rebar.onBlockUpdated(source)
