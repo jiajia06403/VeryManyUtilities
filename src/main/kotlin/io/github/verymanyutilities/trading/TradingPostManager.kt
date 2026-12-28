@@ -433,13 +433,12 @@ internal object TradingPostManager : Listener {
         val event = PlayerTradeEvent(player, villager, recipe, true, true)
         if (!event.callEvent()) return TradeOutcome.CANCELLED
 
-        // 先扣除原料，再检查产物能否放入背包；放不下时把原料原样退回。
+        // 先扣除原料，再检查产物能否放入背包；放不下时把原料退回（放不下的掉落在地上，避免丢失）。
         removeItems(inventory, costA)
         if (costB != null) removeItems(inventory, costB)
         val result = recipe.result
         if (!canFit(inventory, result)) {
-            inventory.addItem(costA.clone())
-            if (costB != null) inventory.addItem(costB.clone())
+            returnItems(player, costA, costB)
             return TradeOutcome.INVENTORY_FULL
         }
         inventory.addItem(result)
@@ -559,6 +558,18 @@ internal object TradingPostManager : Listener {
                 val take = minOf(remaining, offhand.amount)
                 offhand.amount -= take
                 inventory.setItem(OFFHAND_SLOT, if (offhand.amount <= 0) null else offhand)
+            }
+        }
+    }
+
+    /** 把交易扣下的原料退回背包；背包放不下的部分掉落在玩家脚下，避免原料丢失。 */
+    private fun returnItems(player: Player, vararg items: ItemStack?) {
+        val inventory = player.inventory
+        for (item in items) {
+            if (item == null) continue
+            val leftover = inventory.addItem(item.clone())
+            for (stack in leftover.values) {
+                player.world.dropItemNaturally(player.location, stack)
             }
         }
     }

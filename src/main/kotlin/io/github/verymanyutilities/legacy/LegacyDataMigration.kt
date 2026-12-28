@@ -7,6 +7,7 @@ import org.bukkit.entity.Item
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
+import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.player.PlayerJoinEvent
@@ -42,7 +43,12 @@ object LegacyDataMigration : Listener {
     private val REBAR_RESEARCHES_KEY = NamespacedKey(REBAR_NAMESPACE, "researches")
 
     fun initialize(plugin: Plugin) {
+        HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
+    }
+
+    fun shutdown() {
+        HandlerList.unregisterAll(this)
     }
 
     // ---- 方块 ----

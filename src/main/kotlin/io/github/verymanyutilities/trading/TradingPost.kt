@@ -14,6 +14,7 @@ import io.github.verymanyutilities.VmuResearch
 import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
+import org.bukkit.event.HandlerList
 import org.bukkit.inventory.ShapedRecipe
 
 /**
@@ -37,11 +38,13 @@ object TradingPost {
         registerRecipe()
         VmuResearch.register(VmuKeys.TRADING, MATERIAL, cost = 25, unlocks = listOf(VmuKeys.TRADING_POST))
         VmuGuide.addItem(VmuKeys.TRADING_POST)
+        HandlerList.unregisterAll(TradingPostManager)
         Bukkit.getPluginManager().registerEvents(TradingPostManager, VeryManyUtilitiesAddon.instance)
         TradingPostGui.initialize(VeryManyUtilitiesAddon.instance)
     }
 
     fun shutdown() {
+        HandlerList.unregisterAll(TradingPostManager)
         TradingPostGui.shutdown()
     }
 

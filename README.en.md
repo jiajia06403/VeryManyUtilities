@@ -157,7 +157,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 40 switches covering all 98 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 39 switches covering all 97 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
 | `rain_muffler.yml` | `radius` (64.0) |

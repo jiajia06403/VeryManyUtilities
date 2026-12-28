@@ -157,7 +157,7 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 
 | 文件 | 主要配置项 |
 |---|---|
-| `enabled.yml` | 40 个开关（覆盖全部 98 个物品，压缩方块按材料、商人地毯按普通/陷阱合并；默认全为 `true`） |
+| `enabled.yml` | 39 个开关（覆盖全部 97 个物品，压缩方块按材料、商人地毯按普通/陷阱合并；默认全为 `true`） |
 | `angel_block.yml` | `reach`（默认 5.0）、`sneak-reach`（3.0） |
 | `sound_muffler.yml` | `radius`（8.0）、`reduction`（0.9） |
 | `rain_muffler.yml` | `radius`（64.0） |

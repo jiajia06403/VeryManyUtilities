@@ -13,6 +13,7 @@ import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
+import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
@@ -52,6 +53,9 @@ object RainMufflerManager : Listener {
     private var task: BukkitTask? = null
 
     fun initialize(plugin: VeryManyUtilitiesAddon) {
+        task?.cancel()
+        task = null
+        HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
         plugin.server.onlinePlayers.forEach { refresh(it) }
         task = plugin.server.scheduler.runTaskTimer(plugin, Runnable {
@@ -70,6 +74,7 @@ object RainMufflerManager : Listener {
         }
         fakedClear.clear()
         mufflers.clear()
+        HandlerList.unregisterAll(this)
     }
 
     // ---- 消音器登记 ----

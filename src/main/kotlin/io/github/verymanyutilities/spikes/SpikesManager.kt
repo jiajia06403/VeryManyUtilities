@@ -22,6 +22,7 @@ import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
+import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockDamageEvent
 import org.bukkit.event.entity.EntityDeathEvent
@@ -72,6 +73,7 @@ object SpikesManager : Listener {
         // 兼容 /reload 或热启用：把已经加载的锥刺方块纳入管理。
         BlockStorage.loadedRebarBlocks.filterIsInstance<SpikesBlock>().forEach(::index)
 
+        HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
 
         val interval = SpikesConfig.INTERVAL_TICKS
@@ -88,6 +90,7 @@ object SpikesManager : Listener {
         task = null
         buckets.clear()
         pendingKills.clear()
+        HandlerList.unregisterAll(this)
     }
 
     // ---- 锥刺方块登记 ----

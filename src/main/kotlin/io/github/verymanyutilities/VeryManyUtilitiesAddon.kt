@@ -99,6 +99,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
     }
 
     override fun onDisable() {
+        LegacyDataMigration.shutdown()
         SoundMufflerManager.shutdown()
         RainMufflerManager.shutdown()
         MagnumTorchManager.shutdown()

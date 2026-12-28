@@ -17,6 +17,7 @@ import org.bukkit.block.Block
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
+import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerChangedWorldEvent
 import org.bukkit.event.player.PlayerJoinEvent
@@ -101,7 +102,11 @@ object SoundMufflerManager : Listener {
     /** 反射构造替换数据包失败只告警一次，避免每个被消音的声音都刷屏。 */
     private val cloneFailureLogged = AtomicBoolean(false)
 
+    /** 拦截声音数据包过程中出现未预期异常时只告警一次。 */
+    private val interceptFailureLogged = AtomicBoolean(false)
+
     fun initialize(plugin: VeryManyUtilitiesAddon) {
+        HandlerList.unregisterAll(this)
         plugin.server.pluginManager.registerEvents(this, plugin)
         // 兼容 /reload 或热启用：给已经在线的玩家补注入。
         plugin.server.onlinePlayers.forEach { player ->
@@ -116,6 +121,7 @@ object SoundMufflerManager : Listener {
         playerWorlds.clear()
         mufflers.clear()
         smokeCooldowns.clear()
+        HandlerList.unregisterAll(this)
     }
 
     private fun uninjectSafely(player: Player) {
@@ -245,7 +251,12 @@ object SoundMufflerManager : Listener {
         override fun write(ctx: ChannelHandlerContext, msg: Any, promise: ChannelPromise) {
             val outcome = try {
                 intercept(msg)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (interceptFailureLogged.compareAndSet(false, true)) {
+                    VeryManyUtilitiesAddon.instance.logger.warning(
+                        "消音器拦截声音数据包时出错（${msg.javaClass.name}: ${error.message ?: error.javaClass.simpleName}），已原样放行；请检查服务端版本与 Mojang 映射是否兼容"
+                    )
+                }
                 Outcome.Pass
             }
             when (outcome) {
