@@ -10,6 +10,8 @@ import io.github.verymanyutilities.cursed.CursedEarthManager
 import io.github.verymanyutilities.legacy.LegacyDataMigration
 import io.github.verymanyutilities.lasso.GoldenLasso
 import io.github.verymanyutilities.redstone.Redstone
+import io.github.verymanyutilities.snad.Snad
+import io.github.verymanyutilities.snad.SnadManager
 import io.github.verymanyutilities.spikes.Spikes
 import io.github.verymanyutilities.spikes.SpikesManager
 import io.github.verymanyutilities.trash.TrashCan
@@ -94,6 +96,9 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         // 贸易站：自带物品 / 方块 / 配方 / 研究与指南登记。
         TradingPost.initialize()
 
+        // 子沙：自带物品 / 方块 / 配方 / 研究与指南登记，以及随机刻生长管理器。
+        Snad.initialize()
+
         // 商人地毯：16 色普通 / 陷阱变体，以及商人生成重定向管理器。
         TraderCarpet.initialize()
     }
@@ -108,6 +113,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         CursedEarthManager.shutdown()
         Unstable.shutdown()
         TradingPost.shutdown()
+        SnadManager.shutdown()
         TraderCarpetManager.shutdown()
     }
 }

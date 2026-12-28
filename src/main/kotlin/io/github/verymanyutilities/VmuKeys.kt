@@ -155,6 +155,14 @@ object VmuKeys {
     /** 贸易分类（研究 / 指南页 key）。 */
     val TRADING: NamespacedKey by lazy { key("trading") }
 
+    // ---- 子沙（农业 / 种植）----
+    val SNAD: NamespacedKey by lazy { key("snad") }
+    val RED_SNAD: NamespacedKey by lazy { key("red_snad") }
+    val SOUL_SNAD: NamespacedKey by lazy { key("soul_snad") }
+
+    /** 农业 / 种植分类（研究 / 指南页 key）。 */
+    val FARMING: NamespacedKey by lazy { key("farming") }
+
     // ---- 商人地毯（16 色 × 普通 / 陷阱）----
     /** 商人地毯分类（研究 / 指南页 / 配置 key）。 */
     val TRADER_CARPETS: NamespacedKey by lazy { key("trader_carpets") }

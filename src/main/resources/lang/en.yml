@@ -339,6 +339,26 @@ item:
       <arrow> <insn>Right-click to open</insn>; click an entry to trade remotely
       <arrow> Trade uses, restocking and price discounts still follow the original villager's rules
 
+  snad:
+    name: "Snad"
+    lore: |-
+      <arrow> Sand that speeds up Sugar Cane, Cactus, Bamboo and Kelp growth
+      <arrow> Each random tick advances growth by %growth_ticks% extra steps
+      <arrow> Sugar Cane, Cactus and Kelp can grow up to %max_height% blocks tall
+
+  red_snad:
+    name: "Red Snad"
+    lore: |-
+      <arrow> Red sand that speeds up Sugar Cane, Cactus, Bamboo and Kelp growth
+      <arrow> Works exactly like Snad; only the appearance differs
+      <arrow> Each random tick advances growth by %growth_ticks% extra steps
+
+  soul_snad:
+    name: "Soul Snad"
+    lore: |-
+      <arrow> Soul sand that speeds up Nether Wart growth
+      <arrow> Each random tick advances growth by %growth_ticks% extra steps
+
   trader_carpet_white:
     name: "White Trader Carpet"
     lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
@@ -645,7 +665,7 @@ research:
   redstone: "Redstone"
   tools: "Tools"
   trading: "Trading"
-
+  farming: "Farming"
   trader_carpets: "Trader Carpets"
 
 guide:

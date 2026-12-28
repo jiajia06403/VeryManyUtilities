@@ -339,6 +339,26 @@ item:
       <arrow> <insn>右击打开界面</insn>，点击条目即可远程交易
       <arrow> 交易次数、补货与价格折扣仍按原村民的规则计算
 
+  snad:
+    name: "子沙"
+    lore: |-
+      <arrow> 能加速甘蔗、仙人掌、竹子和海带生长的沙子
+      <arrow> 随机刻触发时额外推进 %growth_ticks% 次生长
+      <arrow> 甘蔗、仙人掌与海带最多可长到 %max_height% 格高
+
+  red_snad:
+    name: "红子沙"
+    lore: |-
+      <arrow> 能加速甘蔗、仙人掌、竹子和海带生长的红沙
+      <arrow> 效果与子沙完全相同，只是外观不同
+      <arrow> 随机刻触发时额外推进 %growth_ticks% 次生长
+
+  soul_snad:
+    name: "灵魂子沙"
+    lore: |-
+      <arrow> 能加速下界疣生长的灵魂沙
+      <arrow> 随机刻触发时额外推进 %growth_ticks% 次生长
+
   trader_carpet_white:
     name: "白色商人地毯"
     lore: "<arrow> 附近生成的流浪商人会被传送到这块地毯上"
@@ -645,7 +665,7 @@ research:
   redstone: "红石"
   tools: "工具"
   trading: "贸易"
-
+  farming: "农业/种植"
   trader_carpets: "商人地毯"
 
 guide:

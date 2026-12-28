@@ -15,6 +15,15 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 - **Angel Block**: Can be placed in mid-air (default max reach 5 blocks, 3 blocks while sneaking); left-click breaks it instantly and puts it straight into your inventory.
   - Recipe: Gold Ingot ×1 + Feather ×2 + Obsidian ×1
 
+### Farming
+
+- **Snad** (Sand): Supports Sugar Cane, Cactus, Bamboo and Kelp like vanilla sand; each random tick advances the crop above by extra growth steps: Sugar Cane / Cactus / Kelp can exceed the vanilla 3-block height limit (default max 6 blocks), while Bamboo grows faster under vanilla rules (still naturally capped at 12–16 blocks). Sampled by the world's `randomTickSpeed`, so it does nothing when that is 0; tune growth steps, extra height and the per-tick cap in `snad.yml`.
+  - Recipe: Sand ×2 → Snad ×1 (shapeless)
+- **Red Snad** (Red Sand): Same mechanics and effects as Snad; only the appearance and crafting material differ.
+  - Recipe: Red Sand ×2 → Red Snad ×1 (shapeless)
+- **Soul Snad** (Soul Sand): Keeps Soul Sand's entity slowdown and planting behavior, and only speeds up Nether Wart above it (under vanilla Nether Wart rules, max 3 blocks; `extra-height` does not apply).
+  - Recipe: Soul Sand ×2 → Soul Snad ×1 (shapeless)
+
 ### Environment Control
 
 - **Sound Muffler**: Greatly reduces the volume of blocks / entities within an 8-block radius. Multiple mufflers stack multiplicatively. Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
@@ -130,6 +139,7 @@ All four redstone devices use the vanilla Target Block as their physical carrier
 | Category | Unlocks |
 |---|---|
 | Building (building) | Angel Block |
+| Farming (farming) | Snad, Red Snad, Soul Snad |
 | Environment Control (environment) | Sound Muffler, Rain Muffler (No Rain) |
 | Compressed Blocks (compressed) | All 32 compressed blocks |
 | Logistics (logistics) | Trash Can |
@@ -161,6 +171,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
 | `rain_muffler.yml` | `radius` (64.0) |
+| `snad.yml` | Shared by all three Snad variants: extra growth steps per random tick `growth-ticks` (5, 0–20), extra height `extra-height` (3, 0–16; Snad / Red Snad can reach 3 + extra-height blocks, Bamboo and Nether Wart are unaffected), per-tick success cap `max-growth-per-tick` (0 = unlimited) |
 | `spikes.yml` | `damage` per type |
 | `cursed_earth.yml` | Light threshold, decay time and damage, fire / spread chance, per-biome spawn toggles, fallback mob list |
 | `magnum_torch.yml` | `horizontal-radius` (64.0), `vertical-radius` (32.0), `shape` (ellipsoid) |
