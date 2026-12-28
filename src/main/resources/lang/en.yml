@@ -530,6 +530,103 @@ message:
       prev: "Previous Page"
       next: "Next Page"
 
+  trader_carpet_white:
+    name: "White Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_white:
+    name: "White Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_orange:
+    name: "Orange Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_orange:
+    name: "Orange Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_magenta:
+    name: "Magenta Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_magenta:
+    name: "Magenta Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_light_blue:
+    name: "Light Blue Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_light_blue:
+    name: "Light Blue Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_yellow:
+    name: "Yellow Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_yellow:
+    name: "Yellow Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_lime:
+    name: "Lime Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_lime:
+    name: "Lime Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_pink:
+    name: "Pink Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_pink:
+    name: "Pink Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_gray:
+    name: "Gray Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_gray:
+    name: "Gray Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_light_gray:
+    name: "Light Gray Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_light_gray:
+    name: "Light Gray Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_cyan:
+    name: "Cyan Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_cyan:
+    name: "Cyan Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_purple:
+    name: "Purple Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_purple:
+    name: "Purple Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_blue:
+    name: "Blue Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_blue:
+    name: "Blue Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_brown:
+    name: "Brown Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_brown:
+    name: "Brown Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_green:
+    name: "Green Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_green:
+    name: "Green Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_red:
+    name: "Red Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_red:
+    name: "Red Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+  trader_carpet_black:
+    name: "Black Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported onto this carpet"
+  trapped_trader_carpet_black:
+    name: "Black Trapped Trader Carpet"
+    lore: "<arrow> Arriving wandering traders are teleported here and killed instantly"
+
 research:
   building: "Building Aids"
   environment: "Environment Control"
@@ -543,6 +640,8 @@ research:
   tools: "Tools"
   trading: "Trading"
 
+  trader_carpets: "Trader Carpets"
+
 guide:
   page:
     utilities: "Very Many Utilities"
@@ -550,3 +649,5 @@ guide:
   button:
     compressed:
       lore: "<arrow> All 32 compressed blocks"
+    trader_carpets:
+      lore: "<arrow> 16 colors x normal / trapped, 32 carpets in total"

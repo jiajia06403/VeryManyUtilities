@@ -117,6 +117,12 @@ All three redstone devices use the vanilla Target Block as their physical carrie
   - Each player has an independent GUI session (sort / filter / page state are isolated); the GUI closes automatically when the block is broken or unloaded.
   - Recipe: Oak Planks ×6 + Block of Emerald ×1 + Jukebox ×1 + Birch Planks ×1 (`OEO / OJO / BOO`)
 
+### Trader Carpets
+
+- **Trader Carpet / Trapped Trader Carpet**: Ported from Utilitarian's No Soliciting module, 16 dye colors × normal / trapped = 32 placeable carpets using matching vanilla carpets as their appearance. Wandering traders (and their trader llamas) spawning within the configured 6-chunk radius (96 blocks) are teleported onto the nearest trader carpet; trapped carpets kill them instantly. Only newly spawned traders are affected; existing / disk-loaded traders are not redirected.
+  - Recipe: Matching vanilla carpet ×1 + any small flower ×1 → matching Trader Carpet (shapeless); Trader Carpet ×1 + Tripwire Hook ×1 → matching Trapped Trader Carpet (shapeless).
+  - Tune search radius and trapped-kill behavior in `trader_carpet.yml`, or toggle the normal / trapped groups in `enabled.yml`.
+
 ## Research Categories
 
 | Category | Unlocks |
@@ -132,6 +138,7 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 | Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock |
 | Tools (tools) | Golden Lasso |
 | Trading (trading) | Trading Post |
+| Trader Carpets (trader_carpets) | All 32 trader carpets (16 colors × normal / trapped) |
 
 ## Differences from ExU / Unimplemented Content
 
@@ -144,11 +151,11 @@ All three redstone devices use the vanilla Target Block as their physical carrie
 
 Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart or reload the server after editing.
 
-`enabled.yml` is the central item toggle file: it lists items by their Rebar registry key (compressed blocks are grouped by material). Setting an entry to `false` skips registering that item along with its block, recipes, research unlock, and guide entry on startup; recipes depending on a disabled item are skipped as well. Missing entries default to enabled and are added automatically.
+`enabled.yml` is the central item toggle file: it lists items by their Rebar registry key (compressed blocks are grouped by material, trader carpets by normal / trapped variant). Setting an entry to `false` skips registering that item along with its block, recipes, research unlock, and guide entry on startup; recipes depending on a disabled item are skipped as well. Missing entries default to enabled and are added automatically.
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 34 switches covering all 62 items (one per compressed block material for all 8 tiers; all `true` by default) |
+| `enabled.yml` | 36 switches covering all 94 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
 | `rain_muffler.yml` | `radius` (64.0) |
@@ -159,6 +166,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `bud.yml` | `pulse-ticks` (1 game tick), `cooldown-ticks` (3 game ticks) for the normal / advanced Block Update Detector |
 | `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
 | `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–512), GUI auto-sync interval `refresh-interval-ticks` (10, clamped to 1–200) |
+| `trader_carpet.yml` | Trader carpet search radius `chunk-range` (6 chunks = 96 blocks, clamped to 1–64), whether trapped carpets kill traders `kill-on-trapped` (true) |
 
 ## Building & Local Testing
 

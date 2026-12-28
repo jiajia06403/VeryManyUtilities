@@ -60,3 +60,7 @@ trading_post: true
 
 # ---- 子沙 ----
 snad: true
+
+# ---- 商人地毯（每组统一控制全部 16 种颜色）----
+trader_carpet: true
+trapped_trader_carpet: true

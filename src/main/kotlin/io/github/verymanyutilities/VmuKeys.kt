@@ -154,5 +154,15 @@ object VmuKeys {
     /** 贸易分类（研究 / 指南页 key）。 */
     val TRADING: NamespacedKey by lazy { key("trading") }
 
+    // ---- 商人地毯（16 色 × 普通 / 陷阱）----
+    /** 商人地毯分类（研究 / 指南页 / 配置 key）。 */
+    val TRADER_CARPETS: NamespacedKey by lazy { key("trader_carpets") }
+
+    /** 普通商人地毯：`trader_carpet_<color>`，color ∈ white / orange / ... / black。 */
+    fun traderCarpet(color: String): NamespacedKey = key("trader_carpet_$color")
+
+    /** 陷阱商人地毯：`trapped_trader_carpet_<color>`。 */
+    fun trappedTraderCarpet(color: String): NamespacedKey = key("trapped_trader_carpet_$color")
+
     private fun key(name: String): NamespacedKey = NamespacedKey(VeryManyUtilitiesAddon.instance, name)
 }

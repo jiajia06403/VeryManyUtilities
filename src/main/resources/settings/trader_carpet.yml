@@ -1,0 +1,9 @@
+# 商人地毯（Trader Carpet）配置
+# 所有数值在首次读取后缓存，修改后需重启（或重载插件）生效。
+
+# 商人生成时搜索附近商人地毯的半径（区块数；实际格数 = chunk-range × 16，默认 6，限制在 1–64）。
+# 对齐 Utilitarian 的 noSolicitingChunkRangeCarpet（默认 6 区块）。
+chunk-range: 6
+
+# 陷阱商人地毯是否击杀被传送来的商人（默认 true，对齐 Utilitarian）。
+kill-on-trapped: true

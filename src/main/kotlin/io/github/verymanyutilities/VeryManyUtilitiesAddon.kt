@@ -18,6 +18,8 @@ import io.github.verymanyutilities.sound.RainMufflerManager
 import io.github.verymanyutilities.sound.SoundMufflerManager
 import io.github.verymanyutilities.torch.MagnumTorch
 import io.github.verymanyutilities.torch.MagnumTorchManager
+import io.github.verymanyutilities.tradercarpet.TraderCarpet
+import io.github.verymanyutilities.tradercarpet.TraderCarpetManager
 import io.github.verymanyutilities.trading.TradingPost
 import org.bukkit.Material
 import org.bukkit.plugin.java.JavaPlugin
@@ -87,6 +89,9 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
 
         // 贸易站：自带物品 / 方块 / 配方 / 研究与指南登记。
         TradingPost.initialize()
+
+        // 商人地毯：16 色普通 / 陷阱变体，以及商人生成重定向管理器。
+        TraderCarpet.initialize()
     }
 
     override fun onDisable() {
@@ -98,5 +103,6 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         CursedEarthManager.shutdown()
         Unstable.shutdown()
         TradingPost.shutdown()
+        TraderCarpetManager.shutdown()
     }
 }
