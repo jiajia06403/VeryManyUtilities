@@ -45,6 +45,7 @@ import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
+import java.util.UUID
 
 /**
  * 红石模块事件监听器。
@@ -73,6 +74,13 @@ import org.bukkit.plugin.Plugin
  *   因此 BUD 类方块被破坏 / 爆炸时仍能识别其类型并被排除（放置则在 [onBlockPlace] 中按手持物品识别）。
  */
 object RedstoneListener : Listener {
+
+    private data class PosKey(val world: UUID, val x: Int, val y: Int, val z: Int)
+
+    private const val MAX_REMOVED_BUD = 256
+
+    /** 本 tick 被破坏 / 摧毁的 BUD 位置 → 记录时的 `world.gameTime`；用于忽略其消失后发出的方块更新。 */
+    private val removedBudAt = HashMap<PosKey, Long>()
 
     fun initialize(plugin: Plugin) {
         // 支持重复初始化：先反注册旧的监听器，避免重复触发。
@@ -116,6 +124,8 @@ object RedstoneListener : Listener {
         // 相邻 BUD 彼此忽略：BUD 写自身输出时也会向相邻方块发送更新，
         // 若来源本身是 BUD 类方块则不触发（对应原版 `id != getBlockType()`），否则叠放的 BUD 会互相震荡。
         if (isBudType(rebarBlockAt(source))) return
+        // BUD 被破坏 / 摧毁后位置已变成其他方块，按原坐标追踪本 tick 内的更新来源，同样忽略。
+        if (isRecentlyRemovedBud(source)) return
         when (val rebar = rebarBlockAt(block) ?: return) {
             is BudBlock -> rebar.tryTrigger()
             is AdvancedBudBlock -> rebar.onBlockUpdated(source)
@@ -128,11 +138,14 @@ object RedstoneListener : Listener {
         // 放置 BUD 类方块本身不触发任何 BUD。Rebar 在 MONITOR 阶段才把新方块写入 BlockStorage，
         // 此处位于 HIGHEST，需要同时按手持物品的 Rebar key 判别放置的是不是 BUD。
         if (isBudItem(event.itemInHand) || isBudType(rebarBlockAt(placed))) return
+        // 同一 tick 内原位重新放置方块后，不再把新方块的更新当作已移除 BUD 的残留。
+        removedBudAt.remove(placed.posKey())
         notifyChanged(placed)
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockBreak(event: BlockBreakEvent) {
+        if (isBudType(rebarBlockAt(event.block))) markRemovedBud(event.block)
         notifyChanged(event.block)
     }
 
@@ -307,6 +320,7 @@ object RedstoneListener : Listener {
     /** 方块被火 / 爆炸等摧毁。 */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockDestroy(event: BlockDestroyEvent) {
+        if (isBudType(rebarBlockAt(event.block))) markRemovedBud(event.block)
         notifyChanged(event.block)
     }
 
@@ -368,4 +382,24 @@ object RedstoneListener : Listener {
 
     private fun isBudItem(stack: ItemStack?): Boolean =
         RebarItem.isRebarItem(stack, VmuKeys.BUD) || RebarItem.isRebarItem(stack, VmuKeys.BUD_ADVANCED)
+
+    private fun Block.posKey(): PosKey = PosKey(world.uid, x, y, z)
+
+    private fun markRemovedBud(block: Block) {
+        if (!block.isChunkLoaded) return
+        val now = block.world.gameTime
+        if (removedBudAt.size >= MAX_REMOVED_BUD) {
+            removedBudAt.entries.removeIf { it.value < now }
+        }
+        removedBudAt[block.posKey()] = now
+    }
+
+    private fun isRecentlyRemovedBud(block: Block): Boolean {
+        if (removedBudAt.isEmpty() || !block.isChunkLoaded) return false
+        val key = block.posKey()
+        val recorded = removedBudAt[key] ?: return false
+        if (recorded == block.world.gameTime) return true
+        removedBudAt.remove(key)
+        return false
+    }
 }
