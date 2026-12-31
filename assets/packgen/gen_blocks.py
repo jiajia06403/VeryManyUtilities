@@ -27,9 +27,13 @@ All generated textures must go through ``pack.save_block_texture(rel, img)``
 Textures: original Extra Utilities 1.7.10 textures by RWTema are reused
 unmodified from ``assets/exu_textures/blocks`` (the 30 PNGs this generator
 needs are vendored there, like the item textures in assets/exu_textures/items);
-see block_art.py for the full provenance list.  The remaining blocks
-(compressed blocks via ExU's own TextureComprBlock algorithm, stone / creative
-spikes, snad, trader carpets, TPS meter) are generated in block_art.py.
+where Extra Utilities 2 (1.10.2) has a dedicated/improved sprite it is taken
+from ``assets/exu_textures/exu2/blocks`` instead: all six spike pairs
+(stone / creative are dedicated ExU2 textures rather than recolours), the
+three trash can bottoms and the cursed earth bottom.  See block_art.py for
+the full provenance list.  The remaining blocks (compressed blocks via ExU's
+own TextureComprBlock algorithm, snad, trader carpets, TPS meter) are
+generated in block_art.py.
 
 Model conventions:
 * every block model carries an explicit ``display`` block: ``gui`` for the
@@ -65,17 +69,14 @@ TORCH_DISPLAY = {
 COMPRESSED_MATERIALS = ("cobblestone", "dirt", "gravel", "sand")
 COMPRESSED_LEVELS = range(1, 9)
 
-# type -> (original base texture, original side texture).  ExU 1.7.10 shipped
-# wood / gold / diamond, plus the unnamed default pair which is the iron spike
-# ("spike_base.name=Iron Spike").  stone / creative are recoloured variants.
+# type -> (ExU2 base texture, ExU2 side texture), relative to the ExU2
+# textures root.  ExU2 1.10.2 ships dedicated pairs for all six types, so
+# stone / creative no longer need the ExU1.7.10 recolour fallback.
 SPIKE_TYPES = ("wood", "stone", "iron", "gold", "diamond", "creative")
-SPIKE_ORIGINAL_TEXTURES = {
-    "wood": ("spike_base_wood", "spike_side_wood"),
-    "iron": ("spike_base", "spike_side"),
-    "gold": ("spike_base_gold", "spike_side_gold"),
-    "diamond": ("spike_base_diamond", "spike_side_diamond"),
+SPIKE_EXU2_TEXTURES = {
+    spike_type: (f"spikes/spike_{spike_type}_base", f"spikes/spike_{spike_type}_side")
+    for spike_type in SPIKE_TYPES
 }
-SPIKE_DERIVED_TYPES = ("stone", "creative")
 SPIKE_APEXES = ("up", "down", "north", "south", "east", "west")
 SPIKE_APEX_ROTATION = {
     "up": [0, 0, 0],
@@ -301,26 +302,28 @@ def _build_misc(pack: common.Pack) -> None:
         tex = _save_tex(pack, rel, block_art.exu_texture(exu_name))
         _register(pack, key, _cube_all_model(tex))
 
-    # --- trash cans: side / top / bottom from the three original sets -----
+    # --- trash cans: side from ExU 1.7.10, top/bottom from ExU2 1.10.2 -----
     # trashcan = items, trashcan1 = fluids, trashcan2 = energy
     # (en_US.lang: tile.extrautils:trashcan.1 = Trash Can (Fluids), .2 = Energy)
-    for key, exu_base in (
-        ("trash_can", "trashcan"),
-        ("trash_can_fluid", "trashcan1"),
-        ("trash_can_energy", "trashcan2"),
+    for key, exu_base, exu2_suffix in (
+        ("trash_can", "trashcan", ""),
+        ("trash_can_fluid", "trashcan1", "_fluid"),
+        ("trash_can_energy", "trashcan2", "_energy"),
     ):
         # the original sprites have rounded transparent corners -> fill for full cubes
         side = _save_tex(pack, f"{key}_side", block_art.make_opaque(block_art.exu_texture(exu_base)))
-        top = _save_tex(pack, f"{key}_top", block_art.make_opaque(block_art.exu_texture(f"{exu_base}_top")))
-        bottom = _save_tex(pack, f"{key}_bottom", block_art.make_opaque(block_art.exu_texture(f"{exu_base}_bottom")))
+        top = _save_tex(pack, f"{key}_top", block_art.make_opaque(
+            block_art.exu2_texture(f"trashcan_top{exu2_suffix}")))
+        bottom = _save_tex(pack, f"{key}_bottom", block_art.make_opaque(
+            block_art.exu2_texture(f"trashcan_bottom{exu2_suffix}")))
         _register(pack, key, _cube_model(side, top, bottom, particle=top))
 
-    # --- cursed earth: original top/side, plain dirt on the bottom --------
-    # (BlockCursedEarth.getIcon: side 0 -> dirt, side 1 -> cursedearthtop)
+    # --- cursed earth: original top/side, ExU2 dedicated bottom -----------
     cursed_side = _save_tex(pack, "cursed_earth_side", block_art.exu_texture("cursedearthside"))
     cursed_top = _save_tex(pack, "cursed_earth_top", block_art.exu_texture("cursedearthtop"))
+    cursed_bottom = _save_tex(pack, "cursed_earth_bottom", block_art.exu2_texture("cursedearthbottom"))
     _register(pack, "cursed_earth", _cube_model(
-        cursed_side, cursed_top, "minecraft:block/dirt", particle=cursed_side))
+        cursed_side, cursed_top, cursed_bottom, particle=cursed_side))
 
     # --- trading post: original top/side, oak planks on the bottom --------
     # (BlockTradingPost: icons[0] = planks (bottom), icons[1] = top)
@@ -351,15 +354,9 @@ def _build_misc(pack: common.Pack) -> None:
 
 def _build_spikes(pack: common.Pack) -> None:
     for spike_type in SPIKE_TYPES:
-        if spike_type in SPIKE_ORIGINAL_TEXTURES:
-            base_src, side_src = SPIKE_ORIGINAL_TEXTURES[spike_type]
-            base_img = block_art.exu_texture(base_src)
-            side_img = block_art.exu_texture(side_src)
-        else:
-            base_img = block_art.derived_spike_texture("base", spike_type)
-            side_img = block_art.derived_spike_texture("side", spike_type)
-        base_tex = _save_tex(pack, f"spikes/spike_{spike_type}_base", base_img)
-        side_tex = _save_tex(pack, f"spikes/spike_{spike_type}_side", side_img)
+        base_src, side_src = SPIKE_EXU2_TEXTURES[spike_type]
+        base_tex = _save_tex(pack, f"spikes/spike_{spike_type}_base", block_art.exu2_texture(base_src))
+        side_tex = _save_tex(pack, f"spikes/spike_{spike_type}_side", block_art.exu2_texture(side_src))
 
         base_rel = f"spikes/{spike_type}"
         base_model_id = _model_id(base_rel)

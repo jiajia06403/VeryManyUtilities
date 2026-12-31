@@ -4,14 +4,15 @@
 Texture provenance
 ------------------
 * Original textures from **Extra Utilities 1.7.10 by RWTema** are reused
-  unmodified: the 30 textures needed here are vendored in
+  unmodified: the textures needed here are vendored in
   ``assets/exu_textures/blocks`` (loaded with Pillow, see ``_exu_dirs``):
-  angel block, sound / rain muffler, the three trash cans, cursed earth,
-  magnum torch, trading post, the wooden / golden / diamond / iron spikes
-  and the redstone devices (BUD, advanced BUD, timer).  The 1.7.10 mod itself
-  only shipped four spike types; ``iron`` uses the default ``spike_base`` /
-  ``spike_side`` pair, and ``stone`` / ``creative`` are recoloured variants
-  of that pair (see ``derived_spike_texture``).
+  angel block, sound / rain muffler, trash can sides, cursed earth top/side,
+  magnum torch, trading post and the redstone devices (BUD, advanced BUD,
+  timer).
+* Where **Extra Utilities 2 (1.10.2)** ships a dedicated or fixed sprite, that
+  ExU2 texture is used instead (vendored in ``assets/exu_textures/exu2/blocks``,
+  see ``_exu2_dirs``): all six spike pairs including dedicated stone / creative
+  sprites, the trash can tops/bottoms and the cursed earth bottom.
 * The 1.7.10 mod generated compressed blocks at runtime from the vanilla
   carrier texture (``com.rwtema.extrautils.texture.TextureComprBlock``);
   ``compressed_texture`` is a direct port of that algorithm applied to
@@ -99,6 +100,51 @@ def _load_exu(name: str) -> Image.Image:
 def exu_texture(name: str) -> Image.Image:
     """Return a copy of an original ExU 1.7.10 block texture."""
     return _load_exu(name).copy()
+
+
+# ---------------------------------------------------------------------------
+# Extra Utilities 2 (1.10.2) block textures (dedicated / improved sprites)
+# ---------------------------------------------------------------------------
+_EXU2_CACHE: dict[str, Image.Image] = {}
+
+
+def _exu2_dirs() -> list[Path]:
+    """Candidate directories holding the ExU2 1.10.2 block textures."""
+    dirs: list[Path] = []
+    for var in ("VMU_EXU2_BLOCKS_DIR", "VMU_EXU2_TEXTURES"):
+        env = os.environ.get(var)
+        if env:
+            dirs.append(Path(env))
+    dirs.extend([
+        HERE.parent / "exu_textures" / "exu2" / "blocks",   # vendored (preferred)
+        Path("/tmp/exu2/1.10.2/src/main/resources/assets/extrautils2/textures"),
+        Path(tempfile.gettempdir()) / "exu2" / "1.10.2" / "src" / "main" / "resources" / "assets" / "extrautils2" / "textures",
+    ])
+    return dirs
+
+
+def _load_exu2(name: str) -> Image.Image:
+    if name in _EXU2_CACHE:
+        return _EXU2_CACHE[name]
+    searched: list[str] = []
+    for d in _exu2_dirs():
+        path = d / f"{name}.png"
+        searched.append(str(path))
+        if path.is_file():
+            with Image.open(path) as im:
+                img = im.convert("RGBA")
+            _EXU2_CACHE[name] = img
+            return img
+    raise FileNotFoundError(
+        f"Extra Utilities 2 texture {name}.png was not found in the vendored "
+        "assets/exu_textures/exu2/blocks directory. Searched://n  "
+        + "\n  ".join(searched)
+    )
+
+
+def exu2_texture(name: str) -> Image.Image:
+    """Return a copy of a vendored ExU2 1.10.2 block texture (``spikes/...`` allowed)."""
+    return _load_exu2(name).copy()
 
 
 def make_opaque(img: Image.Image, iterations: int = 6) -> Image.Image:
@@ -541,61 +587,3 @@ def tps_meter_texture() -> Image.Image:
     fill_rect(img, 7, 7, 8, 8, rgba(0x22272e))
     put(img, 7, 7, rgba(0x6A7480))
     return img
-
-
-# ---------------------------------------------------------------------------
-# Stone / creative spikes: recolour the original default (iron) spike pair
-# ---------------------------------------------------------------------------
-_STONE_RAMP = [0x4a4a4d, 0x5c5c5f, 0x6e6e71, 0x808083, 0x939396]
-_CREATIVE_RAMP = [0x15121c, 0x241f31, 0x372f49, 0x4f4463, 0x6b5e86]
-
-
-def _recolor_mottled(src: Image.Image, ramp: list[int], seed: int, mottle: float,
-                     blotches: int, glint: int | None = None, glint_rate: float = 0.0) -> Image.Image:
-    """Recolour the (nearly flat) original iron spike texture.
-
-    The original shading (faint horizontal grain) is kept as a small luminance
-    offset, then per-pixel mottle and a few 2x2 blotches are layered on so the
-    result reads as stone / dark bedrock rather than a flat tint.
-    """
-    colors = [rgba(c) for c in ramp]
-    count = len(colors)
-    src_px = src.convert("RGBA").load()
-    lums = [[0.299 * src_px[x, y][0] + 0.587 * src_px[x, y][1] + 0.114 * src_px[x, y][2]
-             for x in range(16)] for y in range(16)]
-    mean = sum(sum(row) for row in lums) / 256.0
-    rng = random.Random(seed)
-    idx = [[0] * 16 for _ in range(16)]
-    for y in range(16):
-        for x in range(16):
-            t = 0.5 + (lums[y][x] / mean - 1.0) * 0.7 + rng.uniform(-mottle, mottle)
-            idx[y][x] = max(0, min(count - 1, int(t * count)))
-    for _ in range(blotches):
-        cx, cy = rng.randrange(16), rng.randrange(16)
-        delta = rng.choice((-1, 1))
-        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            x, y = (cx + dx) % 16, (cy + dy) % 16
-            idx[y][x] = max(0, min(count - 1, idx[y][x] + delta))
-    out = new_image(16, 16)
-    for y in range(16):
-        for x in range(16):
-            c = colors[idx[y][x]]
-            if glint is not None and rng.random() < glint_rate:
-                c = rgba(glint)
-            put(out, x, y, c)
-    return out
-
-
-def derived_spike_texture(side: str, kind: str) -> Image.Image:
-    """Recoloured spike texture for the two types ExU 1.7.10 did not ship.
-
-    ``side`` is ``"base"`` or ``"side"``; ``kind`` is ``"stone"`` (mottled grey
-    stone ramp) or ``"creative"`` (dark bedrock-like purple-black ramp with a
-    few violet glints).
-    """
-    src = _load_exu("spike_side" if side == "side" else "spike_base")
-    offset = 17 if side == "base" else 0
-    if kind == "stone":
-        return _recolor_mottled(src, _STONE_RAMP, 4242 + offset, mottle=0.20, blotches=10)
-    return _recolor_mottled(src, _CREATIVE_RAMP, 5353 + offset, mottle=0.24, blotches=12,
-                            glint=0xA98BFF, glint_rate=0.03)

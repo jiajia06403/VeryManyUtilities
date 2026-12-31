@@ -11,8 +11,8 @@ distribution; the ExU sprite sheet was unpacked at ``/tmp/exu-repo``).
 Nothing is redrawn by hand; the original pixels are only composited or
 luminance-remapped where a different item/state needs a distinct look:
 
-* ``unstable_ingot``      - original ``unstableingot.png`` + ``unstableingot1.png``
-* ``unstable_nugget``     - original ``unstablenugget.png`` + ``unstablenugget1.png``
+* ``unstable_ingot``      - ExU2 ``unstable_ingot_outline.png`` + ``unstable_ingot_interior.png``
+* ``unstable_nugget``     - ExU2 ``unstable_nugget_outline.png`` + ``unstable_nugget_interior.png``
 * ``destruction_pickaxe`` - original ``destructionpickaxe.png`` + ``destructionpickaxe1.png``
 * ``erosion_shovel``      - original ``erosionShovel.png`` + ``erosionShovel1.png``
 * ``reversing_hoe``       - original ``temporalHoe.png`` + ``temporalHoe1.png``
@@ -20,7 +20,8 @@ luminance-remapped where a different item/state needs a distinct look:
 * ``etheric_sword``       - original ``ethericsword.png`` + ``ethericsword1.png``
 * ``healing_axe``         - original ``defoliageAxe.png`` + ``defoliageAxe1.png``
                              (ExU's Healing Axe texture is stored as "defoliageAxe")
-* ``golden_lasso``        - original ``golden_lasso.png`` untouched
+* ``golden_lasso``        - ExU2 ``golden_lasso.png`` untouched (cleaner redraw of the
+                             ExU 1.7.10 lasso; see "ExU2 textures" below)
 * ``division_sigil_active`` - original ``divisionSigil.png`` untouched
 * ``division_sigil_inactive`` / ``division_sigil_pseudo`` - the same original
   ``divisionSigil.png`` pixels with their luminance remapped: inactive darkens
@@ -36,10 +37,18 @@ base icon at full opacity and the ``*1`` overlay icon at 50 % opacity on top
 (``getIconTransparency``); :func:`_layered` reproduces exactly that composite
 so the resource pack shows the same pixels the original mod rendered.
 
-The ExU texture directory is not vendored in this repository.  It is located
-at generation time via the ``VMU_EXU_ITEMS_DIR`` environment variable or the
-default unpack location (``<temp>/exu-repo/assets/extrautils/textures/items``,
-``/tmp/exu-repo/...``, or ``assets/exu_textures`` inside the repo).
+ExU2 textures
+-------------
+A few items look better / only exist as dedicated sprites in Extra Utilities 2
+(1.10.2, also by RWTema): the golden lasso and the unstable ingot / nugget
+(ExU2 draws them as an outline + interior two-layer icon; :func:`_exu2_icon`
+composites those layers in the same order ExU2's item renderer did).  Those
+flat PNGs are vendored under ``assets/exu_textures/exu2/items``.
+
+Both ExU 1.7.10 and ExU2 1.10.2 texture sets are vendored in this repository
+(``assets/exu_textures/items`` and ``assets/exu_textures/exu2/items``).  The
+generator also accepts the unpack locations via ``VMU_EXU_ITEMS_DIR`` /
+``VMU_EXU2_ITEMS_DIR`` or ``<temp>/exu-repo/...`` / ``<temp>/exu2/...``.
 """
 from __future__ import annotations
 
@@ -63,18 +72,72 @@ _EXU_SENTINEL = "divisionSigil.png"
 # ---------------------------------------------------------------------------
 def _candidate_dirs() -> list[Path]:
     rel = Path("exu-repo") / "assets" / "extrautils" / "textures" / "items"
-    candidates: list[Path] = []
+    candidates: list[Path] = [
+        common.ASSETS_DIR / "exu_textures" / "items",   # vendored (preferred)
+    ]
     env = os.environ.get(EXU_ITEMS_ENV)
     if env:
         candidates.append(Path(env))
         candidates.append(Path(env) / "items")
     candidates.append(Path(tempfile.gettempdir()) / rel)
     candidates.append(Path("/tmp") / rel)
-    # Optional vendored location inside the workspace, in case the textures are
-    # copied next to the generator later.
-    candidates.append(common.ASSETS_DIR / "exu_textures" / "items")
     candidates.append(common.ASSETS_DIR / "exu_textures")
     return candidates
+
+
+EXU2_ITEMS_ENV = "VMU_EXU2_ITEMS_DIR"
+_EXU2_SENTINEL = "unstable_ingot_outline.png"
+
+
+def _exu2_candidate_dirs() -> list[Path]:
+    rel = Path("exu2") / "1.10.2" / "src" / "main" / "resources" / "assets" / "extrautils2" / "textures"
+    candidates: list[Path] = [
+        common.ASSETS_DIR / "exu_textures" / "exu2" / "items",   # vendored (preferred)
+    ]
+    env = os.environ.get(EXU2_ITEMS_ENV)
+    if env:
+        candidates.append(Path(env))
+        candidates.append(Path(env) / "items")
+    candidates.append(Path(tempfile.gettempdir()) / rel)
+    candidates.append(Path("/tmp") / rel)
+    return candidates
+
+
+def _exu2_items_dir() -> Path:
+    """Return the directory holding the vendored ExU2 item textures."""
+    searched = _exu2_candidate_dirs()
+    for candidate in searched:
+        if (candidate / _EXU2_SENTINEL).is_file():
+            return candidate
+    raise FileNotFoundError(
+        "Extra Utilities 2 item textures not found. Set "
+        f"{EXU2_ITEMS_ENV} to assets/exu_textures/exu2/items or unpack ExU2 to "
+        + " | ".join(str(p) for p in searched[:2])
+    )
+
+
+def _load_exu2(name: str) -> Image.Image:
+    """Load one vendored ExU2 1.10.2 item texture (16x16 RGBA)."""
+    path = _exu2_items_dir() / f"{name}.png"
+    if not path.is_file():
+        raise FileNotFoundError(f"missing Extra Utilities 2 texture: {path}")
+    with Image.open(path) as im:
+        img = im.convert("RGBA")
+    if img.size != (16, 16):
+        raise ValueError(f"expected a 16x16 ExU2 texture for {name!r}, got {img.size}")
+    return img.copy()
+
+
+def _exu2_icon(item: str) -> Image.Image:
+    """Composite ExU2's two-layer unstable ingot / nugget icon.
+
+    ExU2 renders layer 0 = ``<item>_outline`` (white hull) and layer 1 =
+    ``<item>_interior`` (grey metal); the layers do not overlap, so a plain
+    alpha composite reproduces the in-game icon.
+    """
+    interior = _load_exu2(f"{item}_interior")
+    outline = _load_exu2(f"{item}_outline")
+    return Image.alpha_composite(interior, outline)
 
 
 def exu_items_dir() -> Path:
@@ -234,15 +297,15 @@ ICONS: dict[str, Callable[[], Image.Image]] = {
     "division_sigil_inactive": _division_sigil_inactive,
     "division_sigil_active": _division_sigil_active,
     "division_sigil_pseudo": _division_sigil_pseudo,
-    "unstable_ingot": lambda: _layered("unstableingot", "unstableingot1"),
-    "unstable_nugget": lambda: _layered("unstablenugget", "unstablenugget1"),
+    "unstable_ingot": lambda: _exu2_icon("unstable_ingot"),
+    "unstable_nugget": lambda: _exu2_icon("unstable_nugget"),
     "mobius_ingot": _mobius_ingot,
     "healing_axe": lambda: _layered("defoliageAxe", "defoliageAxe1"),
     "destruction_pickaxe": lambda: _layered("destructionpickaxe", "destructionpickaxe1"),
     "erosion_shovel": lambda: _layered("erosionShovel", "erosionShovel1"),
     "reversing_hoe": lambda: _layered("temporalHoe", "temporalHoe1"),
     "etheric_sword": lambda: _layered("ethericsword", "ethericsword1"),
-    "golden_lasso": lambda: _load_exu("golden_lasso"),
+    "golden_lasso": lambda: _load_exu2("golden_lasso"),
 }
 
 
