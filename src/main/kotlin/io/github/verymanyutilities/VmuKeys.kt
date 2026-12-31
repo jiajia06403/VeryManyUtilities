@@ -149,6 +149,9 @@ object VmuKeys {
     /** 被诅咒套索释放过的生物标记（BYTE 1），之后不能再被诅咒套索捕捉。 */
     val CURSED_LASSO_RELEASED: NamespacedKey by lazy { key("cursed_lasso_released") }
 
+    /** 诅咒套索：套索内是「击杀吸收的灵魂」而非可直接放出的生物（BYTE 1，对应原版 NBT_ANIMAL_NOPLACE）。 */
+    val CURSED_LASSO_SOUL: NamespacedKey by lazy { key("cursed_lasso_soul") }
+
     /** 工具分类（研究 / 指南页 key）。 */
     val TOOLS: NamespacedKey by lazy { key("tools") }
 
