@@ -332,6 +332,20 @@ item:
       <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
       <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
 
+  glass_cutter:
+    name: "玻璃切割刀"
+    lore: |-
+      <arrow> 可完整采集玻璃类方块（玻璃、染色玻璃、遮光玻璃、玻璃板等）
+      <arrow> 与<insn>末影珍珠</insn>无序合成，将其切成 8 个末影碎片
+      <arrow> 切割不消耗切割刀，每次消耗 1 点耐久（共 250 点）
+
+  ender_shard:
+    name: "末影碎片"
+    lore: |-
+      <arrow> 用玻璃切割刀切开的末影珍珠碎片
+      <arrow> 可用于制作共振红石水晶等末影物品
+      <arrow> 每组最多堆叠 8 个
+
   trading_post:
     name: "贸易站"
     lore: |-
