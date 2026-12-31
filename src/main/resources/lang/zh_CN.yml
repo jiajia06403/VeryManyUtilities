@@ -226,6 +226,13 @@ item:
       <arrow> 向周围泥土与草方块蔓延
       <arrow> 亮度过高时会退化
 
+  drop_of_evil:
+    name: "邪恶点滴"
+    lore: |-
+      <arrow> 凋灵骷髅的稀有掉落物（基础几率 %drop_chance%，抢夺可提高）
+      <arrow> <insn>右键点击</insn>泥土或草方块，将其腐化为诅咒之土
+      <arrow> <insn>潜行</insn>时只腐化点击的那一格
+
   division_sigil:
     name: "分割徽章"
     lore: |-
@@ -459,6 +466,11 @@ item:
 message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
+
+  drop_of_evil:
+    converted: "<green>已腐化 %count% 个方块为诅咒之土"
+    failed: "<red>腐化失败：此处无法放置诅咒之土"
+    cursed_earth_disabled: "<red>诅咒之土在当前服务器已被禁用，无法腐化方块"
 
   angel_block:
     occupied: "<red>此处空间被实体占用，无法放置天使方块"

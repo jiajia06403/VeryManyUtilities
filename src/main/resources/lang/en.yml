@@ -226,6 +226,13 @@ item:
       <arrow> Spreads to nearby dirt and grass
       <arrow> Decays when the light is too high
 
+  drop_of_evil:
+    name: "Drop of Evil"
+    lore: |-
+      <arrow> A rare drop from Wither Skeletons (base chance %drop_chance%, improved by Looting)
+      <arrow> <insn>Right-click</insn> dirt or grass to corrupt it into Cursed Earth
+      <arrow> <insn>Sneak</insn> to corrupt only the clicked block
+
   division_sigil:
     name: "Division Sigil"
     lore: |-
@@ -459,6 +466,11 @@ item:
 message:
   redstone_clock:
     rate: "<#f9e981>Clock frequency: %rate%"
+
+  drop_of_evil:
+    converted: "<green>Corrupted %count% block(s) into Cursed Earth"
+    failed: "<red>Corruption failed: Cursed Earth cannot be placed here"
+    cursed_earth_disabled: "<red>Cursed Earth is disabled on this server; cannot corrupt blocks"
 
   golden_lasso:
     contains: "<arrow> Contains: %mob%"
