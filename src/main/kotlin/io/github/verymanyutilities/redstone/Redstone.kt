@@ -170,13 +170,19 @@ object Redstone {
     // 研究 / 指南
     // ------------------------------------------------------------------
 
-    /** 红石分类研究：一次解锁 BUD、高级 BUD、红石钟、TPS 计量器。 */
+    /** 红石分类研究：一次解锁 BUD、高级 BUD、红石钟、TPS 计量器、扫描仪。 */
     private fun registerResearch() {
         VmuResearch.register(
             VmuKeys.REDSTONE,
             icon = Material.REDSTONE,
             cost = 50,
-            unlocks = listOf(VmuKeys.BUD, VmuKeys.BUD_ADVANCED, VmuKeys.REDSTONE_CLOCK, VmuKeys.TPS_METER),
+            unlocks = listOf(
+                VmuKeys.BUD,
+                VmuKeys.BUD_ADVANCED,
+                VmuKeys.REDSTONE_CLOCK,
+                VmuKeys.TPS_METER,
+                VmuKeys.SCANNER,
+            ),
         )
     }
 
@@ -184,5 +190,6 @@ object Redstone {
         VmuGuide.addItem(VmuKeys.BUD)
         VmuGuide.addItem(VmuKeys.BUD_ADVANCED)
         VmuGuide.addItem(VmuKeys.REDSTONE_CLOCK)
+        VmuGuide.addItem(VmuKeys.SCANNER)
     }
 }
