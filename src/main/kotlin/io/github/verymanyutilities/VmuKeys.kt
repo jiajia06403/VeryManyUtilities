@@ -51,8 +51,9 @@ object VmuKeys {
     /** 锥刺朝向（锥尖方向）持久化 key。 */
     val SPIKE_APEX: NamespacedKey by lazy { key("spike_apex") }
 
-    // ---- 诅咒之土 ----
+    // ---- 诅咒之土 / 邪恶点滴 ----
     val CURSED_EARTH: NamespacedKey by lazy { key("cursed_earth") }
+    val DROP_OF_EVIL: NamespacedKey by lazy { key("drop_of_evil") }
 
     /** 诅咒之土分类（研究 / 指南页 key，避免与物品 key 重名）。 */
     val CURSED: NamespacedKey by lazy { key("cursed") }
@@ -112,6 +113,10 @@ object VmuKeys {
     val BUD_ADVANCED: NamespacedKey by lazy { key("bud_advanced") }
     val REDSTONE_CLOCK: NamespacedKey by lazy { key("redstone_clock") }
     val TPS_METER: NamespacedKey by lazy { key("tps_meter") }
+    val SCANNER: NamespacedKey by lazy { key("scanner") }
+
+    /** 扫描仪当前设定的目标方块（BLOCK_ID 字符串，如 `minecraft:stone`）。 */
+    val SCANNER_TARGET: NamespacedKey by lazy { key("scanner_target") }
 
     /** 红石分类（研究 / 指南页 key）。 */
     val REDSTONE: NamespacedKey by lazy { key("redstone") }
@@ -131,8 +136,15 @@ object VmuKeys {
     /** 红石钟频率（INTEGER）：完整周期 = 2 × 频率 tick，默认 10（20 tick 周期）。 */
     val REDSTONE_CLOCK_RATE: NamespacedKey by lazy { key("redstone_clock_rate") }
 
-    // ---- 工具（黄金套索）----
+    // ---- 工具（黄金套索 / 诅咒套索 / 玻璃切割刀 / 瓦刀）----
     val GOLDEN_LASSO: NamespacedKey by lazy { key("golden_lasso") }
+    val CURSED_LASSO: NamespacedKey by lazy { key("cursed_lasso") }
+    val GLASS_CUTTER: NamespacedKey by lazy { key("glass_cutter") }
+    val ENDER_SHARD: NamespacedKey by lazy { key("ender_shard") }
+    val TROWEL: NamespacedKey by lazy { key("trowel") }
+
+    /** 被诅咒套索释放过的生物标记（BYTE 1），之后不能再被诅咒套索捕捉。 */
+    val CURSED_LASSO_RELEASED: NamespacedKey by lazy { key("cursed_lasso_released") }
 
     /** 工具分类（研究 / 指南页 key）。 */
     val TOOLS: NamespacedKey by lazy { key("tools") }

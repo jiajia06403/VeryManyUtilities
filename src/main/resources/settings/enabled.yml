@@ -32,6 +32,7 @@ spike_creative: true
 
 # ---- 诅咒之土 ----
 cursed_earth: true
+drop_of_evil: true
 
 # ---- 城堡门 ----
 castle_door_frame: true
@@ -52,9 +53,14 @@ bud: true
 bud_advanced: true
 redstone_clock: true
 tps_meter: true
+scanner: true
 
 # ---- 工具 ----
 golden_lasso: true
+cursed_lasso: true
+glass_cutter: true
+ender_shard: true
+trowel: true
 
 # ---- 贸易站 ----
 trading_post: true
