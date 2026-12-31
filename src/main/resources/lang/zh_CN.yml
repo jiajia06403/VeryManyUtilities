@@ -265,6 +265,7 @@ item:
       <arrow> 攻击生物会抽取你的生命治愈目标，并略有加成
       <arrow> 对亡灵有额外伤害，自身承受一半反噬
       <arrow> <insn>僵尸村民</insn>直接治愈
+      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
       <arrow> 无限耐久
 
   destruction_pickaxe:
@@ -273,6 +274,7 @@ item:
       <arrow> 挖掘石头类方块的速度是钻石镐的 5 倍
       <arrow> 其他方块不如徒手
       <arrow> 挖掘的方块均不掉落
+      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
       <arrow> 无限耐久
 
   erosion_shovel:
@@ -280,6 +282,7 @@ item:
     lore: |-
       <arrow> 瞬间挖掘柔软方块，并消除上方的沙子与沙砾
       <arrow> 挖掘的方块均不掉落
+      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
       <arrow> 无限耐久
 
   reversing_hoe:
@@ -294,6 +297,15 @@ item:
     lore: |-
       <arrow> 伤害略高于钻石剑
       <arrow> 魔法伤害无视护甲
+      <arrow> 用<insn>莫比乌斯锭</insn>合成会得到<insn>鬼哭</insn>
+      <arrow> 无限耐久
+
+  kikoku:
+    name: "鬼哭"
+    lore: |-
+      <arrow> 以<insn>莫比乌斯锭</insn>铸成的诅咒之刃
+      <arrow> 每次命中造成 7 点物理伤害、4 点破甲伤害与 2 点神圣伤害
+      <arrow> 破甲伤害无视护甲；神圣伤害等同虚空伤害，无视抗性且能伤到创造模式玩家
       <arrow> 无限耐久
 
   bud:

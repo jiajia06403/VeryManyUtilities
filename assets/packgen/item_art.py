@@ -31,6 +31,9 @@ luminance-remapped where a different item/state needs a distinct look:
 * ``mobius_ingot`` - Extra Utilities 1.7.10 has no Mobius ingot (the Mobius
   ingot is an ExU2 item), so the original ``bedrockiumIngot.png`` shading is
   recoloured to a stable indigo/violet/cyan ramp as its stand-in.
+* ``kikoku``       - ExU 1.7.10 renders the Kikoku as a custom blade model with
+  no flat 16x16 icon, so the original layered ``ethericsword`` sprite is
+  recoloured to a cursed crimson/black ramp as its stand-in.
 
 For the multi-layer items ExU's own ``IItemMultiTransparency`` renderer drew the
 base icon at full opacity and the ``*1`` overlay icon at 50 % opacity on top
@@ -178,7 +181,7 @@ def _layered(base_name: str, overlay_name: str | None = None, overlay_opacity: f
 
 
 # ---------------------------------------------------------------------------
-# Luminance remapping helpers (used only for the sigil states + Mobius ingot)
+# Luminance remapping helpers (used for the sigil states, Mobius ingot + Kikoku)
 # ---------------------------------------------------------------------------
 def _lerp_rgb(c0: tuple[int, int, int], c1: tuple[int, int, int], t: float) -> tuple[int, int, int]:
     return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))  # type: ignore[return-value]
@@ -291,6 +294,26 @@ def _mobius_ingot() -> Image.Image:
 
 
 # ---------------------------------------------------------------------------
+# Kikoku (ExU 1.7.10 renders a custom blade without a flat icon)
+# ---------------------------------------------------------------------------
+# Cursed katana: near-black spine and edge, crimson mid-tones, hot white sheen
+# on the brightest highlights of the original layered etheric sword sprite.
+_KIKOKU_RAMP: tuple[tuple[float, int], ...] = (
+    (0.00, 0x110309),
+    (0.15, 0x2c0712),
+    (0.35, 0x5c0d1d),
+    (0.55, 0xa0172b),
+    (0.72, 0xe13b3b),
+    (0.86, 0xff8a6a),
+    (1.00, 0xffe6d8),
+)
+
+
+def _kikoku() -> Image.Image:
+    return _remap_luminance(_layered("ethericsword", "ethericsword1"), _KIKOKU_RAMP)
+
+
+# ---------------------------------------------------------------------------
 # Icon registry: model / texture name -> builder
 # ---------------------------------------------------------------------------
 ICONS: dict[str, Callable[[], Image.Image]] = {
@@ -300,6 +323,7 @@ ICONS: dict[str, Callable[[], Image.Image]] = {
     "unstable_ingot": lambda: _exu2_icon("unstable_ingot"),
     "unstable_nugget": lambda: _exu2_icon("unstable_nugget"),
     "mobius_ingot": _mobius_ingot,
+    "kikoku": _kikoku,
     "healing_axe": lambda: _layered("defoliageAxe", "defoliageAxe1"),
     "destruction_pickaxe": lambda: _layered("destructionpickaxe", "destructionpickaxe1"),
     "erosion_shovel": lambda: _layered("erosionShovel", "erosionShovel1"),

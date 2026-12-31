@@ -26,7 +26,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 ### Environment Control
 
-- **Sound Muffler**: Reduces block / entity volume to 5% within a ±8-block cube (17×17×17) around the sound, matching ExU2's source. Multiple mufflers stack multiplicatively (two mute completely). Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
+- **Sound Muffler**: Reduces block / entity volume to 1% within a ±8-block cube (17×17×17) around the sound, matching ExU2's range; below the mute threshold, so a single muffler silences normal sounds. Multiple mufflers stack multiplicatively. Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
   - Recipe: White Wool ×8 + Note Block ×1
 - **Rain Muffler (No Rain)**: Silences rain sound and rain particles within a 64-block radius only. Client-side only; does not change world weather.
   - Recipe: White Wool ×8 + Water Bucket ×1
@@ -89,7 +89,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
   - Unstable Ingot (`Iron Ingot / Sigil / Diamond` vertically): if obtained by any means and not used in crafting within 10 seconds, it explodes (without breaking blocks); using it to craft a tool within 10 seconds is safe.
   - Unstable Nugget (Gold Nugget in place of the Iron Ingot): safe, stackable to 64; 9 nuggets craft 1 stable Unstable Ingot.
   - Mobius Ingot: crafted with a Pseudo-Inverse Sigil using the same recipe; stable and stackable.
-- **Unstable Tools (5 items, infinite durability, stable once crafted)**
+- **Unstable Tools (6 items, infinite durability, stable once crafted)**
   | Tool | Materials | Effect |
   |---|---|---|
   | Axe of Healing | 3 Ingots + 2 Obsidian | Slowly restores hunger while held; deals 1.5× damage to undead and backfires half onto the wielder; heals zombie villagers; deals no damage to non-undead (except cats) and restores their health |
@@ -97,6 +97,8 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
   | Shovel of Erosion | 1 Ingot + 2 Obsidian | Instantly mines soft blocks and also removes sand / gravel above them; no drops |
   | Hoe of Reversion | 2 Ingots + 2 Obsidian | Right-click: Farmland→Dirt / Dirt→Grass Block / Cobblestone→Stone / Ripe crops→Unripe |
   | Sword of the Heavens | 2 Ingots + 1 Obsidian | 8 magic damage (ignores armor); attacking costs no durability |
+  | Kikoku | 2 Mobius Ingots + 1 Obsidian | Each hit deals 7 physical + 4 armor-piercing (ignores armor) + 2 divine damage (works like void damage: ignores resistance and can hurt creative players) |
+  - **Mobius variants**: when every Unstable Ingot in the recipes above is replaced with Mobius Ingots, the Axe of Healing, Pickaxe of Destruction and Shovel of Erosion gain Efficiency X; the Hoe of Reversion gets no extra effect; the Sword of the Heavens recipe yields a Kikoku instead.
 
 ### Redstone
 
@@ -146,7 +148,7 @@ All four redstone devices use the vanilla Target Block as their physical carrier
 | Defense (defense) | 6 Spike types, Magnum Torch |
 | Cursed Earth (cursed) | Cursed Earth |
 | Castle Door (castle) | Castle Door Frame |
-| Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot and the 5 tools |
+| Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot, the 5 tools and Kikoku |
 | Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock, TPS Meter |
 | Tools (tools) | Golden Lasso |
 | Trading (trading) | Trading Post |
@@ -156,7 +158,7 @@ All four redstone devices use the vanilla Target Block as their physical carrier
 
 - Not implemented: paint brushes, generators, pipes; items that heavily rely on client-side implementation; Sonar Goggles, Glowing Glass / pure-color light screens, Building Wand, Ethereal Glass.
 - The Watering Can is implemented by Pylon and is not included in this addon.
-- Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; Mobius Ingot tool variants are not implemented separately.
+- Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; tool recipes require every metal slot to hold the same ingot type (all Unstable Ingots for the normal version, all Mobius Ingots for the upgraded version; mixing is not handled).
 - The four redstone devices use vanilla target blocks as their base appearance.
 
 ## Configuration
@@ -167,9 +169,9 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 39 switches covering all 97 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 46 switches (40 covering all 98 items plus 6 reserved entries; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
-| `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.95), `falloff` (`none`, or `linear`) |
+| `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.99), `falloff` (`none`, or `linear`) |
 | `rain_muffler.yml` | `radius` (64.0) |
 | `snad.yml` | Shared by all three Snad variants: extra growth steps per random tick `growth-ticks` (5, 0–20), extra height `extra-height` (3, 0–16; Snad / Red Snad can reach 3 + extra-height blocks, Bamboo and Nether Wart are unaffected), per-tick success cap `max-growth-per-tick` (0 = unlimited) |
 | `spikes.yml` | `damage` per type |
@@ -201,5 +203,5 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
   - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike `apex=...`) to models. Without the pack the texture entity stays invisible and the vanilla carrier block renders normally.
   - Spikes / Magnum Torch physical display entities and Castle Door's runtime `ITEM_MODEL` swap are unaffected; `castle_door_frame` is intentionally left vanilla.
-- **Coverage**: 86 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 96 item keys / 98 item states (the three Division Sigil states map to paper / clock / end crystal), 49 vanilla item definitions, 12 2D item icons.
-- **Texture provenance**: original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, unstable ingot / nugget, all six spike types, trash can tops / bottoms, cursed earth bottom; vendored under `assets/exu_textures/exu2/`). Compressed blocks port the original compression algorithm (with procedural base materials), while features without an ExU original (snad, trader carpets, TPS meter, Mobius ingot, etc.) are generated procedurally. Original mod assets remain the property of their author — verify permission before redistributing the pack publicly; this repository only references them for compatibility and credits the author in the generator headers.
+- **Coverage**: 86 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 97 item keys / 99 item states (the three Division Sigil states map to paper / clock / end crystal), 50 vanilla item definitions, 13 2D item icons.
+- **Texture provenance**: original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, unstable ingot / nugget, all six spike types, trash can tops / bottoms, cursed earth bottom; vendored under `assets/exu_textures/exu2/`). Compressed blocks port the original compression algorithm (with procedural base materials), while features without an ExU original (snad, trader carpets, TPS meter, Mobius ingot, Kikoku, etc.) are generated procedurally. Original mod assets remain the property of their author — verify permission before redistributing the pack publicly; this repository only references them for compatibility and credits the author in the generator headers.

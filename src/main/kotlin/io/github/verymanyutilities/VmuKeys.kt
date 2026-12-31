@@ -90,6 +90,9 @@ object VmuKeys {
     val REVERSING_HOE: NamespacedKey by lazy { key("reversing_hoe") }
     val ETHERIC_SWORD: NamespacedKey by lazy { key("etheric_sword") }
 
+    /** 鬼哭：莫比乌斯锭合成的天域之剑变体。 */
+    val KIKOKU: NamespacedKey by lazy { key("kikoku") }
+
     /** 不稳定金属分类（研究 / 指南页 key）。 */
     val UNSTABLE: NamespacedKey by lazy { key("unstable") }
 

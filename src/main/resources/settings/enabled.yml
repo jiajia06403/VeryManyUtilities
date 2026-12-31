@@ -47,6 +47,7 @@ destruction_pickaxe: true
 erosion_shovel: true
 reversing_hoe: true
 etheric_sword: true
+kikoku: true
 
 # ---- 红石 ----
 bud: true

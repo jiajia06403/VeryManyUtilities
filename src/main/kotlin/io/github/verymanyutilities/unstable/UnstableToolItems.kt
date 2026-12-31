@@ -31,6 +31,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockDamageEvent
 import org.bukkit.event.entity.EntityDamageByEntityEvent
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
@@ -197,5 +198,71 @@ class EthericSwordItem(stack: ItemStack) : RebarItem(stack), EntityAttackRebarIt
         } finally {
             processing.remove(target.uniqueId)
         }
+    }
+}
+
+/**
+ * 鬼哭（Kikoku）：莫比乌斯锭合成的天域之剑变体（ExU 1.7.10）。
+ *
+ * 每次命中依次结算三段伤害：
+ * - 7 点物理伤害：走原版结算（受护甲 / 附魔影响）；
+ * - 4 点破甲伤害：魔法伤害，无视护甲；
+ * - 2 点神圣伤害：等同虚空伤害，无视护甲 / 抗性 / 无敌帧，且可伤害创造模式玩家。
+ * 攻击不消耗耐久（工具本身无限耐久），额外两段伤害不会叠加击退。
+ */
+class KikokuItem(stack: ItemStack) : RebarItem(stack), EntityAttackRebarItemHandler {
+
+    companion object {
+        /** 防止取消原伤害后手动施加各段伤害时再次进入本处理器造成递归。 */
+        private val processing = HashSet<java.util.UUID>()
+        private const val ARMOR_PIERCING_DAMAGE = 4.0
+        private const val DIVINE_DAMAGE = 2.0
+    }
+
+    override fun onPreAttack(event: PrePlayerAttackEntityEvent, priority: EventPriority) {
+        if (!event.willAttack()) return
+        // 创造模式玩家免疫普通攻击事件，由神圣伤害（虚空伤害）单独结算。
+        val target = event.attacked as? Player ?: return
+        if (target.gameMode != GameMode.CREATIVE || target.uniqueId in processing) return
+        processing.add(target.uniqueId)
+        try {
+            applyExtraDamage(target, event.player, DIVINE_DAMAGE, DamageType.OUT_OF_WORLD)
+        } finally {
+            processing.remove(target.uniqueId)
+        }
+    }
+
+    override fun onDamageEntity(event: EntityDamageByEntityEvent, priority: EventPriority) {
+        val target = event.entity as? LivingEntity ?: return
+        val player = event.damageSource.causingEntity as? Player ?: return
+        if (target.uniqueId in processing) return
+
+        val baseDamage = event.damage
+        val originalSource = event.damageSource
+        event.isCancelled = true
+
+        processing.add(target.uniqueId)
+        try {
+            target.noDamageTicks = 0
+            target.damage(baseDamage, originalSource)
+            // 记录原版物理伤害产生的击退，额外伤害结算期间不重复击退。
+            val knockback = target.velocity.clone()
+            applyExtraDamage(target, player, ARMOR_PIERCING_DAMAGE, DamageType.MAGIC)
+            applyExtraDamage(target, player, DIVINE_DAMAGE, DamageType.OUT_OF_WORLD)
+            if (target.isValid) target.velocity = knockback
+        } finally {
+            processing.remove(target.uniqueId)
+        }
+    }
+
+    private fun applyExtraDamage(target: LivingEntity, player: Player, amount: Double, type: DamageType) {
+        if (target.isDead || !target.isValid) return
+        val source = DamageSource.builder(type)
+            .withCausingEntity(player)
+            .withDirectEntity(player)
+            .withDamageLocation(target.location)
+            .build()
+        target.noDamageTicks = 0
+        target.damage(amount, source)
     }
 }

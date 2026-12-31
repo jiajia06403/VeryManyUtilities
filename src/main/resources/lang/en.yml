@@ -265,6 +265,7 @@ item:
       <arrow> Striking a creature draws some of your health to heal it, with a slight bonus
       <arrow> Bonus damage to undead, with half reflected back
       <arrow> Instantly cures <insn>zombie villagers</insn>
+      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   destruction_pickaxe:
@@ -273,6 +274,7 @@ item:
       <arrow> Mines stone-like blocks 5× faster than a diamond pickaxe
       <arrow> Slower than bare hands on everything else
       <arrow> Dug blocks never drop anything
+      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   erosion_shovel:
@@ -280,6 +282,7 @@ item:
     lore: |-
       <arrow> Instantly digs soft blocks, clearing away sand and gravel above
       <arrow> Dug blocks never drop anything
+      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   reversing_hoe:
@@ -294,6 +297,15 @@ item:
     lore: |-
       <arrow> Slightly stronger than a diamond sword
       <arrow> Magic damage ignores armor
+      <arrow> Crafted with <insn>Mobius ingots</insn> it becomes the <insn>Kikoku</insn>
+      <arrow> Unbreakable
+
+  kikoku:
+    name: "Kikoku"
+    lore: |-
+      <arrow> A cursed blade forged from <insn>Mobius ingots</insn>
+      <arrow> Each hit deals 7 physical, 4 armor-piercing and 2 divine damage
+      <arrow> Armor-piercing ignores armor; divine damage works like void damage, ignoring resistance and even hurting creative players
       <arrow> Unbreakable
 
   bud:
