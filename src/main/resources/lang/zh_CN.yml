@@ -332,6 +332,14 @@ item:
       <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
       <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
 
+  cursed_lasso:
+    name: "诅咒套索"
+    lore: |-
+      <arrow> <insn>右键点击</insn> 血量所剩不多的敌对生物将其收入套索（Boss 与已被释放过的生物除外）
+      <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放；被释放过的生物无法再次捕捉
+      <arrow> 击杀敌对生物时，快捷栏中空的诅咒套索会吸收它的灵魂
+      <arrow> 装有灵魂时 <insn>潜行 + 右键点击方块</insn> 释放灵魂
+
   trading_post:
     name: "贸易站"
     lore: |-
@@ -576,6 +584,25 @@ message:
       - "Pepper"
       - "Teddy"
       - "Winnie"
+
+  cursed_lasso:
+    contains: "<arrow> 装有：%mob%"
+    soul_lore: "<arrow> 内含灵魂，潜行右键方块可释放"
+    named: "<arrow> 名字：%name%"
+    captured: "<green>已捕捉 %mob%"
+    released: "<green>已释放 %mob%"
+    failed: "<red>捕捉失败"
+    already_filled: "<red>套索中已经装有生物"
+    not_hostile: "<red>%mob% 不是敌对生物"
+    too_powerful: "<red>%mob% 太过强大，无法捕捉"
+    already_released: "<red>%mob% 已被释放过，无法再次捕捉"
+    health_too_high: "<red>%mob% 的血量太多（%health% 颗心），请打到 %threshold% 颗心或以下"
+    no_space: "<red>这里没有足够的空间释放生物"
+    release_failed: "<red>释放失败"
+    peaceful: "<red>难度为和平时无法释放敌对生物"
+    soul_cannot_place: "<red>无法放出生物（%mob% 只剩灵魂），潜行 + 右键方块可释放灵魂"
+    soul_released: "<green>已释放 %mob% 的灵魂"
+    soul_entered: "<green>%mob% 的灵魂进入了诅咒套索"
 
   magnum_torch:
     shape:

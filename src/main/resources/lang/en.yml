@@ -332,6 +332,14 @@ item:
       <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
       <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
 
+  cursed_lasso:
+    name: "Cursed Lasso"
+    lore: |-
+      <arrow> <insn>Right-click</insn> a weakened hostile mob to capture it (bosses and previously released mobs are excluded)
+      <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it; released mobs cannot be captured again
+      <arrow> Killing a hostile mob feeds its soul into an empty cursed lasso in your hotbar
+      <arrow> <insn>Sneak + right-click a block</insn> while holding a soul to release it
+
   trading_post:
     name: "Trading Post"
     lore: |-
@@ -576,6 +584,25 @@ message:
     pseudo_done: "<green>The ritual succeeded; the Division Sigil in your inventory turned into a Pseudo-Inversion Sigil."
     pseudo_failed: "<red>The ritual failed: you died and everything you offered is lost."
     pseudo_left_end: "<red>The ritual failed: you left the End and everything you offered is lost."
+
+  cursed_lasso:
+    contains: "<arrow> Contains: %mob%"
+    soul_lore: "<arrow> Holds a soul; sneak-right-click a block to release it"
+    named: "<arrow> Name: %name%"
+    captured: "<green>Captured %mob%"
+    released: "<green>Released %mob%"
+    failed: "<red>Failed to capture"
+    already_filled: "<red>This lasso already holds a mob"
+    not_hostile: "<red>%mob% is not a hostile mob"
+    too_powerful: "<red>%mob% is too powerful"
+    already_released: "<red>%mob% was already released and cannot be captured again"
+    health_too_high: "<red>%mob% has too much health (%health% hearts). Reduce it to %threshold% hearts."
+    no_space: "<red>Not enough space to release the mob here"
+    release_failed: "<red>Failed to release"
+    peaceful: "<red>Cannot release hostile mobs while the difficulty is Peaceful"
+    soul_cannot_place: "<red>Unable to place mob (%mob% is only a soul). Sneak-right-click to release the soul."
+    soul_released: "<green>Released the soul of %mob%"
+    soul_entered: "<green>The soul of %mob% entered the cursed lasso"
 
   magnum_torch:
     shape:
