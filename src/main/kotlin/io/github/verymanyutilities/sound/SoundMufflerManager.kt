@@ -30,6 +30,9 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  * 消音器管理器：维护已放置的消音器位置，并为每个在线玩家的 Netty 连接注入出站拦截器。
@@ -38,13 +41,17 @@ import java.util.concurrent.atomic.AtomicBoolean
  * 与 `ClientboundLevelEventPacket`（客户端本地播放的方块/环境音效，如发射器），
  * 把音量按 [VmuConfig.SoundMufflerSettings.reduction] 衰减。
  *
- * 衰减方式参考 ExU 1.7.10 的 `EventHandlerClient#soundMufflerPlay`：
- * 以声音位置为中心、半径 8 格（欧氏距离）内每个消音器都会把音量除以 10（`SoundMuffled#getVolume`），
- * 因此多个消音器效果叠乘（2 个 ×0.01，3 个 ×0.001 …），而不是取最强。
+ * 衰减规则以 ExU2 源码 `BlockSoundMuffler#supressSound` 为基准：
+ * 声音坐标 `grow(8, 8, 8)` 的立方体（±8 → 17×17×17）内只要有消音器，音量就乘以 `0.05`；
+ * 默认 `shape: cube`、`radius: 8`、`reduction: 0.95` 与之对应（MC 百科写的 13×13×13 与源码不符，以源码为准）。
+ * ExU2 源码在范围内统一衰减、不随距离变化、多个消音器也不叠加；本插件保留 MC 百科描述的
+ * 「可叠加」特性（每个覆盖的消音器各乘一次 `1 - reduction`，2 个即 ×0.0025），
+ * 并提供 `falloff: linear` 复现百科描述的「距离越近效果越明显」（默认 `none` 保持源码行为）。
+ * ExU2 采用客户端 `PlaySoundEvent` 并跳过 `ITickableSound`，服务端拦截无法区分该类本地循环音。
  *
  * 客户端把单条声音的增益限制在 0~1（数据包里的 `volume > 1` 只扩大可听范围，不会更响），
- * 所以衰减时先取有效响度 `min(volume, 1)` 再乘系数，保证「单个消音器 = 听感 ×0.1」；
- * 衰减后低于 [MUTE_THRESHOLD]（0.02）的声音整包丢弃，即完全消音。
+ * 所以衰减时先取有效响度 `min(volume, 1)` 再乘系数，保证「单个消音器 = 听感 ×0.05」；
+ * 衰减后低于 [MUTE_THRESHOLD]（0.02）的声音整包丢弃，即完全消音（叠加 2 个即可完全静音）。
  *
  * 音乐 / 唱片（`music_disc.*`）/ 界面 / 语音 / 天气 / 总音量不受影响；
  * 音符盒等同样属于 `records` 分类但不是唱片的声音仍会被消音。
@@ -91,8 +98,10 @@ object SoundMufflerManager : Listener {
         val x: Double,
         val y: Double,
         val z: Double,
-        val radiusSq: Double,
+        val radius: Double,
         val reduction: Double,
+        val shape: VmuConfig.SoundMufflerShape,
+        val falloff: VmuConfig.SoundMufflerFalloff,
     )
 
     private val mufflers = ConcurrentHashMap<UUID, CopyOnWriteArrayList<MufflerPoint>>()
@@ -157,8 +166,10 @@ object SoundMufflerManager : Listener {
             x = block.x + 0.5,
             y = block.y + 0.5,
             z = block.z + 0.5,
-            radiusSq = settings.radius * settings.radius,
+            radius = settings.radius,
             reduction = settings.reduction,
+            shape = settings.shape,
+            falloff = settings.falloff,
         )
         val list = mufflers.computeIfAbsent(point.worldId) { CopyOnWriteArrayList() }
         list.removeIf { samePosition(it, point) }
@@ -344,8 +355,8 @@ object SoundMufflerManager : Listener {
         }
 
         /**
-         * 计算覆盖该位置的所有消音器的叠乘音量系数；没有消音器覆盖（或衰减为 0）时返回 null。
-         * 每个覆盖的消音器按 ExU 1.7.10 的方式各自乘一次 `(1 - reduction)`，并为它安排冒烟粒子。
+         * 计算覆盖该位置的所有消音器的叠乘音量系数；范围内没有有效衰减时返回 null。
+         * 每个产生衰减的消音器各乘一次 `(1 - 有效衰减比例)`，并为它安排冒烟粒子。
          */
         private fun muffleFactor(
             list: List<MufflerPoint>,
@@ -354,19 +365,44 @@ object SoundMufflerManager : Listener {
             z: Double,
         ): Double? {
             var factor = 1.0
-            var covered = false
             for (point in list) {
-                val dx = x - point.x
-                val dy = y - point.y
-                val dz = z - point.z
-                if (dx * dx + dy * dy + dz * dz <= point.radiusSq) {
-                    covered = true
-                    factor *= (1.0 - point.reduction).coerceIn(0.0, 1.0)
-                    scheduleSmoke(point)
+                val pointFactor = pointFactor(point, x, y, z) ?: continue
+                factor *= pointFactor
+                scheduleSmoke(point)
+            }
+            return if (factor >= 1.0) null else factor.coerceIn(0.0, 1.0)
+        }
+
+        /**
+         * 单个消音器对指定位置声音的音量系数（1.0 = 无影响）；不在范围内或没有衰减时返回 null。
+         *
+         * 范围判定参照 ExU2 `BlockSoundMuffler#supressSound` 的 `grow(8, 8, 8)` AABB：
+         * cube 模式下以声音位置为中心、各轴 ±radius（Chebyshev 距离）；sphere 模式沿用旧版欧氏球体。
+         * 距离归一化 `t`：0 = 消音器中心，1 = 范围边界，仅在 `falloff: linear` 时使用。
+         */
+        private fun pointFactor(point: MufflerPoint, x: Double, y: Double, z: Double): Double? {
+            val dx = abs(x - point.x)
+            val dy = abs(y - point.y)
+            val dz = abs(z - point.z)
+            val t = when (point.shape) {
+                VmuConfig.SoundMufflerShape.CUBE -> {
+                    val axisDistance = max(dx, max(dy, dz))
+                    if (axisDistance > point.radius) return null
+                    axisDistance / point.radius
+                }
+                VmuConfig.SoundMufflerShape.SPHERE -> {
+                    val distanceSq = dx * dx + dy * dy + dz * dz
+                    if (distanceSq > point.radius * point.radius) return null
+                    sqrt(distanceSq) / point.radius
                 }
             }
-            if (!covered || factor >= 1.0) return null
-            return factor.coerceIn(0.0, 1.0)
+            val strength = when (point.falloff) {
+                VmuConfig.SoundMufflerFalloff.NONE -> 1.0
+                VmuConfig.SoundMufflerFalloff.LINEAR -> (1.0 - t).coerceIn(0.0, 1.0)
+            }
+            val reduction = point.reduction * strength
+            if (reduction <= 0.0) return null
+            return 1.0 - reduction.coerceIn(0.0, 1.0)
         }
 
         private fun entityTarget(msg: Any): Pair<Any, Triple<Double, Double, Double>>? {

@@ -26,7 +26,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 ### Environment Control
 
-- **Sound Muffler**: Greatly reduces the volume of blocks / entities within an 8-block radius. Multiple mufflers stack multiplicatively. Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
+- **Sound Muffler**: Reduces block / entity volume to 5% within a ±8-block cube (17×17×17) around the sound, matching ExU2's source. Multiple mufflers stack multiplicatively (two mute completely). Does not affect music, jukeboxes, or UI sounds. Emits a few black smoke particles while active.
   - Recipe: White Wool ×8 + Note Block ×1
 - **Rain Muffler (No Rain)**: Silences rain sound and rain particles within a 64-block radius only. Client-side only; does not change world weather.
   - Recipe: White Wool ×8 + Water Bucket ×1
@@ -169,7 +169,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 |---|---|
 | `enabled.yml` | 39 switches covering all 97 items (compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
-| `sound_muffler.yml` | `radius` (8.0), `reduction` (0.9) |
+| `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.95), `falloff` (`none`, or `linear`) |
 | `rain_muffler.yml` | `radius` (64.0) |
 | `snad.yml` | Shared by all three Snad variants: extra growth steps per random tick `growth-ticks` (5, 0–20), extra height `extra-height` (3, 0–16; Snad / Red Snad can reach 3 + extra-height blocks, Bamboo and Nether Wart are unaffected), per-tick success cap `max-growth-per-tick` (0 = unlimited) |
 | `spikes.yml` | `damage` per type |

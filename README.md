@@ -26,7 +26,7 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 
 ### 环境控制
 
-- **消音器**：大幅削减半径 8 格内的方块 / 实体音量，多个叠加效果相乘；不影响音乐、唱片与界面音效；工作时冒出少量黑烟粒子。
+- **消音器**：以声音位置为中心、±8 格正方体（17×17×17，与 ExU2 源码一致）内的方块 / 实体音量降至 5%，多个叠加效果相乘（2 个即完全静音）；不影响音乐、唱片与界面音效；工作时冒出少量黑烟粒子。
   - 配方：白色羊毛 ×8 + 音符盒 ×1
 - **消音器（仿若无雨）**：只消除半径 64 格内的雨声与雨粒子，仅影响客户端表现，不改变世界天气。
   - 配方：白色羊毛 ×8 + 水桶 ×1
@@ -169,7 +169,7 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 |---|---|
 | `enabled.yml` | 39 个开关（覆盖全部 97 个物品，压缩方块按材料、商人地毯按普通/陷阱合并；默认全为 `true`） |
 | `angel_block.yml` | `reach`（默认 5.0）、`sneak-reach`（3.0） |
-| `sound_muffler.yml` | `radius`（8.0）、`reduction`（0.9） |
+| `sound_muffler.yml` | `radius`（8.0）、`shape`（`cube`，另可选 `sphere`）、`reduction`（0.95）、`falloff`（`none`，另可选 `linear`） |
 | `rain_muffler.yml` | `radius`（64.0） |
 | `snad.yml` | 三种子沙共用：每次随机刻的额外生长推进次数 `growth-ticks`（5，0–20）、额外高度 `extra-height`（3，0–16，普通 / 红子沙可长到 3 + extra-height 格，竹子与下界疣不受影响）、每 tick 成功处理上限 `max-growth-per-tick`（0 = 不限制） |
 | `spikes.yml` | 各类型 `damage` |

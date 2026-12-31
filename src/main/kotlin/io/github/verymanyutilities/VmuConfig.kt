@@ -23,11 +23,33 @@ object VmuConfig {
         val sneakReach: Double,
     )
 
+    /** 消音器的作用范围形状。 */
+    enum class SoundMufflerShape {
+        /** 正方体：以声音位置为中心，各轴 ±[SoundMufflerSettings.radius]（ExU2 源码行为）。 */
+        CUBE,
+
+        /** 球体：以消音器方块中心为球心、半径 [SoundMufflerSettings.radius]。 */
+        SPHERE,
+    }
+
+    /** 消音器的距离衰减方式。 */
+    enum class SoundMufflerFalloff {
+        /** 范围内均匀衰减（ExU2 源码行为）。 */
+        NONE,
+
+        /** 线性衰减：消音器中心最强，到范围边界减弱为无效果（MC 百科描述）。 */
+        LINEAR,
+    }
+
     data class SoundMufflerSettings(
-        /** 以消音器方块中心为球心的作用半径（格）。 */
+        /** 作用范围尺寸（格）：cube 为各轴半边长，sphere 为半径。 */
         val radius: Double,
-        /** 音量削减比例，0.9 表示降低 90%。 */
+        /** 单个消音器满强度时的音量削减比例，0.95 表示降至 5%。 */
         val reduction: Double,
+        /** 作用范围形状。 */
+        val shape: SoundMufflerShape,
+        /** 距离衰减方式。 */
+        val falloff: SoundMufflerFalloff,
     )
 
     val angelBlock: AngelBlockSettings by lazy {
@@ -46,7 +68,13 @@ object VmuConfig {
         val section = settings(VmuKeys.SOUND_MUFFLER, "sound_muffler")
         SoundMufflerSettings(
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
-            reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.9).coerceIn(0.0, 1.0),
+            reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.95).coerceIn(0.0, 1.0),
+            shape = runCatching {
+                SoundMufflerShape.valueOf(section.get("shape", ConfigAdapter.STRING, "cube").uppercase())
+            }.getOrDefault(SoundMufflerShape.CUBE),
+            falloff = runCatching {
+                SoundMufflerFalloff.valueOf(section.get("falloff", ConfigAdapter.STRING, "none").uppercase())
+            }.getOrDefault(SoundMufflerFalloff.NONE),
         )
     }
 
