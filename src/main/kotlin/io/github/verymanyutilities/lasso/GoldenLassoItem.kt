@@ -401,7 +401,7 @@ class GoldenLassoItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHan
          * 在点击方块被点击的那一面外侧找一块能容纳生物的位置：可通行（本体与上方一格都不能被方块挡住）、
          * 世界边界内、区块已加载，且不与现有实体的碰撞箱重叠。主位置不行时按 [SPAWN_OFFSETS] 向上 / 四周找。
          */
-        private fun findReleaseLocation(clicked: Block, face: BlockFace): Location? {
+        internal fun findReleaseLocation(clicked: Block, face: BlockFace): Location? {
             val base = clicked.getRelative(face)
             val world = base.world
             for ((dx, dy, dz) in SPAWN_OFFSETS) {
@@ -419,7 +419,7 @@ class GoldenLassoItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHan
         }
 
         /** 预估生物碰撞箱（宽 0.8、高 1.9，已覆盖绝大多数可捕捉生物）是否与周围存活实体重叠。 */
-        private fun overlapsEntity(feet: Location): Boolean {
+        internal fun overlapsEntity(feet: Location): Boolean {
             val box = BoundingBox(
                 feet.x - 0.4, feet.y, feet.z - 0.4,
                 feet.x + 0.4, feet.y + 1.9, feet.z + 0.4,
@@ -448,7 +448,7 @@ class GoldenLassoItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHan
          * 用 Paper 的 `EntityFactory` / `EntitySnapshot` 还原生物并生成到 [location]。
          * 先尝试去掉 UUID 的快照，解析或生成失败时再退回原始快照；全部失败返回 null（调用方保留套索内容）。
          */
-        private fun restoreEntity(nbt: String, location: Location): Entity? {
+        internal fun restoreEntity(nbt: String, location: Location): Entity? {
             val factory = Bukkit.getEntityFactory()
             for (candidate in listOf(stripUuid(nbt), nbt).distinct()) {
                 try {

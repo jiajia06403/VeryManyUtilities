@@ -226,6 +226,13 @@ item:
       <arrow> 向周围泥土与草方块蔓延
       <arrow> 亮度过高时会退化
 
+  drop_of_evil:
+    name: "邪恶点滴"
+    lore: |-
+      <arrow> 凋灵骷髅的稀有掉落物（基础几率 %drop_chance%，抢夺可提高）
+      <arrow> <insn>右键点击</insn>泥土或草方块，将其腐化为诅咒之土
+      <arrow> <insn>潜行</insn>时只腐化点击的那一格
+
   division_sigil:
     name: "分割徽章"
     lore: |-
@@ -337,6 +344,15 @@ item:
       <arrow> 根据服务端 TPS 输出 0–15 级红石信号（20 TPS 时为 15 级）
       <arrow> 每 100 游戏刻（5 秒）刷新一次，按最近 100 tick 的平均耗时计算
 
+  scanner:
+    name: "扫描仪"
+    lore: |-
+      <arrow> 正面相邻方块为设定的目标方块时，向背面输出 15 级红石信号
+      <arrow> 正面为放置时朝向玩家的一面（有“脸”的一面），背面为输出面（有红石点的一面）
+      <arrow> <insn>潜行 + 右键正面</insn> 并手持方块：把该方块设为扫描目标（不消耗物品）
+      <arrow> <insn>潜行 + 空手右键正面</insn>：清除扫描目标
+      <arrow> 空手右键点击可查看当前目标
+
   golden_lasso:
     name: "黄金套索"
     lore: |-
@@ -344,6 +360,33 @@ item:
       <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放
       <arrow> 可在铁砧中改名；未命名的套索可在合成台随机获得名字
 
+  trowel:
+    name: "瓦刀"
+    lore: |-
+      <arrow> 自带<insn>精准采集</insn>的铲子：挖掘草方块、泥土、沙子、沙砾、黏土与雪时直接掉落方块本体
+      <arrow> 对铲子可挖掘的方块挖掘速度为 4，其余方块等同徒手；耐久 250，可用铁锭修复
+
+  cursed_lasso:
+    name: "诅咒套索"
+    lore: |-
+      <arrow> <insn>右键点击</insn> 血量所剩不多的敌对生物将其收入套索（Boss 与已被释放过的生物除外）
+      <arrow> 装有生物时 <insn>右键点击方块</insn> 将其释放；被释放过的生物无法再次捕捉
+      <arrow> 击杀敌对生物时，快捷栏中空的诅咒套索会吸收它的灵魂
+      <arrow> 装有灵魂时 <insn>潜行 + 右键点击方块</insn> 释放灵魂
+
+  glass_cutter:
+    name: "玻璃切割刀"
+    lore: |-
+      <arrow> 可完整采集玻璃类方块（玻璃、染色玻璃、遮光玻璃、玻璃板等）
+      <arrow> 与<insn>末影珍珠</insn>无序合成，将其切成 8 个末影碎片
+      <arrow> 切割不消耗切割刀，每次消耗 1 点耐久（共 250 点）
+
+  ender_shard:
+    name: "末影碎片"
+    lore: |-
+      <arrow> 用玻璃切割刀切开的末影珍珠碎片
+      <arrow> 可用于制作共振红石水晶等末影物品
+      <arrow> 每组最多堆叠 8 个
   trading_post:
     name: "贸易站"
     lore: |-
@@ -472,6 +515,18 @@ message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
 
+  drop_of_evil:
+    converted: "<green>已腐化 %count% 个方块为诅咒之土"
+    failed: "<red>腐化失败：此处无法放置诅咒之土"
+    cursed_earth_disabled: "<red>诅咒之土在当前服务器已被禁用，无法腐化方块"
+
+  scanner:
+    set: "<green>扫描目标已设为：%target%"
+    cleared: "<yellow>已清除扫描目标"
+    not_block: "<red>请手持方块来设置扫描目标（空手可清除）"
+    current: "<gray>当前扫描目标：%target%"
+    current_none: "<gray>尚未设置扫描目标"
+
   angel_block:
     occupied: "<red>此处空间被实体占用，无法放置天使方块"
     blocked: "<red>此处无法放置天使方块"
@@ -588,6 +643,25 @@ message:
       - "Pepper"
       - "Teddy"
       - "Winnie"
+
+  cursed_lasso:
+    contains: "<arrow> 装有：%mob%"
+    soul_lore: "<arrow> 内含灵魂，潜行右键方块可释放"
+    named: "<arrow> 名字：%name%"
+    captured: "<green>已捕捉 %mob%"
+    released: "<green>已释放 %mob%"
+    failed: "<red>捕捉失败"
+    already_filled: "<red>套索中已经装有生物"
+    not_hostile: "<red>%mob% 不是敌对生物"
+    too_powerful: "<red>%mob% 太过强大，无法捕捉"
+    already_released: "<red>%mob% 已被释放过，无法再次捕捉"
+    health_too_high: "<red>%mob% 的血量太多（%health% 颗心），请打到 %threshold% 颗心或以下"
+    no_space: "<red>这里没有足够的空间释放生物"
+    release_failed: "<red>释放失败"
+    peaceful: "<red>难度为和平时无法释放敌对生物"
+    soul_cannot_place: "<red>无法放出生物（%mob% 只剩灵魂），潜行 + 右键方块可释放灵魂"
+    soul_released: "<green>已释放 %mob% 的灵魂"
+    soul_entered: "<green>%mob% 的灵魂进入了诅咒套索"
 
   magnum_torch:
     shape:

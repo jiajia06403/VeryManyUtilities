@@ -8,7 +8,6 @@ import io.github.verymanyutilities.VeryManyUtilitiesAddon
 import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
-import io.github.verymanyutilities.VmuResearch
 import org.bukkit.Material
 
 /**
@@ -31,13 +30,7 @@ object CursedEarth {
 
         CursedEarthManager.initialize(plugin)
 
-        VmuResearch.register(
-            key = VmuKeys.CURSED,
-            icon = Material.NETHERRACK,
-            cost = 25,
-            unlocks = listOf(VmuKeys.CURSED_EARTH),
-        )
-
+        // cursed 研究由主入口统一登记（同时解锁诅咒之土与邪恶点滴），避免此处重复注册。
         VmuGuide.addItem(VmuKeys.CURSED_EARTH)
     }
 }

@@ -226,6 +226,13 @@ item:
       <arrow> Spreads to nearby dirt and grass
       <arrow> Decays when the light is too high
 
+  drop_of_evil:
+    name: "Drop of Evil"
+    lore: |-
+      <arrow> A rare drop from Wither Skeletons (base chance %drop_chance%, improved by Looting)
+      <arrow> <insn>Right-click</insn> dirt or grass to corrupt it into Cursed Earth
+      <arrow> <insn>Sneak</insn> to corrupt only the clicked block
+
   division_sigil:
     name: "Division Sigil"
     lore: |-
@@ -337,6 +344,15 @@ item:
       <arrow> Outputs a 0-15 redstone signal based on server TPS (15 at 20 TPS)
       <arrow> Refreshes every 100 game ticks (5 seconds) from the last 100 ticks' average time
 
+  scanner:
+    name: "Scanner"
+    lore: |-
+      <arrow> Emits a level-15 redstone signal from its back while the block in front matches the configured target
+      <arrow> The front face is the one facing you when placed (the "face" side); the back face is the redstone output (the "dot" side)
+      <arrow> <insn>Sneak + right-click the front face</insn> while holding a block to set it as the target (the item is not consumed)
+      <arrow> <insn>Sneak + right-click the front face with an empty hand</insn> to clear the target
+      <arrow> Right-click with an empty hand to view the current target
+
   golden_lasso:
     name: "Golden Lasso"
     lore: |-
@@ -344,6 +360,33 @@ item:
       <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
       <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
 
+  trowel:
+    name: "Trowel"
+    lore: |-
+      <arrow> A shovel with built-in <insn>Silk Touch</insn>: grass blocks, dirt, sand, gravel, clay and snow drop themselves
+      <arrow> Mines shovel blocks at speed 4 and everything else by hand; 250 durability, repairable with iron ingots
+
+  cursed_lasso:
+    name: "Cursed Lasso"
+    lore: |-
+      <arrow> <insn>Right-click</insn> a weakened hostile mob to capture it (bosses and previously released mobs are excluded)
+      <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it; released mobs cannot be captured again
+      <arrow> Killing a hostile mob feeds its soul into an empty cursed lasso in your hotbar
+      <arrow> <insn>Sneak + right-click a block</insn> while holding a soul to release it
+
+  glass_cutter:
+    name: "Glass Cutter"
+    lore: |-
+      <arrow> Harvests glass blocks intact (glass, stained glass, tinted glass, panes, etc.)
+      <arrow> Craft with an <insn>Ender Pearl</insn> (shapeless) to cut it into 8 Ender Shards
+      <arrow> Not consumed when cutting; each cut costs 1 of its 250 durability
+
+  ender_shard:
+    name: "Ender Shard"
+    lore: |-
+      <arrow> A shard cut from an Ender Pearl with a Glass Cutter
+      <arrow> Used to craft Resonating Redstone Crystals and other ender items
+      <arrow> Stacks up to 8
   trading_post:
     name: "Trading Post"
     lore: |-
@@ -472,6 +515,18 @@ message:
   redstone_clock:
     rate: "<#f9e981>Clock frequency: %rate%"
 
+  drop_of_evil:
+    converted: "<green>Corrupted %count% block(s) into Cursed Earth"
+    failed: "<red>Corruption failed: Cursed Earth cannot be placed here"
+    cursed_earth_disabled: "<red>Cursed Earth is disabled on this server; cannot corrupt blocks"
+
+  scanner:
+    set: "<green>Scanner target set to: %target%"
+    cleared: "<yellow>Scanner target cleared"
+    not_block: "<red>Hold a block to set the scanner target (an empty hand clears it)"
+    current: "<gray>Current scanner target: %target%"
+    current_none: "<gray>No scanner target set"
+
   golden_lasso:
     contains: "<arrow> Contains: %mob%"
     named: "<arrow> Name: %name%"
@@ -588,6 +643,25 @@ message:
     pseudo_done: "<green>The ritual succeeded; the Division Sigil in your inventory turned into a Pseudo-Inversion Sigil."
     pseudo_failed: "<red>The ritual failed: you died and everything you offered is lost."
     pseudo_left_end: "<red>The ritual failed: you left the End and everything you offered is lost."
+
+  cursed_lasso:
+    contains: "<arrow> Contains: %mob%"
+    soul_lore: "<arrow> Holds a soul; sneak-right-click a block to release it"
+    named: "<arrow> Name: %name%"
+    captured: "<green>Captured %mob%"
+    released: "<green>Released %mob%"
+    failed: "<red>Failed to capture"
+    already_filled: "<red>This lasso already holds a mob"
+    not_hostile: "<red>%mob% is not a hostile mob"
+    too_powerful: "<red>%mob% is too powerful"
+    already_released: "<red>%mob% was already released and cannot be captured again"
+    health_too_high: "<red>%mob% has too much health (%health% hearts). Reduce it to %threshold% hearts."
+    no_space: "<red>Not enough space to release the mob here"
+    release_failed: "<red>Failed to release"
+    peaceful: "<red>Cannot release hostile mobs while the difficulty is Peaceful"
+    soul_cannot_place: "<red>Unable to place mob (%mob% is only a soul). Sneak-right-click to release the soul."
+    soul_released: "<green>Released the soul of %mob%"
+    soul_entered: "<green>The soul of %mob% entered the cursed lasso"
 
   magnum_torch:
     shape:
