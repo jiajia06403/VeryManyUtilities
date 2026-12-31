@@ -44,7 +44,7 @@ object VmuConfig {
     data class SoundMufflerSettings(
         /** 作用范围尺寸（格）：cube 为各轴半边长，sphere 为半径。 */
         val radius: Double,
-        /** 单个消音器满强度时的音量削减比例，0.95 表示降至 5%。 */
+        /** 单个消音器满强度时的音量削减比例，0.99 表示降至 1%（低于完全消音阈值，单个即静音）。 */
         val reduction: Double,
         /** 作用范围形状。 */
         val shape: SoundMufflerShape,
@@ -68,7 +68,7 @@ object VmuConfig {
         val section = settings(VmuKeys.SOUND_MUFFLER, "sound_muffler")
         SoundMufflerSettings(
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
-            reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.95).coerceIn(0.0, 1.0),
+            reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.99).coerceIn(0.0, 1.0),
             shape = runCatching {
                 SoundMufflerShape.valueOf(section.get("shape", ConfigAdapter.STRING, "cube").uppercase())
             }.getOrDefault(SoundMufflerShape.CUBE),
