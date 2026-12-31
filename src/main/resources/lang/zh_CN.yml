@@ -325,6 +325,15 @@ item:
       <arrow> 根据服务端 TPS 输出 0–15 级红石信号（20 TPS 时为 15 级）
       <arrow> 每 100 游戏刻（5 秒）刷新一次，按最近 100 tick 的平均耗时计算
 
+  scanner:
+    name: "扫描仪"
+    lore: |-
+      <arrow> 正面相邻方块为设定的目标方块时，向背面输出 15 级红石信号
+      <arrow> 正面为放置时朝向玩家的一面（有“脸”的一面），背面为输出面（有红石点的一面）
+      <arrow> <insn>潜行 + 右键正面</insn> 并手持方块：把该方块设为扫描目标（不消耗物品）
+      <arrow> <insn>潜行 + 空手右键正面</insn>：清除扫描目标
+      <arrow> 空手右键点击可查看当前目标
+
   golden_lasso:
     name: "黄金套索"
     lore: |-
@@ -459,6 +468,13 @@ item:
 message:
   redstone_clock:
     rate: "<#f9e981>时钟频率：%rate%"
+
+  scanner:
+    set: "<green>扫描目标已设为：%target%"
+    cleared: "<yellow>已清除扫描目标"
+    not_block: "<red>请手持方块来设置扫描目标（空手可清除）"
+    current: "<gray>当前扫描目标：%target%"
+    current_none: "<gray>尚未设置扫描目标"
 
   angel_block:
     occupied: "<red>此处空间被实体占用，无法放置天使方块"
