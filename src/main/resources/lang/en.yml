@@ -344,6 +344,15 @@ item:
       <arrow> Outputs a 0-15 redstone signal based on server TPS (15 at 20 TPS)
       <arrow> Refreshes every 100 game ticks (5 seconds) from the last 100 ticks' average time
 
+  scanner:
+    name: "Scanner"
+    lore: |-
+      <arrow> Emits a level-15 redstone signal from its back while the block in front matches the configured target
+      <arrow> The front face is the one facing you when placed (the "face" side); the back face is the redstone output (the "dot" side)
+      <arrow> <insn>Sneak + right-click the front face</insn> while holding a block to set it as the target (the item is not consumed)
+      <arrow> <insn>Sneak + right-click the front face with an empty hand</insn> to clear the target
+      <arrow> Right-click with an empty hand to view the current target
+
   golden_lasso:
     name: "Golden Lasso"
     lore: |-
@@ -510,6 +519,13 @@ message:
     converted: "<green>Corrupted %count% block(s) into Cursed Earth"
     failed: "<red>Corruption failed: Cursed Earth cannot be placed here"
     cursed_earth_disabled: "<red>Cursed Earth is disabled on this server; cannot corrupt blocks"
+
+  scanner:
+    set: "<green>Scanner target set to: %target%"
+    cleared: "<yellow>Scanner target cleared"
+    not_block: "<red>Hold a block to set the scanner target (an empty hand clears it)"
+    current: "<gray>Current scanner target: %target%"
+    current_none: "<gray>No scanner target set"
 
   golden_lasso:
     contains: "<arrow> Contains: %mob%"
