@@ -1,0 +1,283 @@
+# -*- coding: utf-8 -*-
+"""Item icon artwork for the VeryManyUtilities resource pack.
+
+Texture attribution / provenance
+--------------------------------
+Per the project requirement "reuse the original mod's textures and models
+wherever possible", the 16x16 icons produced here are based on the original
+Extra Utilities 1.7.10 item textures by **RWTema**
+(``assets/extrautils/textures/items/*.png`` from the Extra Utilities 1.7.10
+distribution; the ExU sprite sheet was unpacked at ``/tmp/exu-repo``).
+Nothing is redrawn by hand; the original pixels are only composited or
+luminance-remapped where a different item/state needs a distinct look:
+
+* ``unstable_ingot``      - original ``unstableingot.png`` + ``unstableingot1.png``
+* ``unstable_nugget``     - original ``unstablenugget.png`` + ``unstablenugget1.png``
+* ``destruction_pickaxe`` - original ``destructionpickaxe.png`` + ``destructionpickaxe1.png``
+* ``erosion_shovel``      - original ``erosionShovel.png`` + ``erosionShovel1.png``
+* ``reversing_hoe``       - original ``temporalHoe.png`` + ``temporalHoe1.png``
+                             (ExU's Temporal Hoe is this project's Reversing Hoe)
+* ``etheric_sword``       - original ``ethericsword.png`` + ``ethericsword1.png``
+* ``healing_axe``         - original ``defoliageAxe.png`` + ``defoliageAxe1.png``
+                             (ExU's Healing Axe texture is stored as "defoliageAxe")
+* ``golden_lasso``        - original ``golden_lasso.png`` untouched
+* ``division_sigil_active`` - original ``divisionSigil.png`` untouched
+* ``division_sigil_inactive`` / ``division_sigil_pseudo`` - the same original
+  ``divisionSigil.png`` pixels with their luminance remapped: inactive darkens
+  the bright red field to purple stone and turns the dark sigil lines into dim
+  gold runes; pseudo inverts the luminance (dark ExU frame/runes become neon
+  cyan -> pink-violet, the bright field becomes violet-black).
+* ``mobius_ingot`` - Extra Utilities 1.7.10 has no Mobius ingot (the Mobius
+  ingot is an ExU2 item), so the original ``bedrockiumIngot.png`` shading is
+  recoloured to a stable indigo/violet/cyan ramp as its stand-in.
+
+For the multi-layer items ExU's own ``IItemMultiTransparency`` renderer drew the
+base icon at full opacity and the ``*1`` overlay icon at 50 % opacity on top
+(``getIconTransparency``); :func:`_layered` reproduces exactly that composite
+so the resource pack shows the same pixels the original mod rendered.
+
+The ExU texture directory is not vendored in this repository.  It is located
+at generation time via the ``VMU_EXU_ITEMS_DIR`` environment variable or the
+default unpack location (``<temp>/exu-repo/assets/extrautils/textures/items``,
+``/tmp/exu-repo/...``, or ``assets/exu_textures`` inside the repo).
+"""
+from __future__ import annotations
+
+import os
+import tempfile
+from pathlib import Path
+from typing import Callable, Sequence
+
+from PIL import Image
+
+from . import common
+
+EXU_ITEMS_ENV = "VMU_EXU_ITEMS_DIR"
+
+# Marker file used to recognise a valid ExU items texture directory.
+_EXU_SENTINEL = "divisionSigil.png"
+
+
+# ---------------------------------------------------------------------------
+# Locating and loading the original Extra Utilities textures
+# ---------------------------------------------------------------------------
+def _candidate_dirs() -> list[Path]:
+    rel = Path("exu-repo") / "assets" / "extrautils" / "textures" / "items"
+    candidates: list[Path] = []
+    env = os.environ.get(EXU_ITEMS_ENV)
+    if env:
+        candidates.append(Path(env))
+        candidates.append(Path(env) / "items")
+    candidates.append(Path(tempfile.gettempdir()) / rel)
+    candidates.append(Path("/tmp") / rel)
+    # Optional vendored location inside the workspace, in case the textures are
+    # copied next to the generator later.
+    candidates.append(common.ASSETS_DIR / "exu_textures" / "items")
+    candidates.append(common.ASSETS_DIR / "exu_textures")
+    return candidates
+
+
+def exu_items_dir() -> Path:
+    """Return the directory holding the original ExU 1.7.10 item textures."""
+    searched = _candidate_dirs()
+    for candidate in searched:
+        if (candidate / _EXU_SENTINEL).is_file():
+            return candidate
+    raise FileNotFoundError(
+        "Extra Utilities 1.7.10 item textures not found. Set "
+        f"{EXU_ITEMS_ENV} to the 'assets/extrautils/textures/items' directory or "
+        "unpack them to " + " | ".join(str(p) for p in searched[:3])
+    )
+
+
+def _load_exu(name: str) -> Image.Image:
+    """Load one original ExU item texture (16x16 RGBA) as a fresh image."""
+    path = exu_items_dir() / f"{name}.png"
+    if not path.is_file():
+        raise FileNotFoundError(f"missing Extra Utilities texture: {path}")
+    with Image.open(path) as im:
+        img = im.convert("RGBA")
+    if img.size != (16, 16):
+        raise ValueError(f"expected a 16x16 ExU texture for {name!r}, got {img.size}")
+    return img.copy()
+
+
+def _layered(base_name: str, overlay_name: str | None = None, overlay_opacity: float = 0.5) -> Image.Image:
+    """Reproduce ExU's multi-layer item icon: base icon + translucent overlay."""
+    base = _load_exu(base_name)
+    if overlay_name is None:
+        return base
+    overlay = _load_exu(overlay_name)
+    r, g, b, a = overlay.split()
+    a = a.point(lambda value: int(round(value * overlay_opacity)))
+    overlay = Image.merge("RGBA", (r, g, b, a))
+    return Image.alpha_composite(base, overlay)
+
+
+# ---------------------------------------------------------------------------
+# Luminance remapping helpers (used only for the sigil states + Mobius ingot)
+# ---------------------------------------------------------------------------
+def _lerp_rgb(c0: tuple[int, int, int], c1: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return tuple(int(round(c0[i] + (c1[i] - c0[i]) * t)) for i in range(3))  # type: ignore[return-value]
+
+
+def _sample_ramp(ramp: Sequence[tuple[float, int]], t: float) -> tuple[int, int, int]:
+    """Sample a piecewise-linear RGB ramp ``[(position, 0xRRGGBB), ...]``."""
+    t = max(0.0, min(1.0, t))
+    first_pos, first_hex = ramp[0]
+    if t <= first_pos:
+        return common.rgb(first_hex)[:3]
+    for (t0, c0), (t1, c1) in zip(ramp, ramp[1:]):
+        if t <= t1:
+            u = (t - t0) / (t1 - t0) if t1 > t0 else 0.0
+            return _lerp_rgb(common.rgb(c0)[:3], common.rgb(c1)[:3], u)
+    return common.rgb(ramp[-1][1])[:3]
+
+
+def _remap_luminance(img: Image.Image, ramp: Sequence[tuple[float, int]]) -> Image.Image:
+    """Re-colour ``img`` by mapping each pixel's luminance onto ``ramp``.
+
+    The ExU division sigil is pure red (luminance == red channel) and the
+    bedrockium ingot is pure greyscale, so the red channel is the luminance.
+    Alpha is preserved verbatim.
+    """
+    src = img.load()
+    out = common.new_image(img.width, img.height)
+    dst = out.load()
+    max_luma = max((src[x, y][0] for y in range(img.height) for x in range(img.width) if src[x, y][3]), default=0)
+    if max_luma <= 0:
+        raise ValueError("cannot remap luminance of an empty image")
+    for y in range(img.height):
+        for x in range(img.width):
+            r, _g, _b, a = src[x, y]
+            if a == 0:
+                continue
+            rr, gg, bb = _sample_ramp(ramp, r / max_luma)
+            dst[x, y] = (rr, gg, bb, a)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Division sigil states (all derived from ExU's original divisionSigil.png)
+# ---------------------------------------------------------------------------
+# ExU's divisionSigil.png is bright red (~#ea0000) with darker red sigil lines
+# (~#160000..#500000) and a dark red frame.  The inactive state is the "unlit"
+# sigil: bright field -> dim purple stone, dark lines/frame -> dull gold.
+_SIGIL_INACTIVE_RAMP: tuple[tuple[float, int], ...] = (
+    (0.00, 0x5a4419),
+    (0.10, 0x7a5d24),
+    (0.22, 0x9a7a33),
+    (0.34, 0xc39a45),
+    (0.40, 0x1c1428),
+    (0.66, 0x241a31),
+    (0.80, 0x2e223f),
+    (0.90, 0x392a4e),
+    (1.00, 0x4b3963),
+)
+
+# Pseudo-inverse state: luminance inverted.  Dark ExU frame/runes become neon
+# cyan -> pink-violet (glowing edge + symbol), bright field -> violet-black.
+_SIGIL_PSEUDO_RAMP: tuple[tuple[float, int], ...] = (
+    (0.00, 0xf4ffff),
+    (0.06, 0x9bf8fb),
+    (0.12, 0x3fe3f0),
+    (0.18, 0x4fc4ff),
+    (0.23, 0x8f7bff),
+    (0.28, 0xc65cff),
+    (0.34, 0xff5fd2),
+    (0.40, 0x150d26),
+    (0.66, 0x1b1130),
+    (0.80, 0x241742),
+    (0.90, 0x2f1d58),
+    (1.00, 0x3c2868),
+)
+
+
+def _division_sigil_active() -> Image.Image:
+    return _load_exu("divisionSigil")
+
+
+def _division_sigil_inactive() -> Image.Image:
+    return _remap_luminance(_load_exu("divisionSigil"), _SIGIL_INACTIVE_RAMP)
+
+
+def _division_sigil_pseudo() -> Image.Image:
+    return _remap_luminance(_load_exu("divisionSigil"), _SIGIL_PSEUDO_RAMP)
+
+
+# ---------------------------------------------------------------------------
+# Mobius ingot (no ExU 1.7.10 original -> recoloured bedrockiumIngot.png)
+# ---------------------------------------------------------------------------
+# Stable, dense metal: dark indigo shadows, violet mid-tones, cyan-white sheen
+# on the brightest ExU highlights (the original ingot is pure greyscale).
+_MOBIUS_INGOT_RAMP: tuple[tuple[float, int], ...] = (
+    (0.00, 0x070818),
+    (0.10, 0x11143a),
+    (0.25, 0x1d2560),
+    (0.42, 0x33339e),
+    (0.58, 0x5b45d6),
+    (0.72, 0x8a6bff),
+    (0.84, 0x6fd8ff),
+    (0.93, 0xb9f4ff),
+    (1.00, 0xf2fdff),
+)
+
+
+def _mobius_ingot() -> Image.Image:
+    return _remap_luminance(_load_exu("bedrockiumIngot"), _MOBIUS_INGOT_RAMP)
+
+
+# ---------------------------------------------------------------------------
+# Icon registry: model / texture name -> builder
+# ---------------------------------------------------------------------------
+ICONS: dict[str, Callable[[], Image.Image]] = {
+    "division_sigil_inactive": _division_sigil_inactive,
+    "division_sigil_active": _division_sigil_active,
+    "division_sigil_pseudo": _division_sigil_pseudo,
+    "unstable_ingot": lambda: _layered("unstableingot", "unstableingot1"),
+    "unstable_nugget": lambda: _layered("unstablenugget", "unstablenugget1"),
+    "mobius_ingot": _mobius_ingot,
+    "healing_axe": lambda: _layered("defoliageAxe", "defoliageAxe1"),
+    "destruction_pickaxe": lambda: _layered("destructionpickaxe", "destructionpickaxe1"),
+    "erosion_shovel": lambda: _layered("erosionShovel", "erosionShovel1"),
+    "reversing_hoe": lambda: _layered("temporalHoe", "temporalHoe1"),
+    "etheric_sword": lambda: _layered("ethericsword", "ethericsword1"),
+    "golden_lasso": lambda: _load_exu("golden_lasso"),
+}
+
+
+def icon_names() -> tuple[str, ...]:
+    """Names of all 2D item icons (also the ``item/<name>`` model names)."""
+    return tuple(ICONS)
+
+
+def render(name: str) -> Image.Image:
+    """Render one 16x16 RGBA icon, validating the result."""
+    if name not in ICONS:
+        raise KeyError(f"unknown item icon: {name!r}")
+    img = ICONS[name]()
+    if img.mode != "RGBA":
+        img = img.convert("RGBA")
+    if img.size != (16, 16):
+        raise ValueError(f"icon {name!r} must be 16x16, got {img.size}")
+    if img.getbbox() is None:
+        raise ValueError(f"icon {name!r} has no visible pixels")
+    return img
+
+
+def generate(pack: common.Pack) -> dict[str, str]:
+    """Write all item icons + their ``item/generated`` models into ``pack``.
+
+    Textures go through :meth:`Pack.save_item_texture` (registers the item
+    atlas), models through :meth:`Pack.write_item_model` as
+    ``verymanyutilities:item/<name>``.  Returns ``icon name -> texture id``.
+    """
+    generated: dict[str, str] = {}
+    for name in ICONS:
+        texture = pack.save_item_texture(name, render(name))
+        pack.write_item_model(name, {
+            "parent": "minecraft:item/generated",
+            "textures": {"layer0": texture},
+        })
+        generated[name] = texture
+    return generated

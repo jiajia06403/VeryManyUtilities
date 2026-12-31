@@ -187,3 +187,19 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 ./gradlew build        # Output: build/libs/VeryManyUtilities-<version>.jar
 ./gradlew runServer    # Local test server (create run/eula.txt with eula=true first)
 ```
+
+## Optional Resource Pack
+
+By default the plugin uses the vanilla carrier block / item textures; with the companion resource pack installed, inventory icons and placed-block visuals switch to dedicated models and textures matching the original ExU look.
+
+- **Generate**: `python assets/generate_resource_pack.py` (requires Pillow). Outputs:
+  - `assets/build/VeryManyUtilitiesPack.zip`: installable pack (zip root is the pack root)
+  - `assets/build/pack/`: unpacked tree for inspection
+  - `assets/build/preview.png`: contact sheet of every texture
+- **Install**: drop the zip into the client's `resourcepacks/` and enable it; no server changes needed.
+- **How it works**:
+  - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
+  - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike `apex=...`) to models. Without the pack the texture entity stays invisible and the vanilla carrier block renders normally.
+  - Spikes / Magnum Torch physical display entities and Castle Door's runtime `ITEM_MODEL` swap are unaffected; `castle_door_frame` is intentionally left vanilla.
+- **Coverage**: 86 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 96 item keys / 98 item states (the three Division Sigil states map to paper / clock / end crystal), 49 vanilla item definitions, 12 2D item icons.
+- **Texture provenance**: original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; compressed blocks port the original compression algorithm (with procedural base materials), while features without an ExU original (snad, trader carpets, TPS meter, Mobius ingot, etc.) are generated procedurally. Original mod assets remain the property of their author — verify permission before redistributing the pack publicly; this repository only references them for compatibility and credits the author in the generator headers.

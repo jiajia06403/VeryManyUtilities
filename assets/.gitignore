@@ -1,0 +1,3 @@
+# Runtime output of generate_resource_pack.py — everything the generator
+# writes (zip, unpacked pack, preview) lives here; do not commit it.
+build/
