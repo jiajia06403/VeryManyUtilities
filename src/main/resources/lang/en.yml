@@ -344,6 +344,12 @@ item:
       <arrow> <insn>Right-click a block</insn> while holding a captured mob to release it
       <arrow> Rename it in an anvil; unnamed lassos get a random name in the crafting grid
 
+  trowel:
+    name: "Trowel"
+    lore: |-
+      <arrow> A shovel with built-in <insn>Silk Touch</insn>: grass blocks, dirt, sand, gravel, clay and snow drop themselves
+      <arrow> Mines shovel blocks at speed 4 and everything else by hand; 250 durability, repairable with iron ingots
+
   trading_post:
     name: "Trading Post"
     lore: |-
