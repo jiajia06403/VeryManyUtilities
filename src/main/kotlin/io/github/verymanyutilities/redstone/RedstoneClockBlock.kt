@@ -47,6 +47,11 @@ import org.bukkit.persistence.PersistentDataType
  * 状态持久化在 Rebar 方块 PDC：`REDSTONE_CLOCK_MODE`（BYTE）、`REDSTONE_CLOCK_NEXT_TICK`（LONG）
  * 与 `REDSTONE_CLOCK_RATE`（INTEGER）。所有时间统一使用 `world.gameTime`
  * （不能用 `world.fullTime`：关闭昼夜循环 / 时钟暂停时会冻结）。
+ *
+ * 客户端外观（资源包）：通过 [getBlockTextureProperties] 暴露自定义方块贴图属性
+ * `clock=<rate>`（被外部信号禁用时为 `clock=disabled`），资源包据此选择 ExU2 动态
+ * 表盘贴图及其动画速度（周期 = 2 × rate 游戏刻）；状态或频率变化时调用
+ * [refreshBlockTextureItem] 刷新。未安装资源包时该属性无效果，仍显示原版载体方块。
  */
 class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHandler {
 
@@ -101,6 +106,17 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
         pdc.set(VmuKeys.REDSTONE_CLOCK_RATE, PersistentDataType.INTEGER, rate)
     }
 
+    /**
+     * 向资源包暴露红石钟外观状态：`clock=<rate>` 表示正常走时（动态表盘按该频率旋转），
+     * `clock=disabled` 表示被外部红石信号禁用（静态停走贴图）。
+     */
+    override fun getBlockTextureProperties(): MutableMap<String, Pair<String, Int>> {
+        val properties = super.getBlockTextureProperties()
+        val value = if (mode == MODE_DISABLED) CLOCK_TEXTURE_DISABLED else rate.toString()
+        properties[CLOCK_TEXTURE_PROPERTY] = value to CLOCK_TEXTURE_VARIANTS
+        return properties
+    }
+
     override fun tick() {
         val now = block.world.gameTime
         val input = block.maxReceivedPower() > 0
@@ -110,10 +126,12 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
         // meta 0 且 p 为 true → meta 2（不取消已有计划刻；此时输出本就为 0）。
         if (mode == MODE_DISABLED && !input) {
             mode = MODE_IDLE
+            refreshBlockTextureItem()
             scheduleIn(now, RedstoneClockConfig.periodTicks(rate))
         }
         if (mode == MODE_IDLE && input) {
             mode = MODE_DISABLED
+            refreshBlockTextureItem()
         }
 
         // 对应原版 updateTick：计划刻到期后先消费（置 -1），再决定下一次计划刻。
@@ -193,6 +211,7 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
         if (clamped == rate) return
         val old = rate
         rate = clamped
+        refreshBlockTextureItem()
         if (nextTickAt < 0) return
         val delta = when (mode) {
             MODE_IDLE -> RedstoneClockConfig.gapTicks(clamped) - RedstoneClockConfig.gapTicks(old)
@@ -230,6 +249,15 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
 
         /** meta 0 → 1 后计划 1 游戏刻关断：脉冲持续 1 游戏刻（与频率无关）。 */
         const val PULSE_DURATION = 1L
+
+        /** 资源包用的自定义方块贴图属性名（对应 resource pack 的 nested select index 1）。 */
+        const val CLOCK_TEXTURE_PROPERTY = "clock"
+
+        /** [CLOCK_TEXTURE_PROPERTY] 的禁用状态值；其余取值为 2–100 的频率字符串。 */
+        const val CLOCK_TEXTURE_DISABLED = "disabled"
+
+        /** 属性可能取值数：频率 2–100（99 个） + disabled（1 个）。 */
+        const val CLOCK_TEXTURE_VARIANTS = 100
 
         private const val MESSAGE_PREFIX = "verymanyutilities.message.redstone_clock."
     }

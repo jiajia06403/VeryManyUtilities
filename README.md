@@ -201,7 +201,14 @@ Rebar 附属插件，复刻经典模组 **Extra Utilities（ExU）** 的部分�
 - **安装**：将 zip 放入客户端 `resourcepacks/` 并启用；服务端无需改动。
 - **工作方式**：
   - 物品：基于原版物品，通过 `custom_model_data[0] = verymanyutilities:<key>` 路由到本包模型；未安装本包时回退为对应原版物品材质。
-  - 方块展示：利用 Rebar 的方块贴图实体（需服务端 `config.yml` 的 `custom-block-textures.enabled=true`，默认开启且需玩家开启自定义方块贴图）；资源包通过覆盖 `assets/minecraft/items/air.json` 按方块 key 与方块状态（如锥刺朝向 `apex=...`）选择模型。未安装本包时展示实体不可见，方块仍以原版载体材质正常显示。
+  - 方块展示：利用 Rebar 的方块贴图实体（需服务端 `config.yml` 的 `custom-block-textures.enabled=true`，默认开启且需玩家开启自定义方块贴图）；资源包通过覆盖 `assets/minecraft/items/air.json` 按方块 key 与方块状态（如锥刺朝向 `apex=...`、红石钟 `clock=<rate>` / `clock=disabled`）选择模型。未安装本包时展示实体不可见，方块仍以原版载体材质正常显示。
   - 锥刺、卓越火炬的物理展示实体与城堡门运行时切换 `ITEM_MODEL` 的机制不受影响；`castle_door_frame` 不在资源包内，保持原版外观。
 - **覆盖范围**：86 个可放置方块 key（含 32 压缩方块、32 商人地毯、锥刺 6 朝向）、97 个物品 key / 99 个物品状态（分割徽章三态分别映射到纸 / 时钟 / 末影水晶）、50 个原版物品定义、13 个 2D 物品图标。
-- **贴图来源**：优先直接复用 **Extra Utilities 1.7.10（作者 RWTema）** 的原始方块 / 物品贴图，原图内嵌在 `assets/exu_textures/`；部分物品与方块改用 **Extra Utilities 2 1.10.2（同作者）** 的专属贴图（金套索、不稳定锭 / 粒、六种锥刺、垃圾桶顶 / 底、诅咒之土底面，内嵌于 `assets/exu_textures/exu2/`）。压缩方块贴图按原版压缩算法移植（底材与无原始对应贴图的子沙、商人地毯、TPS 计量器、莫比乌斯锭、鬼哭等为程序化补全）。原模组素材版权归原作者所有，再分发或公开传播资源包前请自行确认授权；本仓库仅出于兼容与复刻目的引用，并在生成器文件头署名。
+- **贴图来源**：
+  - 优先直接复用 **Extra Utilities 1.7.10（作者 RWTema）** 的原始方块 / 物品贴图，原图内嵌在 `assets/exu_textures/`；部分物品与方块改用 **Extra Utilities 2 1.10.2（同作者）** 的专属贴图（金套索、不稳定锭 / 粒、六种锥刺、垃圾桶顶 / 底、红石钟动态表盘与静态停走贴图，内嵌于 `assets/exu_textures/exu2/`）。
+  - 压缩方块：底材直接使用原版圆石 / 泥土 / 沙砾 / 沙子的原始贴图（内嵌于 `assets/vanilla_textures/`），再套用 ExU 1.7.10 的 `TextureComprBlock` 压缩算法生成 1–8 级外观。
+  - 诅咒之土：泥土部分在模型中直接引用原版 `minecraft:block/dirt`；草的部分以透明遮罩叠加在上层（顶面用原版诅咒之土顶面，侧面用从原版侧面提取的紫色草边遮罩）。
+  - 子沙类方块不设计材质：`snad` / `red_snad` / `soul_snad` 的模型直接引用原版 `sand` / `red_sand` / `soul_sand` 贴图。
+  - 红石钟：使用 ExU2 的 20 帧动态表盘（`redstone_clock_on`）与静态停走贴图（`redstone_clock_off`）。方块暴露 `clock=<rate>` / `clock=disabled` 贴图属性；资源包为每个频率（2–100）生成独立帧时序，使表盘转一圈正好等于 `2 × rate` 游戏刻周期；被外部红石信号禁用时切换为静态贴图。
+  - 无原始对应贴图的商人地毯、TPS 计量器、莫比乌斯锭、鬼哭等为程序化补全。
+  - 原模组素材版权归原作者所有，原版素材来自 Minecraft（Mojang）；再分发或公开传播资源包前请自行确认授权。本仓库仅出于兼容与复刻目的引用，并在生成器文件头署名。

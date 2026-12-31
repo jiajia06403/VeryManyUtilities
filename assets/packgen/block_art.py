@@ -7,21 +7,24 @@ Texture provenance
   unmodified: the textures needed here are vendored in
   ``assets/exu_textures/blocks`` (loaded with Pillow, see ``_exu_dirs``):
   angel block, sound / rain muffler, trash can sides, cursed earth top/side,
-  magnum torch, trading post and the redstone devices (BUD, advanced BUD,
-  timer).
+  magnum torch, trading post and the BUDs.
 * Where **Extra Utilities 2 (1.10.2)** ships a dedicated or fixed sprite, that
   ExU2 texture is used instead (vendored in ``assets/exu_textures/exu2/blocks``,
   see ``_exu2_dirs``): all six spike pairs including dedicated stone / creative
-  sprites, the trash can tops/bottoms and the cursed earth bottom.
-* The 1.7.10 mod generated compressed blocks at runtime from the vanilla
+  sprites, the trash can tops/bottoms and the redstone clock's animated
+  ``redstone_clock_on`` / static ``redstone_clock_off`` textures.
+* Compressed blocks: the 1.7.10 mod generated them at runtime from the vanilla
   carrier texture (``com.rwtema.extrautils.texture.TextureComprBlock``);
-  ``compressed_texture`` is a direct port of that algorithm applied to
-  procedurally drawn cobblestone / dirt / gravel / sand bases.
-* Extra Utilities 1.7.10 has no textures for snad, trader carpets or the TPS
-  meter (those features are ports of later mods), so those are drawn
-  procedurally in the palette of the vanilla carrier blocks.
-
-Everything is generated deterministically (fixed seeds), 16x16 RGBA.
+  ``compressed_texture`` is a direct port of that algorithm applied to the
+  original vanilla cobblestone / dirt / gravel / sand textures (vendored in
+  ``assets/vanilla_textures``, so the base pixels are the real vanilla art).
+* Cursed earth: the model references the vanilla ``minecraft:block/dirt``
+  texture directly for the dirt body; ``cursed_earth_side_overlay`` extracts
+  only the purple grass fringe of the original cursed earth side texture so it
+  can be layered on top.
+* Snad blocks need no custom textures: their models reference the vanilla
+  ``sand`` / ``red_sand`` / ``soul_sand`` textures directly.
+* Trader carpets and the TPS meter have no ExU original and stay procedural.
 """
 from __future__ import annotations
 
@@ -214,108 +217,24 @@ def _clamp(v: float, lo: float, hi: float) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Vanilla-looking base materials (used by the compressed blocks)
+# Vanilla base textures (vendored) — compressed blocks use these directly
 # ---------------------------------------------------------------------------
-def _voronoi_base(seed: int, cols: int, rows: int, jitter: float, gap: float,
-                  palette: list[str], mortar: list[str], contrast: float) -> Image.Image:
-    rng = random.Random(seed)
-    seeds = []
-    for gy in range(rows):
-        for gx in range(cols):
-            px = (gx + 0.5 + (rng.random() - 0.5) * 2 * jitter) * 16.0 / cols
-            py = (gy + 0.5 + (rng.random() - 0.5) * 2 * jitter) * 16.0 / rows
-            seeds.append((px, py, rng.randrange(len(palette))))
-    stones = [rgba(c) for c in palette]
-    cracks = [rgba(c) for c in mortar]
-    img = new_image(16, 16)
-    for y in range(16):
-        for x in range(16):
-            fx, fy = x + 0.5, y + 0.5
-            dists = sorted(
-                (math.hypot(fx - px, fy - py), px, py, tone) for px, py, tone in seeds
-            )
-            d1, px1, py1, tone1 = dists[0]
-            d2 = dists[1][0]
-            if d2 - d1 < gap:
-                c = cracks[rng.randrange(len(cracks))]
-            else:
-                # lighter on the top-left of each stone, darker on the bottom-right
-                shift = _clamp(((fx - px1) + (fy - py1)) / 5.0, -1.0, 1.0)
-                f = 1.0 - shift * contrast + rng.uniform(-0.035, 0.035)
-                c = shade(stones[tone1], f)
-            put(img, x, y, c)
-    return img
+_VANILLA_DIR = HERE.parent / "vanilla_textures"
 
 
-def cobblestone_base(seed: int) -> Image.Image:
-    return _voronoi_base(
-        seed, 3, 3, 0.30, 0.95,
-        ["#8a8a8a", "#7d7d7d", "#949494", "#737373", "#868686", "#9a9a9a"],
-        ["#4c4c4c", "#565656", "#434343"],
-        0.16,
-    )
-
-
-def gravel_base(seed: int) -> Image.Image:
-    return _voronoi_base(
-        seed, 4, 4, 0.32, 0.72,
-        ["#8b8580", "#9a948e", "#78726d", "#a6a09a", "#847a71", "#6d675f", "#918a84"],
-        ["#57524e", "#635d58"],
-        0.13,
-    )
-
-
-DIRT_PALETTE = ["#866043", "#7d583c", "#8d6749", "#75513a", "#946c4b", "#6f4c36"]
-
-
-def dirt_base(seed: int) -> Image.Image:
-    rng = random.Random(seed)
-    img = noise_texture(DIRT_PALETTE, seed=seed)
-    for _ in range(16):
-        put(img, rng.randrange(16), rng.randrange(16),
-            rgba(0x5d3f2c) if rng.random() < 0.6 else rgba(0x9f7857))
-    for _ in range(4):  # tiny embedded pebbles
-        put(img, rng.randrange(16), rng.randrange(16),
-            rgba(rng.choice([0x7b7b7b, 0x8b8b8b, 0x6a6a6a])))
-    return img
-
-
-SAND_PALETTE = ["#dbd3a0", "#d8cf9a", "#dfd7a6", "#d4cb94", "#e3dbaa", "#d9d09c"]
-
-
-def _sand_base(seed: int, palette: list[str], dark: int, light: int) -> Image.Image:
-    rng = random.Random(seed)
-    img = noise_texture(palette, seed=seed)
-    for _ in range(12):  # short ripples / grains
-        x, y = rng.randrange(16), rng.randrange(16)
-        put(img, x, y, rgba(dark))
-        put(img, (x + 1) % 16, y, rgba(dark if rng.random() < 0.5 else light))
-        put(img, x, (y + 1) % 16, rgba(light))
-    return img
-
-
-def sand_base(seed: int) -> Image.Image:
-    return _sand_base(seed, SAND_PALETTE, 0xcfc58c, 0xe6dfb2)
-
-
-def red_sand_base(seed: int) -> Image.Image:
-    return _sand_base(seed, ["#be6621", "#b75f1d", "#c46c27", "#b25b1a", "#ca7430", "#bb6320"],
-                      0xa85415, 0xd07e3a)
-
-
-def soul_sand_base(seed: int) -> Image.Image:
-    return noise_texture(["#5c4433", "#54402f", "#634a37", "#4e3a2b", "#6a503d", "#584231"], seed=seed)
+def vanilla_texture(name: str) -> Image.Image:
+    """Load a vendored original vanilla block texture (``assets/vanilla_textures``)."""
+    path = _VANILLA_DIR / f"{name}.png"
+    if not path.is_file():
+        raise FileNotFoundError(f"vanilla base texture missing: {path}")
+    with Image.open(path) as im:
+        return im.convert("RGBA").copy()
 
 
 # ---------------------------------------------------------------------------
-# Compressed blocks: procedural base + ExU 1.7.10 TextureComprBlock algorithm
+# Compressed blocks: original vanilla texture + ExU 1.7.10 TextureComprBlock
 # ---------------------------------------------------------------------------
-_COMPRESSED_BASES = {
-    "cobblestone": lambda: cobblestone_base(1101),
-    "dirt": lambda: dirt_base(2301),
-    "gravel": lambda: gravel_base(3501),
-    "sand": lambda: sand_base(4701),
-}
+_COMPRESSED_BASES = ("cobblestone", "dirt", "gravel", "sand")
 
 
 def _exu_compress(img: Image.Image, level: int) -> Image.Image:
@@ -353,8 +272,9 @@ def _exu_compress(img: Image.Image, level: int) -> Image.Image:
 
 
 def compressed_texture(material: str, level: int) -> Image.Image:
-    base = _COMPRESSED_BASES[material]()
-    return _exu_compress(base, level)
+    if material not in _COMPRESSED_BASES:
+        raise KeyError(f"unknown compressed material: {material!r}")
+    return _exu_compress(vanilla_texture(material), level)
 
 
 # ---------------------------------------------------------------------------
@@ -464,82 +384,6 @@ def trader_carpet_texture(color: str, trapped: bool) -> Image.Image:
 
 
 # ---------------------------------------------------------------------------
-# Snad family (procedural, vanilla sand / red sand / soul sand look)
-# ---------------------------------------------------------------------------
-def _sprout(img: Image.Image, x: int, y: int, height: int, lean: int) -> None:
-    """Tiny green sprout growing up from (x, y) (bottom pixel)."""
-    leaf = rgba(0x6FCB4A)
-    dark = rgba(0x3F8A2C)
-    bright = rgba(0xA8E86A)
-    for i in range(height):
-        px = x + (lean if i >= height - 1 else 0)
-        py = y - i
-        put(img, px, py, dark if i == 0 else leaf)
-    top_y = y - height + 1
-    put(img, x + lean, top_y - 1, bright)
-    put(img, x + lean - 1, top_y, bright if lean <= 0 else leaf)
-    put(img, x + lean + 1, top_y, leaf)
-    put(img, x + lean, top_y, bright)
-
-
-def snad_texture() -> Image.Image:
-    img = sand_base(6101)
-    _sprout(img, 3, 12, 4, -1)
-    _sprout(img, 7, 10, 6, 1)
-    _sprout(img, 11, 13, 3, 1)
-    _sprout(img, 13, 11, 5, -1)
-    _sprout(img, 5, 9, 3, 0)
-    return img
-
-
-def red_snad_texture() -> Image.Image:
-    img = red_sand_base(6201)
-    _sprout(img, 2, 11, 4, 1)
-    _sprout(img, 6, 13, 3, -1)
-    _sprout(img, 9, 9, 6, 1)
-    _sprout(img, 12, 12, 4, -1)
-    _sprout(img, 14, 8, 3, 0)
-    return img
-
-
-def soul_snad_texture() -> Image.Image:
-    img = soul_sand_base(6301)
-    rng = random.Random(6302)
-    dark = rgba(0x33241a)
-    deeper = rgba(0x24180f)
-    rim = rgba(0x7d6553)
-
-    def hollow(x0: int, y0: int, x1: int, y1: int) -> None:
-        fill_rect(img, x0, y0, x1, y1, dark)
-        # lit lower / right rim of the pit, shadowed upper-left interior
-        for y in range(y0, y1 + 1):
-            put(img, x1 + 1, y, rim if y > y0 else rgba(0x6a5140))
-        for x in range(x0, x1 + 1):
-            put(img, x, y1 + 1, rim)
-        put(img, x0, y0, deeper)
-        put(img, x0 + 1, y0, deeper)
-        put(img, x0, y0 + 1, deeper)
-
-    # two wailing soul faces (hollow eyes + drooping mouths) like vanilla soul sand
-    hollow(2, 3, 3, 5)
-    hollow(6, 4, 7, 6)
-    hollow(4, 9, 5, 11)
-    put(img, 6, 11, dark)
-    hollow(10, 2, 11, 4)
-    hollow(13, 4, 14, 5)
-    hollow(11, 8, 12, 10)
-    put(img, 13, 10, dark)
-    put(img, 11, 11, dark)
-    # scattered darker grains + green snad sprouts pushing through
-    for _ in range(10):
-        put(img, rng.randrange(16), rng.randrange(16), dark)
-    _sprout(img, 1, 14, 3, 1)
-    _sprout(img, 8, 15, 4, -1)
-    _sprout(img, 15, 13, 3, 0)
-    return img
-
-
-# ---------------------------------------------------------------------------
 # TPS meter (not in ExU 1.7.10: procedural gauge on a dark redstone panel)
 # ---------------------------------------------------------------------------
 def tps_meter_texture() -> Image.Image:
@@ -587,3 +431,24 @@ def tps_meter_texture() -> Image.Image:
     fill_rect(img, 7, 7, 8, 8, rgba(0x22272e))
     put(img, 7, 7, rgba(0x6A7480))
     return img
+
+
+# ---------------------------------------------------------------------------
+# Cursed earth: original purple grass fringe as a transparent overlay
+# ---------------------------------------------------------------------------
+def cursed_earth_side_overlay() -> Image.Image:
+    """Extract the purple grass fringe from the original ExU side texture.
+
+    The dirt body is not baked in: the block model references the vanilla
+    ``minecraft:block/dirt`` texture directly and layers this overlay on top.
+    Grass pixels are the dark purple ones (green channel far below red/blue);
+    the brown dirt pixels keep the normal g/r ratio (~0.7) and stay transparent.
+    """
+    src = _load_exu("cursedearthside").convert("RGBA")
+    out = new_image(16, 16)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, _ = src.getpixel((x, y))
+            if g < r * 0.55 and b >= g * 0.9 and r + g + b < 260:
+                out.putpixel((x, y), (r, g, b, 255))
+    return out
