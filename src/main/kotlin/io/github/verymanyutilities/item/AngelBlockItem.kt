@@ -88,7 +88,7 @@ class AngelBlockItem(stack: ItemStack) : RebarItem(stack), InteractRebarItemHand
         }
         lastUseNanos[player.uniqueId] = now
 
-        val held = player.inventory.getItem(EquipmentSlot.HAND) ?: return
+        val held = player.inventory.getItem(EquipmentSlot.HAND)
         val settings = VmuConfig.angelBlock
         val maxDistance = if (player.isSneaking) settings.sneakReach else settings.reach
 

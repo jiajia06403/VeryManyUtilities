@@ -8,7 +8,7 @@ import io.papermc.paper.event.block.BlockBreakBlockEvent
 import io.papermc.paper.event.block.CompostItemEvent
 import io.papermc.paper.event.block.TargetHitEvent
 import com.destroystokyo.paper.event.block.BlockDestroyEvent
-import com.destroystokyo.paper.event.block.TNTPrimeEvent
+import org.bukkit.event.block.TNTPrimeEvent
 import org.bukkit.block.Block
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority

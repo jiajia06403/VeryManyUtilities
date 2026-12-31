@@ -182,8 +182,11 @@ object VmuKeys {
     val FARMING: NamespacedKey by lazy { key("farming") }
 
     // ---- 商人地毯（16 色 × 普通 / 陷阱）----
-    /** 商人地毯分类（研究 / 指南页 / 配置 key）。 */
+    /** 商人地毯分类（研究 / 指南页 key，与 lang 键一致；非配置文件名）。 */
     val TRADER_CARPETS: NamespacedKey by lazy { key("trader_carpets") }
+
+    /** 商人地毯设置文件 key，对应 `settings/trader_carpet.yml`。 */
+    val TRADER_CARPET_SETTINGS: NamespacedKey by lazy { key("trader_carpet") }
 
     /** 普通商人地毯：`trader_carpet_<color>`，color ∈ white / orange / ... / black。 */
     fun traderCarpet(color: String): NamespacedKey = key("trader_carpet_$color")

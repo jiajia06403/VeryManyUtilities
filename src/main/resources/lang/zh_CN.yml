@@ -390,7 +390,7 @@ item:
   trading_post:
     name: "贸易站"
     lore: |-
-      <arrow> 汇总半径 %radius% 格内所有原版村民的交易
+      <arrow> 汇总半径 %radius% 格内最多 %max_villagers% 名原版村民的交易
       <arrow> <insn>右击打开界面</insn>，点击条目即可远程交易
       <arrow> 交易次数、补货与价格折扣仍按原村民的规则计算
 
@@ -399,7 +399,7 @@ item:
     lore: |-
       <arrow> 能加速甘蔗、仙人掌、竹子和海带生长的沙子
       <arrow> 随机刻触发时额外推进 %growth_ticks% 次生长
-      <arrow> 甘蔗、仙人掌与海带最多可长到 %max_height% 格高
+      <arrow> 甘蔗、仙人掌与海带额外可长 %extra_height% 格（最高 %max_height% 格）
 
   red_snad:
     name: "红子沙"

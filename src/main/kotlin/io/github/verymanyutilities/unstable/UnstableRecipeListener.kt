@@ -2,6 +2,7 @@ package io.github.verymanyutilities.unstable
 
 import io.github.pylonmc.rebar.item.RebarItem
 import io.github.pylonmc.rebar.item.research.Research.Companion.canCraft
+import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VmuKeys
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
@@ -61,12 +62,14 @@ object UnstableRecipeListener : Listener {
 
             Action.NONE -> null to null
         }
-        // 手动覆盖结果后 Rebar 的低优先级研究校验不会再拦住，这里自行校验观众的研究解锁。
+        // 手动覆盖结果后 Rebar 的低优先级研究校验不会再拦住，这里自行校验产物注册状态与研究解锁。
         val rawResult = outcome.first
         val requiredResearch = outcome.second
         val viewer = event.viewers.filterIsInstance<Player>().firstOrNull()
         val result = rawResult?.takeIf {
-            requiredResearch == null || viewer == null || viewer.canCraft(requiredResearch, false)
+            requiredResearch == null ||
+                (RebarRegistry.ITEMS[requiredResearch] != null &&
+                    (viewer == null || viewer.canCraft(requiredResearch, false)))
         }
         event.inventory.result = result
     }

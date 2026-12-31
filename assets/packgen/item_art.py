@@ -34,6 +34,10 @@ luminance-remapped where a different item/state needs a distinct look:
 * ``kikoku``       - ExU 1.7.10 renders the Kikoku as a custom blade model with
   no flat 16x16 icon, so the original layered ``ethericsword`` sprite is
   recoloured to a cursed crimson/black ramp as its stand-in.
+* ``glass_cutter`` / ``trowel`` / ``drop_of_evil`` / ``cursed_lasso`` /
+  ``ender_shard`` - untouched ExU2 1.10.2 sprites (``glasscutter``, ``trowel``,
+  ``evil_drop``, ``dark_lasso``, ``endershard_1``); the dark lasso is ExU2's
+  own cursed-lasso sprite, visually distinct from the golden lasso.
 
 For the multi-layer items ExU's own ``IItemMultiTransparency`` renderer drew the
 base icon at full opacity and the ``*1`` overlay icon at 50 % opacity on top
@@ -330,6 +334,12 @@ ICONS: dict[str, Callable[[], Image.Image]] = {
     "reversing_hoe": lambda: _layered("temporalHoe", "temporalHoe1"),
     "etheric_sword": lambda: _layered("ethericsword", "ethericsword1"),
     "golden_lasso": lambda: _load_exu2("golden_lasso"),
+    # 0.2.0 newly ported ExU2 items (original sprites, untouched).
+    "glass_cutter": lambda: _load_exu2("glasscutter"),
+    "ender_shard": lambda: _load_exu2("endershard_1"),
+    "trowel": lambda: _load_exu2("trowel"),
+    "drop_of_evil": lambda: _load_exu2("evil_drop"),
+    "cursed_lasso": lambda: _load_exu2("dark_lasso"),
 }
 
 

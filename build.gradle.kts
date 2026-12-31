@@ -23,11 +23,12 @@ repositories {
 val rebarVersion = project.properties["rebar.version"] as String
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.+")
+    // 固定具体构建号，保证不同机器/CI 的编译结果可复现。
+    compileOnly("io.papermc.paper:paper-api:26.3.build.278-stable")
     compileOnly("io.github.pylonmc:rebar:$rebarVersion")
     // 版本由 kotlin("jvm") 插件提供。
     compileOnly(kotlin("stdlib"))
-    // Paper 服务端自带 Netty；这里只用于消音器的出站声音数据包拦截，不打进插件包。
+    // Paper 26.3.build.278-stable 自带 Netty 4.2.16.Final；这里只用于消音器的出站声音数据包拦截，不打进插件包。
     compileOnly("io.netty:netty-transport:4.2.16.Final")
 }
 

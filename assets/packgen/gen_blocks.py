@@ -35,7 +35,8 @@ original vanilla cobblestone / dirt / gravel / sand textures
 (``assets/vanilla_textures``).  Cursed earth references vanilla dirt directly
 and overlays only the purple grass fringe; snad blocks reference vanilla
 sand / red_sand / soul_sand directly (no custom textures).  Trader carpets and
-the TPS meter stay procedural in block_art.py.
+the TPS meter stay procedural in block_art.py.  The scanner uses ExU2's
+``interact_scanner`` / ``interact_side`` / ``interact_back`` sprites.
 
 Model conventions:
 * every block model carries an explicit ``display`` block: ``gui`` for the
@@ -456,6 +457,13 @@ def _build_misc(pack: common.Pack) -> None:
     base_tex = _save_tex(pack, "magnum_torch_base", block_art.exu_texture("magnumTorchBase"))
     top_tex = _save_tex(pack, "magnum_torch_top", block_art.exu_texture("magnumTorchTop"))
     _register(pack, "magnum_torch", _magnum_torch_model(torch_tex, base_tex, top_tex))
+
+    # --- scanner: ExU2 BlockAdvInteractor.Scanner (front eye on UP, back on DOWN) ---
+    scanner_side = _save_tex(pack, "scanner_side", block_art.exu2_texture("interact_side"))
+    scanner_front = _save_tex(pack, "scanner_front", block_art.exu2_texture("interact_scanner"))
+    scanner_back = _save_tex(pack, "scanner_back", block_art.exu2_texture("interact_back"))
+    _register(pack, "scanner", _cube_model(
+        scanner_side, scanner_front, scanner_back, particle=scanner_front))
 
 
 def _build_spikes(pack: common.Pack) -> None:

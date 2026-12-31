@@ -25,7 +25,7 @@ object TraderCarpetConfig {
     private const val DEFAULT_KILL_ON_TRAPPED = true
 
     private val section: ConfigSection? by lazy {
-        loadSettingsSection(VmuKeys.TRADER_CARPETS, "trader_carpet")
+        loadSettingsSection(VmuKeys.TRADER_CARPET_SETTINGS, "trader_carpet")
     }
 
     val settings: TraderCarpetSettings by lazy {

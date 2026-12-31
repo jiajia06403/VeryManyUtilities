@@ -198,7 +198,7 @@ object SigilRitualManager : Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onLootGenerate(event: LootGenerateEvent) {
-        val tableKey = event.lootTable?.key?.key ?: return
+        val tableKey = event.lootTable.key.key
         if (!tableKey.contains("dungeon") && !tableKey.contains("stronghold") &&
             !tableKey.contains("trial_chambers")
         ) return

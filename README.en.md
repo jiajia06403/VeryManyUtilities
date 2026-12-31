@@ -159,7 +159,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 | Farming (farming) | Snad, Red Snad, Soul Snad |
 | Environment Control (environment) | Sound Muffler, Rain Muffler (No Rain) |
 | Compressed Blocks (compressed) | All 32 compressed blocks |
-| Logistics (logistics) | Trash Can |
+| Logistics (logistics) | Trash Can, Trash Can (Fluids), Trash Can (Energy) |
 | Defense (defense) | 6 Spike types, Magnum Torch |
 | Cursed Earth (cursed) | Cursed Earth, Drop of Evil |
 | Castle Door (castle) | Castle Door Frame |
@@ -221,9 +221,9 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
   - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike `apex=...` and redstone clock `clock=<rate>` / `clock=disabled`) to models. Without the pack the texture entity stays invisible and the vanilla carrier block renders normally.
   - Spikes / Magnum Torch physical display entities and Castle Door's runtime `ITEM_MODEL` swap are unaffected; `castle_door_frame` is intentionally left vanilla.
-- **Coverage**: 86 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 97 item keys / 99 item states (the three Division Sigil states map to paper / clock / end crystal), 50 vanilla item definitions, 13 2D item icons. The newly ported Glass Cutter, Ender Shard, Trowel, Drop of Evil, Cursed Lasso and Scanner are not yet included in the pack and use vanilla carrier textures.
+- **Coverage**: 87 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 103 item keys / 105 item states (the three Division Sigil states map to paper / clock / end crystal), 55 vanilla item definitions, 18 2D item icons; includes the Glass Cutter, Ender Shard, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
 - **Texture provenance**:
-  - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
+  - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, cursed lasso, glass cutter, ender shard, trowel, drop of evil, scanner, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
   - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand textures (vendored under `assets/vanilla_textures/`) fed through ExU 1.7.10's own `TextureComprBlock` algorithm to produce levels 1–8.
   - Cursed earth: the model references `minecraft:block/dirt` directly for the dirt body and layers only the purple grass part on top (original cursed earth top texture on the top face, a transparent grass-fringe mask extracted from the original side texture on the sides).
   - Snad blocks ship no custom textures: their models reference the vanilla `sand` / `red_sand` / `soul_sand` textures directly.

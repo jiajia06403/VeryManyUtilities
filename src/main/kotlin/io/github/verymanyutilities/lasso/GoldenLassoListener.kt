@@ -102,7 +102,7 @@ object GoldenLassoListener : Listener {
         val click = event.click
         if (click != ClickType.LEFT && click != ClickType.RIGHT) return
         val cursor = event.cursor
-        if (cursor != null && !cursor.isEmpty) return
+        if (!cursor.isEmpty) return
         val player = event.whoClicked as? Player ?: return
 
         val give = result.clone()

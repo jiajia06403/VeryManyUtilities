@@ -30,6 +30,7 @@ import io.github.verymanyutilities.tradercarpet.TraderCarpet
 import io.github.verymanyutilities.tradercarpet.TraderCarpetManager
 import io.github.verymanyutilities.trading.TradingPost
 import org.bukkit.Material
+import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
 import java.util.Locale
 
@@ -60,6 +61,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         VmuEnabled.initialize()
 
         if (VmuEnabled.isEnabled(VmuKeys.ANGEL_BLOCK)) {
+            HandlerList.unregisterAll(AngelBlockBreakListener)
             server.pluginManager.registerEvents(AngelBlockBreakListener, this)
         }
         if (VmuEnabled.isEnabled(VmuKeys.SOUND_MUFFLER)) SoundMufflerManager.initialize(this)

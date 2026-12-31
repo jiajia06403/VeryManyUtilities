@@ -70,10 +70,10 @@ object VmuConfig {
             radius = section.get("radius", ConfigAdapter.DOUBLE, 8.0).coerceIn(0.5, 32.0),
             reduction = section.get("reduction", ConfigAdapter.DOUBLE, 0.99).coerceIn(0.0, 1.0),
             shape = runCatching {
-                SoundMufflerShape.valueOf(section.get("shape", ConfigAdapter.STRING, "cube").uppercase())
+                SoundMufflerShape.valueOf(section.get("shape", ConfigAdapter.STRING, "cube").uppercase(Locale.ROOT))
             }.getOrDefault(SoundMufflerShape.CUBE),
             falloff = runCatching {
-                SoundMufflerFalloff.valueOf(section.get("falloff", ConfigAdapter.STRING, "none").uppercase())
+                SoundMufflerFalloff.valueOf(section.get("falloff", ConfigAdapter.STRING, "none").uppercase(Locale.ROOT))
             }.getOrDefault(SoundMufflerFalloff.NONE),
         )
     }

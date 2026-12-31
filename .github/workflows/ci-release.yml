@@ -29,7 +29,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle.properties') }}
           restore-keys: |
             ${{ runner.os }}-gradle-
 
@@ -37,7 +37,8 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build with Gradle
-        run: ./gradlew shadowJar
+        # 用 tag 版本号覆盖 gradle.properties，保证产物名与 Release 附件匹配。
+        run: ./gradlew check shadowJar -Pversion="${GITHUB_REF#refs/tags/v}"
         env:
           GRADLE_OPTS: "-Xmx4G"
 
@@ -95,5 +96,6 @@ jobs:
             ${{ steps.changelog.outputs.changes }}
           draft: false
           prerelease: false
+          fail_on_unmatched_files: true
           files: |
             build/libs/VeryManyUtilities-${{ steps.extract_version.outputs.VERSION }}.jar

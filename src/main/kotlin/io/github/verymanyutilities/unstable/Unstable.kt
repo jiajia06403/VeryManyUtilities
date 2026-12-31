@@ -42,7 +42,12 @@ object Unstable {
 
         if (VmuEnabled.isEnabled(VmuKeys.DIVISION_SIGIL)) {
             SigilRitualManager.initialize(VeryManyUtilitiesAddon.instance)
-            UnstableRecipeListener.initialize(VeryManyUtilitiesAddon.instance)
+            // 只有至少一种徽章产物已注册时才启用动态合成监听器，避免禁用不稳定金属后产出无效物品。
+            if (VmuEnabled.isEnabled(VmuKeys.UNSTABLE_INGOT) ||
+                VmuEnabled.isEnabled(VmuKeys.UNSTABLE_NUGGET)
+            ) {
+                UnstableRecipeListener.initialize(VeryManyUtilitiesAddon.instance)
+            }
         }
         if (VmuEnabled.isEnabled(VmuKeys.UNSTABLE_INGOT)) {
             UnstableExplosionManager.initialize(VeryManyUtilitiesAddon.instance)

@@ -390,7 +390,7 @@ item:
   trading_post:
     name: "Trading Post"
     lore: |-
-      <arrow> Collects the trades of all vanilla villagers within %radius% blocks
+      <arrow> Collects the trades of up to %max_villagers% vanilla villagers within %radius% blocks
       <arrow> <insn>Right-click to open</insn>; click an entry to trade remotely
       <arrow> Trade uses, restocking and price discounts still follow the original villager's rules
 
@@ -399,7 +399,7 @@ item:
     lore: |-
       <arrow> Sand that speeds up Sugar Cane, Cactus, Bamboo and Kelp growth
       <arrow> Each random tick advances growth by %growth_ticks% extra steps
-      <arrow> Sugar Cane, Cactus and Kelp can grow up to %max_height% blocks tall
+      <arrow> Sugar Cane, Cactus and Kelp can grow %extra_height% blocks taller (up to %max_height% blocks)
 
   red_snad:
     name: "Red Snad"

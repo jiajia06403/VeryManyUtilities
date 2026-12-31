@@ -1,6 +1,8 @@
 package io.github.verymanyutilities.redstone
 
 import io.papermc.paper.block.TileStateInventoryHolder
+import io.papermc.paper.registry.RegistryAccess
+import io.papermc.paper.registry.RegistryKey
 import org.bukkit.block.Banner
 import org.bukkit.block.Beacon
 import org.bukkit.block.Beehive
@@ -109,7 +111,10 @@ internal fun appendBlockEntityState(sb: StringBuilder, state: BlockState) {
     if (state is Banner) {
         sb.append("|banner=").append(state.baseColor.name)
         for (pattern in state.patterns) {
-            sb.append(',').append(pattern.pattern?.key).append(':').append(pattern.color?.name)
+            // PatternType 的 key() / getKey() 在 Paper 26.3 已弃用，改用 RegistryAccess 获取 key。
+            sb.append(',')
+                .append(RegistryAccess.registryAccess().getRegistry(RegistryKey.BANNER_PATTERN).getKey(pattern.pattern))
+                .append(':').append(pattern.color.name)
         }
     }
     if (state is Beacon) {
