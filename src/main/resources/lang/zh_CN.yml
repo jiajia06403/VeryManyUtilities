@@ -225,6 +225,7 @@ item:
       <arrow> 黑暗中即使无人在附近也会快速刷怪
       <arrow> 向周围泥土与草方块蔓延
       <arrow> 亮度过高时会退化
+      <arrow> 上方被方块覆盖时会退化
 
   drop_of_evil:
     name: "邪恶点滴"

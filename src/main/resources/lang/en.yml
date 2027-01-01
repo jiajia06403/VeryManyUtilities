@@ -225,6 +225,7 @@ item:
       <arrow> Spawns mobs rapidly in darkness, even with no player nearby
       <arrow> Spreads to nearby dirt and grass
       <arrow> Decays when the light is too high
+      <arrow> Decays when covered by a block above
 
   drop_of_evil:
     name: "Drop of Evil"

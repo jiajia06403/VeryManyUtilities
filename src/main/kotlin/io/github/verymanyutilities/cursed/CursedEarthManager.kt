@@ -43,7 +43,9 @@ import kotlin.random.Random
  * - 黑暗（上方亮度不高于 [CursedEarthConfig.CursedEarthSettings.lightThreshold]）：
  *   - 无视玩家是否在附近，直接在方块上方生成生物；生成列表来自当前维度 + 群系的自然刷怪设定
  *     （反射读取 `NATURAL_MOB_SPAWNS`），不走原版自然刷怪条件，因此也无视光照/卓越火把禁刷范围；
- *   - 自动向周围的普通泥土与草方块蔓延（按原版随机刻抽样，每次随机刻按 `spread-chance` 判定）。
+ *   - 自动向周围的普通泥土与草方块蔓延（按原版随机刻抽样，每次随机刻按 `spread-chance` 判定），
+ *     且蔓延目标上方必须保持空旷。
+ * - 覆盖（上方有完整实心方块或液体）：与原版草方块一致，随机刻时退化回普通泥土。
  * - 光照（阳光/火把/其他光源）：
  *   - 停止刷怪并开始退化：对站在其上方的生物造成伤害、有几率在其上方点燃火焰，持续一段时间后变回普通泥土；
  *   - 火焰本身是光源，会继续照亮周边诅咒之土，加速整片区域消失。
@@ -282,9 +284,24 @@ object CursedEarthManager : Listener {
             return false
         }
         val above = block.getRelative(BlockFace.UP)
+        // 与原版草方块一致：上方被实体方块覆盖（或被液体淹没）时退化回普通泥土。
+        if (isCovered(above)) {
+            convertToDirt(block)
+            return false
+        }
         if (above.getLightLevel().toInt() > settings.lightThreshold) return false
         if (random.nextDouble() >= settings.spreadChance) return false
         return trySpread(world, block)
+    }
+
+    /**
+     * 方块上方是否已被"盖住"（判定标准与原版草方块退化一致）：
+     * 上方是不可替换的方块且为完整实心方块（遮挡光照）或液体时视为覆盖；
+     * 火把、台阶、玻璃等非完整/透明方块不算覆盖。
+     */
+    private fun isCovered(above: Block): Boolean {
+        if (above.isReplaceable) return false
+        return above.isLiquid || above.type.isOccluding
     }
 
     // ---- 光照退化 ----
@@ -392,6 +409,8 @@ object CursedEarthManager : Listener {
         // 与文案一致：仅向普通泥土与草方块蔓延。
         if (target.type != Material.DIRT && target.type != Material.GRASS_BLOCK) return false
         if (BlockStorage.isRebarBlock(target)) return false
+        // 蔓延目标上方同样需要保持空旷，否则放置后会被覆盖而立即退化。
+        if (isCovered(target.getRelative(BlockFace.UP))) return false
 
         val placed = runCatching {
             BlockStorage.placeBlock(target, VmuKeys.CURSED_EARTH)
