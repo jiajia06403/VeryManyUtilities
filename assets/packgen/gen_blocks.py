@@ -45,10 +45,11 @@ Model conventions:
 * every block model carries an explicit ``display`` block: ``gui`` for the
   inventory icon and ``fixed`` with scale 1, because Rebar renders the placed
   block through a FIXED ItemDisplay (the vanilla ``fixed`` scale of 0.5 would
-  only cover half the block).  Models whose height differs from 16 px need a
-  ``fixed`` translation of ``[0, 8, 0]`` (+8 px = +0.5 blocks) so the model
-  bottom aligns with the carrier block's bottom face -- carpets carry their
-  own display dict for this reason;
+  only cover half the block).  Rebar's FIXED ItemDisplay anchors model y=0 at
+  the carrier block's bottom face (``final_y = (model_y + fixed_ty) / 16``
+  block-relative), so ``fixed`` translation stays ``[0, 0, 0]`` for every
+  bottom-aligned model -- a ``[0, 8, 0]`` translation floated the model half a
+  block above the block when verified in game (26.3 / Rebar 0.49);
 * carpets are 16x16x1 elements (not full cubes);
 * trash cans are barrel-shaped: a shrunken body plus a protruding full-size
   lid (the physical carrier is a BARRIER, so the pack provides the whole look);
@@ -144,12 +145,13 @@ def _cube_model(side: str, top: str | None = None, bottom: str | None = None,
 def _carpet_model(tex: str) -> dict:
     """16x16x1 carpet element with explicit display transforms.
 
-    The element only spans y 0..1 (height != 16 px), and Rebar renders the
-    placed block through a FIXED ItemDisplay that maps
-    ``final_y = (model_y + fixed_translation_y) / 16 - 0.5`` -- without a
-    translation the thin carpet would sink half a block below the carrier and
-    be completely hidden by it.  The +8 px fixed translation lifts the model so
-    its bottom face sits exactly on the carrier block's bottom face.
+    The element only spans y 0..1 (height != 16 px).  Rebar renders the placed
+    block through a FIXED ItemDisplay anchored at the block's bottom face, i.e.
+    ``final_y = (model_y + fixed_translation_y) / 16`` relative to the carrier
+    block's bottom (verified in game on Minecraft 26.3 / Rebar 0.49: a
+    ``[0, 8, 0]`` translation floated the model half a block above the block).
+    With translation 0 the carpet's bottom face sits exactly on the carrier
+    block's bottom face.
     """
     full = [0, 0, 16, 16]
     edge = [0, 0, 16, 1]
@@ -175,12 +177,9 @@ def _carpet_model(tex: str) -> dict:
                 "east": face(edge, "east"),
             },
         }],
-        # own display dict (do NOT reuse BLOCK_DISPLAY: the fixed transform
-        # needs the +8 px translation described above; gui stays shared)
-        "display": {
-            "gui": GUI_DISPLAY,
-            "fixed": {"rotation": [0, 0, 0], "translation": [0, 8, 0], "scale": [1, 1, 1]},
-        },
+        # fixed translation must stay 0: Rebar's FIXED ItemDisplay anchors the
+        # model at the carrier block's bottom face (see docstring above)
+        "display": BLOCK_DISPLAY,
     }
 
 
