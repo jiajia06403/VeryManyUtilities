@@ -1,5 +1,5 @@
 # VeryManyUtilities 物品总开关
-# 每一项的 key 为开关名：多数与物品 Rebar 注册名一致，压缩方块按材料合并为 compressed_<type> 4 组，
+# 每一项的 key 为开关名：多数与物品 Rebar 注册名一致，压缩方块按材料合并为 compressed_<type> 5 组，
 # 商人地毯按普通 / 陷阱合并为 trader_carpet / trapped_trader_carpet 2 组；true = 启用，false = 禁用。
 # 无效键会在启动时告警并忽略；设为 false 后，启动时不注册对应物品、方块、配方、研究解锁与指南条目。
 # 修改后重启服务端生效；新增的默认项会自动补齐，不会覆盖已有设置。
@@ -14,6 +14,7 @@ compressed_cobblestone: true
 compressed_dirt: true
 compressed_gravel: true
 compressed_sand: true
+compressed_netherrack: true
 
 # ---- 垃圾桶 ----
 trash_can: true

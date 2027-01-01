@@ -33,8 +33,8 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 ### Compressed Blocks
 
-- **Compressed Blocks**: The 4 original ExU compressed block types (Cobblestone / Dirt / Gravel / Sand × compression levels 1–8, 32 in total, placeable). Listed in a dedicated "Compressed Blocks" category page in the guide.
-- With the resource pack, the appearance darkens monotonically with the compression level (radially darker towards the centre, borders keep the base material; changed to darkening per user request, not the original ExU brightening).
+- **Compressed Blocks**: The 5 ExU2 compressed block types (Cobblestone / Dirt / Gravel / Sand / Netherrack × compression levels 1–8, 40 in total, placeable). Listed in a dedicated "Compressed Blocks" category page in the guide.
+- With the resource pack, the appearance darkens monotonically with the compression level (the original ExU2 1.10.2 `SpriteCompressed` algorithm: radially darker towards the centre, with the border darkened twice as hard).
 - 9 items of one tier craft 1 of the next tier; 1 higher-tier item can be split back into 9 lower-tier items.
 
 ### Logistics
@@ -161,7 +161,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter / Scanner all use the vanill
 | Building (building) | Angel Block |
 | Farming (farming) | Snad, Red Snad, Soul Snad |
 | Environment Control (environment) | Sound Muffler, Rain Muffler (No Rain) |
-| Compressed Blocks (compressed) | All 32 compressed blocks |
+| Compressed Blocks (compressed) | All 40 compressed blocks |
 | Logistics (logistics) | Trash Can, Trash Can (Fluids), Trash Can (Energy) |
 | Defense (defense) | 6 Spike types, Magnum Torch |
 | Cursed Earth (cursed) | Cursed Earth, Drop of Evil |
@@ -188,7 +188,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 45 switches (covering all 103 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 46 switches (covering all 111 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.99), `falloff` (`none`, or `linear`) |
 | `rain_muffler.yml` | `radius` (64.0) |
@@ -224,10 +224,10 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
   - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike / scanner `apex=` / `facing=...` orientation and redstone clock `clock=on|disabled`) to models. Without the pack the texture entity stays invisible: most blocks still render as their vanilla carrier material; barrier-carrier blocks (spikes, Magnum Torch, trash cans) fall back to this plugin's vanilla-material display entities (matching the pack model's shape, visibility toggled per player based on each player's custom block texture setting — changes in the guide's "Resource Pack" settings page take effect within seconds).
   - The placed appearance of spikes, Magnum Torch and trash cans is provided by resource pack models (see the feature sections); they no longer use physical display entities. The castle door overlays a red / lime concentric-square badge on the carrier block via the `overlay=red|lime|none` texture property (lime while active, nothing while vanished); filled door items keep going through the filled block's own item definition and show the original block icon.
-- **Coverage**: 88 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 103 item keys / 105 item states (the three Division Sigil states map to paper / clock / end crystal), 54 vanilla item definitions, 17 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
+- **Coverage**: 96 placeable block keys (including 40 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 111 item keys / 113 item states (the three Division Sigil states map to paper / clock / end crystal), 54 vanilla item definitions, 17 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
 - **Texture provenance**:
   - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, cursed lasso, glass cutter, trowel, drop of evil, scanner, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
-  - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand textures (vendored under `assets/vanilla_textures/`) fed through ExU 1.7.10's own `TextureComprBlock` algorithm to produce levels 1–8 (the push direction is inverted to darkening per user request, not the original brightening).
+  - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand / netherrack textures (vendored under `assets/vanilla_textures/`) fed through ExU2 1.10.2's own `SpriteCompressed` algorithm to produce levels 1–8 (darkening, matching the original ExU2 look).
   - Cursed earth: the model references `minecraft:block/dirt` directly for the dirt body and layers only the purple grass part on top (original cursed earth top texture on the top face, a transparent grass-fringe mask extracted from the original side texture on the sides).
   - Snad blocks ship no custom textures: their models reference the vanilla `sand` / `red_sand` / `soul_sand` textures directly.
   - Redstone clock: uses ExU2's 20-frame animated face (`redstone_clock_on`) and static stopped face (`redstone_clock_off`). The block exposes the texture property `clock=<rate>` / `clock=disabled`; the pack generates per-rate frame timings (rates 2–100) so one full revolution lasts exactly the `2 × rate` game-tick period, and switches to the static face while disabled by an external signal.

@@ -32,10 +32,10 @@ unmodified from ``assets/exu_textures/blocks``; where Extra Utilities 2
 creative are dedicated ExU2 sprites), the trash can tops/bottoms and the
 redstone clock's 20-frame ``redstone_clock_on`` strip (cropped into one static
 texture per frame) + ``redstone_clock_off``.
-Compressed blocks reuse ExU 1.7.10's ``TextureComprBlock`` radial algorithm on
-the original vanilla cobblestone / dirt / gravel / sand textures
-(``assets/vanilla_textures``), but push pixels towards black instead of white
-per user request, so the levels darken monotonically (not the ExU original).  Cursed earth references vanilla dirt directly
+Compressed blocks are a faithful port of ExU2 1.10.2's ``SpriteCompressed``
+(radial darkening, ``br = 1 - n/8.5 + (0.5 - d)/2`` with doubled darkening on
+a thin border) applied to the original vanilla cobblestone / dirt / gravel /
+sand / netherrack textures (``assets/vanilla_textures``).  Cursed earth references vanilla dirt directly
 and overlays only the purple grass fringe; snad blocks reference vanilla
 sand / red_sand / soul_sand directly (no custom textures).  Trader carpets and
 the TPS meter stay procedural in block_art.py.  The scanner uses ExU2's
@@ -80,7 +80,7 @@ from .common import NAMESPACE
 GUI_DISPLAY = {"rotation": [30, 225, 0], "translation": [0, -0.5, 0], "scale": [0.625, 0.625, 0.625]}
 FIXED_DISPLAY = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
 BLOCK_DISPLAY = {"gui": GUI_DISPLAY, "fixed": FIXED_DISPLAY}
-COMPRESSED_MATERIALS = ("cobblestone", "dirt", "gravel", "sand")
+COMPRESSED_MATERIALS = ("cobblestone", "dirt", "gravel", "sand", "netherrack")
 COMPRESSED_LEVELS = range(1, 9)
 
 # type -> (ExU2 base texture, ExU2 side texture), relative to the ExU2

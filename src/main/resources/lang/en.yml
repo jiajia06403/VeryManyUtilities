@@ -164,6 +164,38 @@ item:
     name: "Octuple Compressed Sand"
     lore: "<arrow> Equivalent to 43,046,721 Sand"
 
+  compressed_netherrack_1:
+    name: "Compressed Netherrack"
+    lore: "<arrow> Equivalent to 9 Netherrack"
+
+  compressed_netherrack_2:
+    name: "Double Compressed Netherrack"
+    lore: "<arrow> Equivalent to 81 Netherrack"
+
+  compressed_netherrack_3:
+    name: "Triple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 729 Netherrack"
+
+  compressed_netherrack_4:
+    name: "Quadruple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 6,561 Netherrack"
+
+  compressed_netherrack_5:
+    name: "Quintuple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 59,049 Netherrack"
+
+  compressed_netherrack_6:
+    name: "Sextuple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 531,441 Netherrack"
+
+  compressed_netherrack_7:
+    name: "Septuple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 4,782,969 Netherrack"
+
+  compressed_netherrack_8:
+    name: "Octuple Compressed Netherrack"
+    lore: "<arrow> Equivalent to 43,046,721 Netherrack"
+
   trash_can:
     name: "Trash Can"
     lore: |-
@@ -754,6 +786,6 @@ guide:
     trader_carpets: "Trader Carpets"
   button:
     compressed:
-      lore: "<arrow> All 32 compressed blocks"
+      lore: "<arrow> All 40 compressed blocks"
     trader_carpets:
       lore: "<arrow> 16 colors x normal / trapped, 32 carpets in total"

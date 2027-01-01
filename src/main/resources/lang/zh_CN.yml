@@ -164,6 +164,38 @@ item:
     name: "八重压缩沙子"
     lore: "<arrow> 相当于 43,046,721 个沙子"
 
+  compressed_netherrack_1:
+    name: "压缩下界岩"
+    lore: "<arrow> 相当于 9 个下界岩"
+
+  compressed_netherrack_2:
+    name: "二重压缩下界岩"
+    lore: "<arrow> 相当于 81 个下界岩"
+
+  compressed_netherrack_3:
+    name: "三重压缩下界岩"
+    lore: "<arrow> 相当于 729 个下界岩"
+
+  compressed_netherrack_4:
+    name: "四重压缩下界岩"
+    lore: "<arrow> 相当于 6,561 个下界岩"
+
+  compressed_netherrack_5:
+    name: "五重压缩下界岩"
+    lore: "<arrow> 相当于 59,049 个下界岩"
+
+  compressed_netherrack_6:
+    name: "六重压缩下界岩"
+    lore: "<arrow> 相当于 531,441 个下界岩"
+
+  compressed_netherrack_7:
+    name: "七重压缩下界岩"
+    lore: "<arrow> 相当于 4,782,969 个下界岩"
+
+  compressed_netherrack_8:
+    name: "八重压缩下界岩"
+    lore: "<arrow> 相当于 43,046,721 个下界岩"
+
   trash_can:
     name: "垃圾桶"
     lore: |-
@@ -754,6 +786,6 @@ guide:
     trader_carpets: "商人地毯"
   button:
     compressed:
-      lore: "<arrow> 共 32 种压缩方块"
+      lore: "<arrow> 共 40 种压缩方块"
     trader_carpets:
       lore: "<arrow> 16 色商人地毯与陷阱变体，共 32 种"

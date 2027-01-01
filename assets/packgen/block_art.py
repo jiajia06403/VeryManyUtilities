@@ -14,12 +14,12 @@ Texture provenance
   sprites, the trash can tops/bottoms and the redstone clock's animated
   ``redstone_clock_on`` / static ``redstone_clock_off`` textures.
 * Compressed blocks: the 1.7.10 mod generated them at runtime from the vanilla
-  carrier texture (``com.rwtema.extrautils.texture.TextureComprBlock``);
-  ``compressed_texture`` reuses that algorithm's radial structure applied to
-  the original vanilla cobblestone / dirt / gravel / sand textures (vendored
-  in ``assets/vanilla_textures``, so the base pixels are the real vanilla art),
-  but pushes pixels towards black instead of white per user request, so the
-  compression levels darken monotonically (not the original ExU look).
+  carrier texture; ``compressed_texture`` is a faithful port of **Extra
+  Utilities 2 1.10.2's** ``SpriteCompressed`` (radial darkening, verified
+  against the official rwtema/Extra-Utilities-2-Source repository) applied to
+  the original vanilla cobblestone / dirt / gravel / sand / netherrack
+  textures (vendored in ``assets/vanilla_textures``, so the base pixels are
+  the real vanilla art).
 * Cursed earth: the model references the vanilla ``minecraft:block/dirt``
   texture directly for the dirt body; ``cursed_earth_side_overlay`` extracts
   only the purple grass fringe of the original cursed earth side texture so it
@@ -234,52 +234,59 @@ def vanilla_texture(name: str) -> Image.Image:
 
 
 # ---------------------------------------------------------------------------
-# Compressed blocks: original vanilla texture + ExU 1.7.10 TextureComprBlock
+# Compressed blocks: original vanilla texture + ExU2 1.10.2 SpriteCompressed
 # ---------------------------------------------------------------------------
-_COMPRESSED_BASES = ("cobblestone", "dirt", "gravel", "sand")
+_COMPRESSED_BASES = ("cobblestone", "dirt", "gravel", "sand", "netherrack")
+
+# ExU2 scales the darkening strength by ``sqrt(levels * 8) + 0.5`` (cobblestone
+# with 8 levels -> 8.5).  VMU gives every material the full 1..8 chain, so all
+# of them use the cobblestone scale to keep the eight levels distinguishable.
+_COMPRESSED_MAX_N = math.sqrt(8 * 8) + 0.5
 
 
-def _exu_compress(img: Image.Image, level: int) -> Image.Image:
-    """Compressed-block texture, level ``n`` = 1..8 (per user request: darkens).
+def _exu2_compress(img: Image.Image, level: int, max_n: float = _COMPRESSED_MAX_N) -> Image.Image:
+    """Compressed-block texture, level ``n`` = 1..8 (original ExU2 look).
 
-    The radial structure follows ExU 1.7.10's ``TextureComprBlock`` port, but
-    the push direction is inverted: instead of driving the centre towards
-    white (the original ExU behaviour), each pixel is pushed towards black by
-    ``n/8.5`` scaled by the radial falloff ``d``, so levels get monotonically
-    darker with a clearly darker level-8 core while the border keeps the
-    carrier material (the ``db`` / ``rb`` / ``k`` edge protection is kept).
-    Note: this is intentionally *not* the original ExU look.
+    Faithful port of ExU2 1.10.2's ``com.rwtema.extrautils2.textures
+    .SpriteCompressed`` (verified against the official
+    rwtema/Extra-Utilities-2-Source repository): a radial brightness factor
+    ``br = 1 - n/max_n + (0.5 - d) / 2`` (``d`` = euclidean distance from the
+    centre, normalised coordinates) is multiplied onto the vanilla texture, so
+    levels darken monotonically from a moderately dark core to a nearly black
+    level 8; pixels within ``border = (2 + n / max_n / 2) / 32`` of any edge
+    are darkened twice as hard (``br *= 0.5``).  ``br`` is clamped to 1 and
+    the channel values use Java's ``Math.round`` (half-up) before clamping to
+    0..255, matching the original output pixel for pixel.
     """
     n = level
-    nh = n / 8.5
-    rb = 1.0 - (2 + n) / 32.0
+    border = (2 + n / max_n / 2) / 32.0
     src = img.convert("RGBA").load()
     out = new_image(16, 16)
     dst = out.load()
-    for y in range(16):
-        for x in range(16):
-            r, g, b, _ = src[x, y]
-            r, g, b = r / 255.0, g / 255.0, b / 255.0
-            dx = 2.0 * x / 15.0 - 1.0
-            dy = 2.0 * y / 15.0 - 1.0
-            db = max(abs(dx), abs(dy))
-            db = max(db, math.sqrt(dx * dx + dy * dy) / 1.4)
-            d = 1.0 - db + 1.0 - nh
-            k = 1.0
-            if db > rb:
-                k = 0.7 + 0.1 * (db - rb) / (1.0 - rb)
-            d = _clamp(d * k * k, 0.0, 1.0)
-            r = r * (1.0 - nh * d)
-            g = g * (1.0 - nh * d)
-            b = b * (1.0 - nh * d)
-            dst[x, y] = (int(r * 255), int(g * 255), int(b * 255), 255)
+    for py in range(16):
+        for px in range(16):
+            x = px / 15.0
+            y = py / 15.0
+            r, g, b, _ = src[px, py]
+            d = math.sqrt((x - 0.5) ** 2 + (y - 0.5) ** 2)
+            br = 1.0 - n / max_n + (0.5 - d) / 2.0
+            br = min(br, 1.0)
+            if x <= border or y < border or (1.0 - x) <= border or (1.0 - y) <= border:
+                br *= 0.5
+
+            def channel(c: int) -> int:
+                # Java MathHelper.clamp(Math.round(c * br), 0, 255)
+                v = math.floor(c * br + 0.5)
+                return _clamp(int(v), 0, 255)
+
+            dst[px, py] = (channel(r), channel(g), channel(b), 255)
     return out
 
 
 def compressed_texture(material: str, level: int) -> Image.Image:
     if material not in _COMPRESSED_BASES:
         raise KeyError(f"unknown compressed material: {material!r}")
-    return _exu_compress(vanilla_texture(material), level)
+    return _exu2_compress(vanilla_texture(material), level)
 
 
 # ---------------------------------------------------------------------------

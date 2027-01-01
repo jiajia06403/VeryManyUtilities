@@ -12,7 +12,7 @@ import org.bukkit.Material
 import org.bukkit.NamespacedKey
 
 /**
- * 压缩方块材料类型（原始 ExU 1.7.10 的 Compressed Blocks：圆石、泥土、沙砾、沙子）。
+ * 压缩方块材料类型（ExU2 1.10.2 的 Compressed Blocks：圆石、泥土、沙砾、沙子、下界岩）。
  *
  * @property id 物品 key 中间的材料段：`compressed_<id>_<tier>`，同时用于语言 key。
  * @property material 方块与物品的材质；Rebar 要求可放置物品与目标方块材质一致。
@@ -27,6 +27,7 @@ internal enum class CompressedType(
     DIRT("dirt", Material.DIRT, Material.DIRT),
     GRAVEL("gravel", Material.GRAVEL, Material.GRAVEL),
     SAND("sand", Material.SAND, Material.SAND),
+    NETHERRACK("netherrack", Material.NETHERRACK, Material.NETHERRACK),
     ;
 
     /** `compressed_<id>_<tier>`。 */
@@ -34,7 +35,7 @@ internal enum class CompressedType(
 }
 
 /**
- * 压缩方块模块入口：4 种材料 × 8 级压缩 = 32 个可放置的 Rebar 物品/方块，
+ * 压缩方块模块入口：5 种材料 × 8 级压缩 = 40 个可放置的 Rebar 物品/方块，
  * 外加升压/降压配方、研究解锁与指南页。
  */
 object CompressedBlocks {
@@ -42,7 +43,7 @@ object CompressedBlocks {
     /** 压缩等级：1 = Compressed，…，8 = Octuple Compressed。 */
     internal val TIERS = 1..8
 
-    /** 32 个压缩物品的 key（按材料、等级升序）。 */
+    /** 40 个压缩物品的 key（按材料、等级升序）。 */
     internal fun allKeys(): List<NamespacedKey> =
         CompressedType.entries.flatMap { type -> TIERS.map { tier -> type.key(tier) } }
 
@@ -94,7 +95,7 @@ object CompressedBlocks {
             unlocks = registered,
         )
 
-        // 32 个压缩方块统一收进根页上的「压缩方块」分类子页，避免撑爆平铺页。
+        // 40 个压缩方块统一收进根页上的「压缩方块」分类子页，避免撑爆平铺页。
         val guidePage = VmuGuide.addCategory(VmuKeys.COMPRESSED, CompressedType.COBBLESTONE.key(1))
         for (key in registered) VmuGuide.addItem(key, guidePage)
     }
