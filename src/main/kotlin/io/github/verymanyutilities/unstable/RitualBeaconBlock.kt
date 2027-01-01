@@ -51,7 +51,7 @@ class RitualBeaconBlock(
     override fun getDropItem(context: BlockBreakContext): ItemStack? =
         if (context.normallyDrops) ItemStack.of(Material.BEACON) else null
 
-    override fun getPickItem(player: Player): ItemStack = ItemStack.of(Material.BEACON)
+    override fun getPickItem(player: Player, includeData: Boolean): ItemStack = ItemStack.of(Material.BEACON)
 
     companion object {
         const val LABEL_NORTH_CHEST = "north_chest"

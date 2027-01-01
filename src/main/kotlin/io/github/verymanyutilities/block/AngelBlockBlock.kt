@@ -34,8 +34,8 @@ class AngelBlockBlock(
         BlockCreateContext.Default(block = block),
     )
 
-    override fun getPickItem(player: Player): ItemStack? =
-        defaultItem?.createNewItemStack() ?: super.getPickItem(player)
+    override fun getPickItem(player: Player, includeData: Boolean): ItemStack? =
+        defaultItem?.createNewItemStack() ?: super.getPickItem(player, includeData)
 }
 
 /**

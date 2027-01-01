@@ -177,8 +177,8 @@ class CastleDoorBlock(
     override fun getDropItem(context: BlockBreakContext): ItemStack? =
         CastleDoorVariants.stack(fillMaterial) ?: super.getDropItem(context)
 
-    override fun getPickItem(player: Player): ItemStack? =
-        CastleDoorVariants.stack(fillMaterial) ?: super.getPickItem(player)
+    override fun getPickItem(player: Player, includeData: Boolean): ItemStack? =
+        CastleDoorVariants.stack(fillMaterial) ?: super.getPickItem(player, includeData)
 
     override fun getWaila(player: Player): WailaDisplay? =
         WailaDisplay.of(
