@@ -4,6 +4,7 @@ import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.pylonmc.rebar.block.context.BlockBreakContext
 import io.github.pylonmc.rebar.block.context.BlockCreateContext
 import io.github.pylonmc.rebar.block.interfaces.CargoRebarBlock
+import io.github.pylonmc.rebar.block.interfaces.EntityHolderRebarBlock
 import io.github.pylonmc.rebar.block.interfaces.InteractRebarBlockHandler
 import io.github.pylonmc.rebar.block.interfaces.VirtualInventoryRebarBlock
 import io.github.pylonmc.rebar.event.api.annotation.MultiHandler
@@ -12,8 +13,10 @@ import io.github.pylonmc.rebar.logistics.LogisticGroupType
 import io.github.pylonmc.rebar.logistics.slot.LogisticSlot
 import io.github.pylonmc.rebar.util.IMMEDIATE_FACES
 import io.github.verymanyutilities.VeryManyUtilitiesAddon
+import io.github.verymanyutilities.util.ResourcePackFallbackHolder
 import org.bukkit.Bukkit
 import org.bukkit.GameMode
+import org.bukkit.Material
 import org.bukkit.Particle
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
@@ -36,6 +39,11 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
  *   `VirtualInventoryRebarBlock` 的搬运实现（物品写进去后下一 tick 清空）。
  * - 实现 [InteractRebarBlockHandler]，玩家手持物品右键时销毁主手的整组物品。
  *
+ * 外观：物理载体为屏障（[TrashCan.CARRIER]），可见外观分两套互斥呈现——
+ * 使用资源包自定义方块贴图的玩家看到资源包的立体桶形模型；其余玩家看到
+ * [TrashCanDisplays] 的原版材质回退展示实体（桶身 + 桶盖），可见性由
+ * [io.github.verymanyutilities.util.ResourcePackFallbacks] 逐玩家切换。
+ *
  * Rebar 生命周期说明（对照 `CargoRebarBlock` / `LogisticRebarBlock` 与 `BlockStorage`）：
  * - 放置流程：create 构造 → 写入 BlockStorage → `RebarBlockPlaceEvent`
  *   （`CargoRebarBlock.onPlace` 在 HIGH 优先级连接相邻货运方块/管道）→ `postInitialise()`。
@@ -48,7 +56,8 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
  *   注意 `LogisticRebarBlock` 的物流组不写入 PDC，每次加载都要重新创建，所以不能放在 load 构造里，
  *   而是放在同时覆盖放置与加载两种路径的 `postInitialise()` 中。
  */
-class TrashCanBlock : RebarBlock, CargoRebarBlock, VirtualInventoryRebarBlock, InteractRebarBlockHandler {
+class TrashCanBlock : RebarBlock, CargoRebarBlock, VirtualInventoryRebarBlock, InteractRebarBlockHandler,
+    EntityHolderRebarBlock, ResourcePackFallbackHolder {
 
     /**
      * 给只认 [VirtualInventoryRebarBlock] 的搬运实现用的标准 1 格库存。
@@ -73,11 +82,21 @@ class TrashCanBlock : RebarBlock, CargoRebarBlock, VirtualInventoryRebarBlock, I
             addCargoLogisticGroup(face, INPUT_GROUP)
         }
         cargoTransferRate = CARGO_TRANSFER_RATE
+        TrashCanDisplays.ensureDisplays(this, FALLBACK_LID_MATERIAL)
     }
 
     /** 加载构造函数：货运面配置由 [CargoRebarBlock] 在反序列化事件中从 PDC 恢复。 */
     @Suppress("unused")
     constructor(block: Block, pdc: PersistentDataContainer) : super(block, pdc)
+
+    override fun postLoad() {
+        // 旧版本垃圾桶的物理载体是铁块，先归一化为屏障，再补齐回退展示实体并切换可见性。
+        TrashCanDisplays.normalizeCarrier(this)
+        TrashCanDisplays.ensureDisplays(this, FALLBACK_LID_MATERIAL)
+        applyFallbackVisibility()
+    }
+
+    override fun fallbackDisplayEntities() = TrashCanDisplays.fallbackDisplays(this)
 
     private fun scheduleCompatClear() {
         if (compatClearScheduled) return
@@ -188,5 +207,8 @@ class TrashCanBlock : RebarBlock, CargoRebarBlock, VirtualInventoryRebarBlock, I
 
         /** 每个 cargo tick 最多输出物品数；垃圾桶只接收不输出，设置一个常规值即可。 */
         const val CARGO_TRANSFER_RATE = 64
+
+        /** 回退展示实体桶盖材质（普通垃圾桶：铁块，与物品的 item_model 回退材质一致）。 */
+        val FALLBACK_LID_MATERIAL: Material = Material.IRON_BLOCK
     }
 }

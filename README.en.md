@@ -45,12 +45,12 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
   - Recipe: Iron Ingot ×8 + Water Bucket ×1
 - **Trash Can (Energy)**: Accepts power on all six faces; absorbs and destroys excess network power (priority as a consumer).
   - Recipe: Iron Ingot ×8 + Block of Redstone ×1
-- Appearance (resource pack): a 3D barrel model (inset body + protruding lid); the items / fluids / energy variants are told apart by lid colour. The physical carrier is a barrier block, so placed trash cans are invisible without the resource pack (item appearance is unaffected and still shows the iron block / cyan concrete / redstone block models).
+- Appearance: a 3D barrel model (inset body + protruding lid); the items / fluids / energy variants are told apart by lid colour. The physical carrier is a barrier block. Players with custom block textures enabled see the textured pack model; everyone else sees vanilla-material fallback display entities (barrel body + variant-coloured lid). The two appearances are toggled per player and never overlap (item appearance is unaffected and still shows the iron block / cyan concrete / redstone block models).
 
 ### Defense
 
 - **Spikes**: The 6 ExU types (Wood / Stone / Iron / Gold / Diamond / Creative). Can be placed on floors, walls, and ceilings; the tip always faces the clicked face.
-- Appearance (resource pack): placed spikes are shown by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); the physical block is a barrier, so placed spikes are invisible without the resource pack.
+- Appearance: placed spikes are shown to players with custom block textures enabled by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); everyone else sees vanilla-material fallback display entities (base plate + 8 shrinking cone layers, matching the pack model's shape). The two appearances are toggled per player and never overlap. The physical block is a barrier.
   - Traits: Wood spikes only reduce health to 1 and never kill; Stone / Iron spikes clear XP on kill; Gold spikes do not clear XP; Diamond spikes drop player-kill-only loot; Creative spikes kill instantly with no drops and cannot be broken in Survival.
   - Recipe (3 swords + 3 materials + 1 block → 4 spikes):
     | Type | Sword | Material | Base Block |
@@ -62,7 +62,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
     | Diamond | Diamond Sword | Diamond | Block of Diamond |
     | Creative | — | — | No recipe |
 - **Magnum Torch**: Prevents natural mob spawning centered on itself within a horizontal radius of 64 blocks and a vertical radius of 32 blocks, regardless of light level. Only blocks natural spawning; does not affect spawners, spawn eggs, raids, or Cursed Earth. Can only be placed on top of a block.
-  - Appearance (resource pack): placed torches use the pack's 1.4-block-tall torch model (uniform width, base flush with the block bottom, matching the item icon); the physical block is a barrier, so placed torches are invisible without the resource pack.
+  - Appearance: placed torches use the pack's 1.4-block-tall torch model (uniform width, base flush with the block bottom, matching the item icon) for players with custom block textures enabled; everyone else sees an upscaled vanilla-torch fallback display entity (4px-wide shaft, 1.4 blocks tall). The two appearances are toggled per player and never overlap. The physical block is a barrier.
   - Recipe: Potion of Regeneration ×1 + Diamond ×1 + Potion of Healing ×1 + Gold Ingot ×4 + Any Log ×2 → ×1
 
 ### Cursed Earth
@@ -222,7 +222,7 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
 - **Install**: drop the zip into the client's `resourcepacks/` and enable it; no server changes needed.
 - **How it works**:
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
-  - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike / scanner `apex=` / `facing=...` orientation and redstone clock `clock=on|disabled`) to models. Without the pack the texture entity stays invisible: most blocks still render as their vanilla carrier material, but blocks whose carrier is a barrier (spikes, Magnum Torch, trash cans) become invisible when placed.
+  - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike / scanner `apex=` / `facing=...` orientation and redstone clock `clock=on|disabled`) to models. Without the pack the texture entity stays invisible: most blocks still render as their vanilla carrier material; barrier-carrier blocks (spikes, Magnum Torch, trash cans) fall back to this plugin's vanilla-material display entities (matching the pack model's shape, visibility toggled per player based on each player's custom block texture setting — changes in the guide's "Resource Pack" settings page take effect within seconds).
   - The placed appearance of spikes, Magnum Torch and trash cans is provided by resource pack models (see the feature sections); they no longer use physical display entities. The castle door overlays a red / lime concentric-square badge on the carrier block via the `overlay=red|lime|none` texture property (lime while active, nothing while vanished); filled door items keep going through the filled block's own item definition and show the original block icon.
 - **Coverage**: 88 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 103 item keys / 105 item states (the three Division Sigil states map to paper / clock / end crystal), 54 vanilla item definitions, 17 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
 - **Texture provenance**:

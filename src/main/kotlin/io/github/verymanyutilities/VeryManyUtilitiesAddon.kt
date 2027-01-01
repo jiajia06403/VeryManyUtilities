@@ -29,6 +29,7 @@ import io.github.verymanyutilities.tpsmeter.TpsMeter
 import io.github.verymanyutilities.tradercarpet.TraderCarpet
 import io.github.verymanyutilities.tradercarpet.TraderCarpetManager
 import io.github.verymanyutilities.trading.TradingPost
+import io.github.verymanyutilities.util.ResourcePackFallbacks
 import org.bukkit.Material
 import org.bukkit.event.HandlerList
 import org.bukkit.plugin.java.JavaPlugin
@@ -136,9 +137,13 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
 
         // 商人地毯：16 色普通 / 陷阱变体，以及商人生成重定向管理器。
         TraderCarpet.initialize()
+
+        // 屏障载体方块（锥刺 / 卓越火炬 / 垃圾桶）的回退展示实体可见性协调器。
+        ResourcePackFallbacks.initialize()
     }
 
     override fun onDisable() {
+        ResourcePackFallbacks.shutdown()
         LegacyDataMigration.shutdown()
         SoundMufflerManager.shutdown()
         RainMufflerManager.shutdown()
