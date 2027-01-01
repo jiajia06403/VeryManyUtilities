@@ -110,7 +110,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 ### Redstone
 
-The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block as their physical carrier (they look like targets), while the Scanner uses the vanilla Observer. BUD / Advanced BUD / Redstone Clock emit strength-15 pulses; the TPS Meter outputs a 0–15 signal based on TPS.
+The BUD / Advanced BUD / Redstone Clock / TPS Meter / Scanner all use the vanilla Target Block as their physical carrier (they look like targets). BUD / Advanced BUD / Redstone Clock emit strength-15 pulses; the TPS Meter outputs a 0–15 signal based on TPS.
 
 - **Block Update Detector**: Immediately outputs a strength-15 redstone pulse when an adjacent block changes (default 1 game tick; further changes during the pulse refresh its duration). After the pulse it cools down for 3 game ticks; changes during cooldown fire the moment cooldown ends (all in game ticks, 20 game ticks = 1 second). Event-driven; detects crop growth, bone meal, signs, and extended change sources such as furnaces / brewing stands / composters / farmland / cauldrons. Adjacent Block Update Detectors ignore each other.
   - Recipe: Stone ×4 + Redstone Dust ×1 + Sticky Piston ×1 + Redstone Torch ×1 (`SRS / SPS / STS`)
@@ -120,7 +120,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
   - Recipe: Stone ×4 + Redstone Torch ×1 + Redstone Dust ×2 (`RSR / STS / RSR`)
 - **TPS Meter**: Ported from Utilitarian's TPS Meter. Every 100 game ticks (5 seconds), computes TPS from Paper's rolling average of the last 100 ticks and emits `floor(15 * TPS / 20)` strength on all six faces (15 at 20 TPS, 0 at 0 TPS). Paper API does not expose per-dimension tick times, so the server-wide rolling window is used (same sample length and refresh interval as the original).
   - Recipe: Comparator ×4 + Obsidian ×1 (` C  / CVC /  C `)
-- **Scanner**: When the block adjacent to its front face (the face looking at the player when placed, with the "face") matches the configured target block, it emits a strength-15 redstone signal from its back face (the face with the redstone dot); otherwise it outputs nothing (directional output from the back only). With the resource pack, the whole block model rotates with the Observer's `facing`, so the front "face" always points at the face clicked when placing (without the pack the vanilla Observer shows).
+- **Scanner**: When the block adjacent to its front face (the red "face") matches the configured target block, it emits a strength-15 redstone signal on **all six faces**; otherwise it outputs nothing. The front face places like a vanilla observer: it points along the player's look direction when placed (away from the player, toward the scanned block), and the back face (the redstone dot) faces the player. With the resource pack, the whole block model rotates with the exposed `facing` property (without the pack the vanilla Target Block shows).
   - Sneak + right-click the front face holding a block item: set that block as the target (not consumed or placed); sneak + empty-hand right-click the front face: clear the target; empty-hand right-click (not sneaking): show the current target on the action bar.
   - Recipe: Dropper ×1 + Redstone Dust ×1 + Spider Eye ×1 (shapeless)
 
@@ -177,7 +177,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 - Not implemented: paint brushes, generators, pipes; items that heavily rely on client-side implementation; Sonar Goggles, Glowing Glass / pure-color light screens, Building Wand, Ethereal Glass.
 - The Watering Can is implemented by Pylon and is not included in this addon.
 - Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; tool recipes require every metal slot to hold the same ingot type (all Unstable Ingots for the normal version, all Mobius Ingots for the upgraded version; mixing is not handled).
-- Redstone devices: BUD / Advanced BUD / Redstone Clock / TPS Meter use vanilla Target Blocks, and the Scanner uses the vanilla Observer as its base appearance; the Scanner is changed as requested to "detect the configured block at the front → output redstone from the back" (the original emits to the front).
+- Redstone devices: BUD / Advanced BUD / Redstone Clock / TPS Meter / Scanner all use the vanilla Target Block as their base; the Scanner is changed as requested to "detect the configured block at the front → output redstone on all six faces" (the original emits to the front) and its placement follows the vanilla Observer (detecting face along the look direction).
 - The Drop of Evil does not implement the original "Re-formation spawner" feature.
 
 ## Configuration

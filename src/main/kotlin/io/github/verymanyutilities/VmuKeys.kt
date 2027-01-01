@@ -121,6 +121,9 @@ object VmuKeys {
     /** 扫描仪当前设定的目标方块（BLOCK_ID 字符串，如 `minecraft:stone`）。 */
     val SCANNER_TARGET: NamespacedKey by lazy { key("scanner_target") }
 
+    /** 扫描仪正面（检测面）朝向（BlockFace 枚举名，如 `UP`；标靶载体无朝向属性，需自行持久化）。 */
+    val SCANNER_FACING: NamespacedKey by lazy { key("scanner_facing") }
+
     /** 红石分类（研究 / 指南页 key）。 */
     val REDSTONE: NamespacedKey by lazy { key("redstone") }
 

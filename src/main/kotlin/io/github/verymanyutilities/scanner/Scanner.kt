@@ -17,8 +17,10 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
 /**
  * 扫描仪（Scanner，ExU2 `BlockAdvInteractor.Scanner` / `TileScanner`）模块入口。
  *
- * 物理载体为原版观察者（`Material.OBSERVER`）：正面 = 检测面（`FACING`），背面 = 红石输出面。
- * 行为与方向性输出实现见 [ScannerBlock] 与 [ScannerListener]。
+ * 物理载体为原版标靶（`Material.TARGET`，与 BUD / 红石钟 / TPS 计量器一致）：
+ * 正面（检测面）朝向在放置时按原版侦测器的规则确定（视线方向）并持久化在方块 PDC，
+ * 输出时把标靶 `power` 写为 15，六个方向同时发射弱充能。
+ * 行为与朝向实现见 [ScannerBlock]。
  *
  * 配方（ExU2 1.10.2 `XU2Entries#blockScanner`，无序）：投掷器 ×1 + 红石粉 ×1 + 蜘蛛眼 ×1。
  * 研究与指南由主控统一接入红石分类（redstone）。
@@ -26,7 +28,7 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
 object Scanner {
 
     /** 物品与方块材质必须一致（Rebar 的放置校验）。 */
-    private val MATERIAL: Material = Material.OBSERVER
+    private val MATERIAL: Material = Material.TARGET
 
     fun initialize() {
         if (!VmuEnabled.isEnabled(VmuKeys.SCANNER)) return
@@ -38,7 +40,6 @@ object Scanner {
         RebarBlock.register(ScannerBlock::class.java, MATERIAL, VmuKeys.SCANNER)
 
         registerRecipe()
-        ScannerListener.initialize(VeryManyUtilitiesAddon.instance)
     }
 
     /** 无序配方：投掷器 + 红石粉 + 蜘蛛眼 → 扫描仪。 */

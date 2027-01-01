@@ -13,8 +13,8 @@ entity builds its item's custom_model_data as:
     strings[1:] = "<state property>=<value>" from getBlockTextureProperties()
 
 so plain blocks register a model id, while SpikesBlock (custom ``apex=up/down/
-north/south/east/west``) and the scanner (the vanilla OBSERVER carrier's
-``facing`` state property) register nested selects on custom_model_data index 1.
+north/south/east/west``) and the scanner (custom ``facing=...`` texture
+property) register nested selects on custom_model_data index 1.
 Model ids used by gen_items and therefore fixed by this module:
 
     verymanyutilities:block/<key>               full cube / carpet / torch etc.
@@ -451,10 +451,11 @@ def _trash_can_model(side: str, top: str, bottom: str) -> dict:
 def _facing_selector(base_model_id: str, prop: str) -> dict:
     """Nested select on custom_model_data index 1 over a facing-like property.
 
-    Used by the scanner: the vanilla OBSERVER carrier's ``facing`` state
-    property is merged into the custom_model_data strings by Rebar, and each
-    case picks the matching rotation wrapper written next to the base model.
-    Unknown / missing values fall back to the unrotated base model (up).
+    Used by the scanner: the scanner block exposes a custom ``facing`` texture
+    property (declared with an inflated value count of 20 so it sorts ahead of
+    the TARGET carrier's ``power`` state property and lands on CMD index 1),
+    and each case picks the matching rotation wrapper written next to the base
+    model.  Unknown / missing values fall back to the unrotated base model (up).
     """
     cases = [
         {"when": f"{prop}={face}", "model": common.model_ref(f"{base_model_id}_facing_{face}")}
@@ -535,14 +536,16 @@ def _build_misc(pack: common.Pack) -> None:
     _register(pack, "magnum_torch", _magnum_torch_model(torch_tex, base_tex, top_tex))
 
     # --- scanner: ExU2 BlockAdvInteractor.Scanner (front eye on UP, back on
-    # DOWN).  The physical carrier is a vanilla OBSERVER, and Rebar merges its
-    # vanilla ``facing`` state property (6 values -> CMD index 1) into the
-    # custom_model_data, so the pack ships six facing wrappers around the base
-    # cube that only override display.fixed.rotation (same rotation map as the
-    # spike apexes: rotX(-90) turns the model's +Y eye face towards north,
-    # rotZ(-90) towards east).  The front eye texture sits on the base model's
-    # up face, which matches the OBSERVER semantics: facing = the face the
-    # player clicked while placing.
+    # DOWN).  The physical carrier is a vanilla TARGET (shared with the other
+    # redstone devices; power 0/15 drives the six-face redstone output), and
+    # the scanner block exposes a custom ``facing`` texture property (values
+    # up/down/north/south/east/west, declared count 20 to sort ahead of the
+    # carrier's power=16 and occupy CMD index 1), so the pack ships six facing
+    # wrappers around the base cube that only override display.fixed.rotation
+    # (same rotation map as the spike apexes: rotX(-90) turns the model's +Y
+    # eye face towards north, rotZ(-90) towards east).  The front eye texture
+    # sits on the base model's up face; facing = the vanilla-observer-style
+    # look direction at placement (the red "face" points away from the player).
     scanner_side = _save_tex(pack, "scanner_side", block_art.exu2_texture("interact_side"))
     scanner_front = _save_tex(pack, "scanner_front", block_art.exu2_texture("interact_scanner"))
     scanner_back = _save_tex(pack, "scanner_back", block_art.exu2_texture("interact_back"))

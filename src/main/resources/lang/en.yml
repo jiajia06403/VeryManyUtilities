@@ -348,8 +348,8 @@ item:
   scanner:
     name: "Scanner"
     lore: |-
-      <arrow> Emits a level-15 redstone signal from its back while the block in front matches the configured target
-      <arrow> The front face is the one facing you when placed (the "face" side); the back face is the redstone output (the "dot" side)
+      <arrow> Emits a level-15 redstone signal on all six faces while the block in front matches the configured target
+      <arrow> The front face (the "face" side) places like a vanilla observer: it points along your look direction at the scanned block; the back shows the redstone dot
       <arrow> <insn>Sneak + right-click the front face</insn> while holding a block to set it as the target (the item is not consumed)
       <arrow> <insn>Sneak + right-click the front face with an empty hand</insn> to clear the target
       <arrow> Right-click with an empty hand to view the current target
