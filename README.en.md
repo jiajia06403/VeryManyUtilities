@@ -62,7 +62,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
     | Diamond | Diamond Sword | Diamond | Block of Diamond |
     | Creative | — | — | No recipe |
 - **Magnum Torch**: Prevents natural mob spawning centered on itself within a horizontal radius of 64 blocks and a vertical radius of 32 blocks, regardless of light level. Only blocks natural spawning; does not affect spawners, spawn eggs, raids, or Cursed Earth. Can only be placed on top of a block.
-  - Appearance: placed torches use the pack's 1.4-block-tall torch model (uniform width, base flush with the block bottom, matching the item icon) for players with custom block textures enabled; everyone else sees an upscaled vanilla-torch fallback display entity (4px-wide shaft, 1.4 blocks tall). The two appearances are toggled per player and never overlap. The physical block is a barrier.
+  - Appearance: placed torches use the pack's full-block-height torch model (uniform 4 px width, glowing head, no base pedestal, matching the original ExU render) for players with custom block textures enabled; everyone else sees an upscaled vanilla-torch fallback display entity (4px-wide shaft, 1 block tall). The two appearances are toggled per player and never overlap. The physical block is a barrier.
   - Recipe: Potion of Regeneration ×1 + Diamond ×1 + Potion of Healing ×1 + Gold Ingot ×4 + Any Log ×2 → ×1
 
 ### Cursed Earth

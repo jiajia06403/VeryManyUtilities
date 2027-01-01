@@ -47,8 +47,8 @@ Model conventions:
   block through a FIXED ItemDisplay (the vanilla ``fixed`` scale of 0.5 would
   only cover half the block).  Models whose height differs from 16 px need a
   ``fixed`` translation of ``[0, 8, 0]`` (+8 px = +0.5 blocks) so the model
-  bottom aligns with the carrier block's bottom face -- carpets and the magnum
-  torch each carry their own display dict for this reason;
+  bottom aligns with the carrier block's bottom face -- carpets carry their
+  own display dict for this reason;
 * carpets are 16x16x1 elements (not full cubes);
 * trash cans are barrel-shaped: a shrunken body plus a protruding full-size
   lid (the physical carrier is a BARRIER, so the pack provides the whole look);
@@ -57,9 +57,10 @@ Model conventions:
   one wrapper model per apex direction that only overrides ``display.fixed``;
 * the scanner base cube has one wrapper per OBSERVER ``facing`` value that
   only overrides ``display.fixed.rotation`` (the eye face sits on ``up``);
-* the magnum torch is a tall (22.4 px = 1.4 blocks) torch of uniform 4 px
-  width (handle and flame head equally wide) made from the original
-  magnumTorch / magnumTorchBase / magnumTorchTop textures;
+* the magnum torch is a full-block-height (16 px) torch of uniform 4 px width
+  made from the original magnumTorch / magnumTorchBase / magnumTorchTop
+  textures, matching the original ExU 1.7.10 render (a single slender column
+  with a glowing head, no base pedestal and no oversized flame);
 * ``castle_door_frame`` is a synthetic item icon: a plain iron cube element
   plus a slightly inflated overlay element carrying the red concentric badge;
   the placed block selects ``castle_door/overlay_red`` / ``overlay_lime`` /
@@ -78,17 +79,6 @@ from .common import NAMESPACE
 GUI_DISPLAY = {"rotation": [30, 225, 0], "translation": [0, -0.5, 0], "scale": [0.625, 0.625, 0.625]}
 FIXED_DISPLAY = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
 BLOCK_DISPLAY = {"gui": GUI_DISPLAY, "fixed": FIXED_DISPLAY}
-# The magnum torch is 1.4 blocks tall, so its GUI icon uses a smaller scale.
-# Placed model: the torch spans model y 0..22.4 px, but Rebar's FIXED ItemDisplay
-# maps model_y = (y + fixed_translation_y)/16 - 0.5, so a model that starts at
-# y=0 with height != 16 would sink half a block below the carrier.  The +8 px
-# fixed translation lifts it so the base aligns with the block's bottom face and
-# the flame tops out at 1.4 blocks.
-TORCH_DISPLAY = {
-    "gui": {"rotation": [30, 225, 0], "translation": [0, -0.15, 0], "scale": [0.5, 0.5, 0.5]},
-    "fixed": {"rotation": [0, 0, 0], "translation": [0, 8, 0], "scale": [1, 1, 1]},
-}
-
 COMPRESSED_MATERIALS = ("cobblestone", "dirt", "gravel", "sand")
 COMPRESSED_LEVELS = range(1, 9)
 
@@ -195,48 +185,35 @@ def _carpet_model(tex: str) -> dict:
 
 
 def _magnum_torch_model(torch_tex: str, base_tex: str, top_tex: str) -> dict:
-    """Upright 1.4-block torch built from the original ExU magnum torch textures.
+    """Upright torch built from the original ExU magnum torch textures.
 
-    The original textures are 4 px wide sprites centred in a 16x16 PNG
-    (magnumTorch: 4x16 column; magnumTorchBase / magnumTorchTop: 4x4 cubes), so
-    every face samples the matching sub-rectangle of the original sprite.
-    Total height 22.4 px = 1.4 blocks, bottom on y=0, centred on the block.
+    Follows the original Extra Utilities 1.7.10 Magnum Torch render: a single
+    uniform 4 px wide column spanning the full carrier block (16 px tall, no
+    base pedestal and no oversized flame cube).  The four side faces sample
+    the full column sprite (magnumTorch.png rows 0..16: glowing head, bright
+    ring, gold bands, dark wood shaft); the top face shows the glowing
+    magnumTorchTop sprite and the bottom face the magnumTorchBase sprite.
     """
-    cube_uv = [6, 6, 10, 10]
-
-    def tex_cube_faces(tex_ref: str, uv: list[int], skip: tuple[str, ...] = ()) -> dict:
-        faces = {}
-        for name in ("down", "up", "north", "south", "east", "west"):
-            if name not in skip:
-                faces[name] = {"uv": uv, "texture": tex_ref}
-        return faces
+    column_uv = [6, 0, 10, 16]
+    cap_uv = [6, 6, 10, 10]
 
     return {
         "parent": "minecraft:block/block",
-        "textures": {"particle": top_tex, "torch": torch_tex, "base": base_tex, "top": top_tex},
+        "textures": {"particle": torch_tex, "torch": torch_tex, "base": base_tex, "top": top_tex},
         "elements": [
-            {   # wooden base cube (6x4x6 px), bottom on y=0
-                "from": [5, 0, 5], "to": [11, 4, 11],
-                "faces": tex_cube_faces("#base", cube_uv),
-            },
-            {   # 4x4 px torch column, rows 4..16 of magnumTorch.png (1:1 pixels)
-                "from": [6, 4, 6], "to": [10, 16, 10],
+            {
+                "from": [6, 0, 6], "to": [10, 16, 10],
                 "faces": {
-                    "north": {"uv": [6, 4, 10, 16], "texture": "#torch"},
-                    "south": {"uv": [6, 4, 10, 16], "texture": "#torch"},
-                    "east": {"uv": [6, 4, 10, 16], "texture": "#torch"},
-                    "west": {"uv": [6, 4, 10, 16], "texture": "#torch"},
-                    # top ring shows the golden band row of the column sprite
-                    "up": {"uv": [6, 5, 10, 6], "texture": "#torch"},
+                    "north": {"uv": column_uv, "texture": "#torch"},
+                    "south": {"uv": column_uv, "texture": "#torch"},
+                    "east": {"uv": column_uv, "texture": "#torch"},
+                    "west": {"uv": column_uv, "texture": "#torch"},
+                    "up": {"uv": cap_uv, "texture": "#top"},
+                    "down": {"uv": cap_uv, "texture": "#base"},
                 },
             },
-            {   # glowing flame head, same 4 px width as the handle (uniform
-                # column top to bottom), 6.4 px tall -> top at y=22.4
-                "from": [6, 16, 6], "to": [10, 22.4, 10],
-                "faces": tex_cube_faces("#top", cube_uv, skip=("down",)),
-            },
         ],
-        "display": TORCH_DISPLAY,
+        "display": BLOCK_DISPLAY,
     }
 
 
@@ -551,7 +528,7 @@ def _build_misc(pack: common.Pack) -> None:
     ):
         _register(pack, key, _cube_all_model(vanilla_tex))
 
-    # --- magnum torch: original sprite textures in a 1.4-block torch model --
+    # --- magnum torch: original sprite textures in a full-block-height column
     torch_tex = _save_tex(pack, "magnum_torch", block_art.exu_texture("magnumTorch"))
     base_tex = _save_tex(pack, "magnum_torch_base", block_art.exu_texture("magnumTorchBase"))
     top_tex = _save_tex(pack, "magnum_torch_top", block_art.exu_texture("magnumTorchTop"))
