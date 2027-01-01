@@ -378,15 +378,7 @@ item:
     name: "Glass Cutter"
     lore: |-
       <arrow> Harvests glass blocks intact (glass, stained glass, tinted glass, panes, etc.)
-      <arrow> Craft with an <insn>Ender Pearl</insn> (shapeless) to cut it into 8 Ender Shards
       <arrow> Not consumed when cutting; each cut costs 1 of its 250 durability
-
-  ender_shard:
-    name: "Ender Shard"
-    lore: |-
-      <arrow> A shard cut from an Ender Pearl with a Glass Cutter
-      <arrow> Used to craft Resonating Redstone Crystals and other ender items
-      <arrow> Stacks up to 8
   trading_post:
     name: "Trading Post"
     lore: |-

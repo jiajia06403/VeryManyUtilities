@@ -143,7 +143,6 @@ object VmuKeys {
     val GOLDEN_LASSO: NamespacedKey by lazy { key("golden_lasso") }
     val CURSED_LASSO: NamespacedKey by lazy { key("cursed_lasso") }
     val GLASS_CUTTER: NamespacedKey by lazy { key("glass_cutter") }
-    val ENDER_SHARD: NamespacedKey by lazy { key("ender_shard") }
     val TROWEL: NamespacedKey by lazy { key("trowel") }
 
     /** 被诅咒套索释放过的生物标记（BYTE 1），之后不能再被诅咒套索捕捉。 */

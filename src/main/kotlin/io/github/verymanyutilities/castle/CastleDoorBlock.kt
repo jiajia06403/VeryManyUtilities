@@ -38,15 +38,22 @@ import org.bukkit.persistence.PersistentDataType
  * - 填入的方块材质由 [fillMaterial] 持久化：可见时物理方块直接切换为该完整方块，
  *   空框架则显示 [CastleDoorVariants.FRAME_MATERIAL]。
  *
+ * 客户端外观（资源包）：通过 [getBlockTextureProperties] 暴露 `overlay` 自定义贴图属性，
+ * 资源包据此在载体方块（铁块或填充方块）表面叠加一层中央「同心方块」图案：
+ * - `overlay=red`：静止的框架 / 填充门（红色同心方块，参考暮色森林消失方块中心图案）；
+ * - `overlay=lime`：已激活（含相邻连锁激活），图案变为黄绿色（暮色森林消失方块色）；
+ * - `overlay=none`：完全消失期间，不渲染任何图案（物理方块为结构空位）。
+ * `overlay` 声明的可能取值数为 [OVERLAY_TEXTURE_VARIANTS]（100）：贴图属性按可能取值数
+ * 降序排序，声明 100 可保证它恒占 custom_model_data index 1，不会被原版载体方块
+ * 状态属性（如朝向、轴向等）挤到其他下标。状态变化时调用 [refreshBlockTextureItem]
+ * 刷新展示实体的物品组件；未安装资源包时该属性无效果，仍显示原版载体方块。
+ *
  * 具体调度与相邻传播由 [CastleDoorManager] 统一处理。
  */
 class CastleDoorBlock(
     block: Block,
     context: BlockCreateContext,
 ) : RebarBlock(block, context), InteractRebarBlockHandler, EntityHolderRebarBlock {
-
-    /** 只使用原版方块材质，不需要 Rebar 的自定义方块贴图实体。 */
-    override var disableBlockTextureEntity = true
 
     /** 填入的完整方块；null 表示空框架。 */
     internal var fillMaterial: Material? = CastleDoorVariants.fillOf(context.item)
@@ -72,6 +79,24 @@ class CastleDoorBlock(
 
     /** 对应暮色森林的 `vanished` 状态。 */
     internal var vanished: Boolean = false
+
+    /**
+     * 向资源包暴露当前外观状态（见类注释）：静止=red，已激活=lime，消失=none。
+     * second 为声明的可能取值数（[OVERLAY_TEXTURE_VARIANTS]），用于压过载体方块
+     * 原版状态属性、保证 `overlay` 恒占 custom_model_data index 1。
+     */
+    override fun getBlockTextureProperties(): MutableMap<String, Pair<String, Int>> {
+        val properties = super.getBlockTextureProperties()
+        properties[OVERLAY_TEXTURE_PROPERTY] = overlayTextureValue() to OVERLAY_TEXTURE_VARIANTS
+        return properties
+    }
+
+    /** 当前外观对应的 `overlay` 贴图属性值。 */
+    private fun overlayTextureValue(): String = when {
+        vanished -> OVERLAY_TEXTURE_NONE
+        active -> OVERLAY_TEXTURE_LIME
+        else -> OVERLAY_TEXTURE_RED
+    }
 
     /**
      * 下一次状态切换的世界刻（`world.gameTime`，世界总游戏刻）；-1 表示当前没有待处理的切换。
@@ -193,5 +218,27 @@ class CastleDoorBlock(
 
         /** 消失标记的缩放比例。 */
         private const val MARKER_SCALE = 0.125
+
+        /** 资源包外观属性名（custom_model_data nested select index 1）。 */
+        const val OVERLAY_TEXTURE_PROPERTY = "overlay"
+
+        /** [OVERLAY_TEXTURE_PROPERTY]：静止框架 / 填充门（红色同心方块图案）。 */
+        const val OVERLAY_TEXTURE_RED = "red"
+
+        /** [OVERLAY_TEXTURE_PROPERTY]：已激活（黄绿色同心方块图案）。 */
+        const val OVERLAY_TEXTURE_LIME = "lime"
+
+        /** [OVERLAY_TEXTURE_PROPERTY]：完全消失期间（不渲染图案）。 */
+        const val OVERLAY_TEXTURE_NONE = "none"
+
+        /**
+         * [OVERLAY_TEXTURE_PROPERTY] 的声明可能取值数。
+         *
+         * 实际取值只有 red / lime / none 三种，但贴图属性按「可能取值数降序」排序后
+         * 依次占据 custom_model_data index 1、2…；载体方块是任意完整方块，其原版状态
+         * 属性（朝向、轴向等）取值数不定，声明 100（参考 RedstoneClockBlock 的做法）
+         * 可保证 overlay 恒排 index 1。
+         */
+        const val OVERLAY_TEXTURE_VARIANTS = 100
     }
 }

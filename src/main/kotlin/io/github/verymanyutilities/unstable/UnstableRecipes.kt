@@ -17,7 +17,10 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
  * 分割徽章 / 不稳定金属相关配方。
  *
  * - `I / S / D`：铁锭 + 分割徽章(不消耗) + 钻石 → 不稳定金属锭 / 莫比乌斯锭（动态结果，见 [UnstableRecipeListener]）；
- * - `G / S / D`：金粒 + 分割徽章(不消耗) + 钻石 → 不稳定金属粒（安全路线），9 粒 → 稳定锭；
+ * - `G / S / D`：金粒 + 分割徽章(不消耗) + 钻石 → 不稳定金属粒（安全路线）；
+ * - `NNN / NNN / NNN`：不稳定金属粒 ×9 → 莫比乌斯锭（安全路线的"稳定锭"，见 [NUGGET_TO_INGOT_RECIPE]）。
+ *   这也是指南 / 配方书中莫比乌斯锭能查看配方的原因——莫比乌斯锭此前没有以它为结果的注册配方，
+ *   仅作为工具变体的原料出现；本条静态配方注册后即可在配方书中按结果反查。
  * - 5 件工具的配方见 [Unstable]。
  *
  * Rebar 0.48 起 `ShapedRebarRecipe` 自动生成的 Bukkit 配方对非原版 `ItemChoice` 使用
@@ -34,10 +37,11 @@ object UnstableRecipes {
 
     const val METAL_RECIPE = "sigil_metal"
     const val NUGGET_RECIPE = "sigil_nugget"
+    const val NUGGET_TO_INGOT_RECIPE = "sigil_nugget_to_ingot"
 
     fun initialize() {
-        val sigil = sigilChoice() ?: return
-        registerSigilMetalRecipes(sigil)
+        registerSigilMetalRecipes()
+        registerNuggetToIngotRecipe()
     }
 
     private fun sigilChoice(): ItemChoice? {
@@ -49,7 +53,8 @@ object UnstableRecipes {
     private fun vanilla(material: Material): ItemChoice =
         ItemChoice.builder().addFuzzy(ItemTypeWrapper.Vanilla(material)).build()
 
-    private fun registerSigilMetalRecipes(sigil: ItemChoice) {
+    private fun registerSigilMetalRecipes() {
+        val sigil = sigilChoice() ?: return
         // 铁锭 / 钻石固定，中间为不消耗的分割徽章；结果由监听器按徽章状态重算。
         // 两条配方各自检查产物是否已注册，互不影响。
         RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT]?.createNewItemStack()?.let { ingot ->
@@ -80,6 +85,28 @@ object UnstableRecipes {
                 ),
             )
         }
+    }
+
+    /**
+     * 9 粒不稳定金属粒 → 1 个莫比乌斯锭（文件头注释的"9 粒 → 稳定锭"）。
+     *
+     * 与徽章系列配方不同，这是一条完全静态的配方：不经过分割徽章、无动态结果，
+     * 因此不会被 [UnstableRecipeListener]（只匹配"徽章在中间列"的 3 行 1 列形状）影响。
+     * 产物直接用 [UnstableMetals.mobiusIngot] 构造的带组件成品，与注册模板一致。
+     */
+    private fun registerNuggetToIngotRecipe() {
+        val nuggetSchema = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET] ?: return
+        // 莫比乌斯锭被 enabled.yml 关闭时跳过整条配方（产物未注册，配方书会拿到无效物品）。
+        if (RebarRegistry.ITEMS[VmuKeys.MOBIUS_INGOT] == null) return
+        val nugget = ItemChoice.builder().addFuzzy(ItemTypeWrapper(nuggetSchema)).build()
+        addShaped(
+            NUGGET_TO_INGOT_RECIPE,
+            UnstableMetals.mobiusIngot(),
+            CraftingRecipeShape.of(
+                mutableMapOf<Char, ItemChoice?>('N' to nugget),
+                mutableListOf("NNN", "NNN", "NNN"),
+            ),
+        )
     }
 
     private fun addShaped(

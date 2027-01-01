@@ -98,7 +98,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
 
         // 工具：黄金套索（配方依赖天使方块与不稳定金属锭，故放在 Unstable 之后）。
         GoldenLasso.initialize()
-        // 玻璃切割刀 / 末影碎片、瓦刀、诅咒套索（诅咒套索配方依赖黄金套索与邪恶点滴）。
+        // 玻璃切割刀、瓦刀、诅咒套索（诅咒套索配方依赖黄金套索与邪恶点滴）。
         GlassCutter.initialize()
         Trowel.initialize()
         CursedLasso.initialize()
@@ -111,14 +111,12 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
                 VmuKeys.GOLDEN_LASSO,
                 VmuKeys.CURSED_LASSO,
                 VmuKeys.GLASS_CUTTER,
-                VmuKeys.ENDER_SHARD,
                 VmuKeys.TROWEL,
             ),
         )
         VmuGuide.addItem(VmuKeys.GOLDEN_LASSO)
         VmuGuide.addItem(VmuKeys.CURSED_LASSO)
         VmuGuide.addItem(VmuKeys.GLASS_CUTTER)
-        VmuGuide.addItem(VmuKeys.ENDER_SHARD)
         VmuGuide.addItem(VmuKeys.TROWEL)
 
         // 诅咒分类：诅咒之土 + 邪恶点滴（任一被禁用时只解锁已注册项）。

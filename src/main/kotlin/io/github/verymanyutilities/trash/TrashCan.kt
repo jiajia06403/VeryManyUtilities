@@ -11,6 +11,7 @@ import io.github.verymanyutilities.VmuEnabled
 import io.github.verymanyutilities.VmuGuide
 import io.github.verymanyutilities.VmuKeys
 import io.github.verymanyutilities.VmuResearch
+import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
 import org.bukkit.inventory.ShapedRecipe
@@ -18,24 +19,34 @@ import org.bukkit.inventory.ShapedRecipe
 /**
  * 垃圾桶模块入口：注册物品、方块、配方、研究分类与指南页。
  *
+ * 外观（资源包化，与锥刺 / 卓越火炬同一方案）：
+ * - 物理载体统一为 [Material.BARRIER]（物品与方块材质一致满足 Rebar 的放置校验）；
+ * - 放置后的外观是资源包的立体桶形模型（桶身内缩 + 凸出桶盖，三种变体以桶盖颜色区分）；
+ * - **未安装资源包时放置后的垃圾桶不可见**（BARRIER 没有默认外观）——这是资源包化方案的取舍；
+ * - 物品外观不受影响：通过 `item_model` 组件回退为原材质模型（铁块 / 青色混凝土 / 红石块），
+ *   装了资源包时自动变成对应的桶形图标。
+ *
  * 注册顺序与插件约定一致：物品 → 方块 → 配方 → 研究 → 指南。
  */
 object TrashCan {
 
-    /** 物品与方块材质必须一致（Rebar 的放置校验）。 */
-    private val MATERIAL: Material = Material.IRON_BLOCK
-    private val FLUID_MATERIAL: Material = Material.CYAN_CONCRETE
-    private val ENERGY_MATERIAL: Material = Material.REDSTONE_BLOCK
+    /** 物理载体材质（物品与方块必须一致，Rebar 的放置校验）：统一为屏障。 */
+    private val CARRIER: Material = Material.BARRIER
+
+    /** 物品 `item_model` 回退材质（未装资源包时的物品外观）：铁块 / 青色混凝土 / 红石块。 */
+    private val ITEM_MODEL: Material = Material.IRON_BLOCK
+    private val ITEM_MODEL_FLUID: Material = Material.CYAN_CONCRETE
+    private val ITEM_MODEL_ENERGY: Material = Material.REDSTONE_BLOCK
 
     fun initialize() {
-        registerOne(TrashCanItem::class.java, VmuKeys.TRASH_CAN, MATERIAL) {
-            RebarBlock.register(TrashCanBlock::class.java, MATERIAL, it)
+        registerOne(TrashCanItem::class.java, VmuKeys.TRASH_CAN, ITEM_MODEL) {
+            RebarBlock.register(TrashCanBlock::class.java, CARRIER, it)
         }
-        registerOne(TrashCanFluidItem::class.java, VmuKeys.TRASH_CAN_FLUID, FLUID_MATERIAL) {
-            RebarBlock.register(TrashCanFluidBlock::class.java, FLUID_MATERIAL, it)
+        registerOne(TrashCanFluidItem::class.java, VmuKeys.TRASH_CAN_FLUID, ITEM_MODEL_FLUID) {
+            RebarBlock.register(TrashCanFluidBlock::class.java, CARRIER, it)
         }
-        registerOne(TrashCanEnergyItem::class.java, VmuKeys.TRASH_CAN_ENERGY, ENERGY_MATERIAL) {
-            RebarBlock.register(TrashCanEnergyBlock::class.java, ENERGY_MATERIAL, it)
+        registerOne(TrashCanEnergyItem::class.java, VmuKeys.TRASH_CAN_ENERGY, ITEM_MODEL_ENERGY) {
+            RebarBlock.register(TrashCanEnergyBlock::class.java, CARRIER, it)
         }
 
         registerRecipe()
@@ -46,11 +57,16 @@ object TrashCan {
     private fun registerOne(
         itemClass: Class<out RebarItem>,
         key: NamespacedKey,
-        material: Material,
+        itemModelMaterial: Material,
         registerBlock: (NamespacedKey) -> Unit,
     ) {
         if (!VmuEnabled.isEnabled(key)) return
-        RebarItem.register(itemClass, ItemStackBuilder.rebar(material, key).build()).withBlock(key)
+        RebarItem.register(
+            itemClass,
+            ItemStackBuilder.rebar(CARRIER, key)
+                .set(DataComponentTypes.ITEM_MODEL, itemModelMaterial.key)
+                .build(),
+        ).withBlock(key)
         registerBlock(key)
     }
 
@@ -78,7 +94,7 @@ object TrashCan {
     private fun registerResearch() {
         VmuResearch.register(
             VmuKeys.LOGISTICS,
-            icon = MATERIAL,
+            icon = ITEM_MODEL,
             cost = 25,
             unlocks = listOf(VmuKeys.TRASH_CAN, VmuKeys.TRASH_CAN_FLUID, VmuKeys.TRASH_CAN_ENERGY),
         )

@@ -47,7 +47,10 @@ import kotlin.random.Random
  *   短于轮询间隔的瞬时脉冲也可能被漏检。
  *
  * 门开关时不生成粒子；消失期间由 [CastleDoorBlock] 在原位显示一个
- * 0.125 倍大小的黄绿色染色玻璃展示实体。消失中的门会把物理方块临时设为结构空位，
+ * 0.125 倍大小的黄绿色染色玻璃展示实体。外观（资源包 overlay 贴图属性）由
+ * [CastleDoorBlock.getBlockTextureProperties] 决定：静止时叠加红色同心方块图案、
+ * 激活期间变为黄绿色、完全消失时不渲染；每次状态切换都会调用
+ * [CastleDoorBlock.refreshBlockTextureItem] 刷新展示实体。消失中的门会把物理方块临时设为结构空位，
  * 块数据仍留在 Rebar 的 [BlockStorage] 中；状态与绝对切换时刻（`world.gameTime`，
  * 即世界总游戏刻，不受 `doDaylightCycle` / 时钟暂停影响）
  * 持久化在方块 PDC 里，区块卸载 / 重启后继续恢复。
@@ -149,6 +152,9 @@ object CastleDoorManager : Listener {
 
     private fun register(door: CastleDoorBlock, checkRedstoneNow: Boolean) {
         normalizePhysicalState(door)
+        // 让资源包外观（overlay 贴图属性）与当前状态保持一致：区块加载 / 重启恢复 / 热启用后，
+        // 展示实体的物品组件可能与 PDC 恢复出的状态不同步，这里补一次刷新。
+        door.refreshBlockTextureItem()
         if (door.vanished) {
             door.showVanishedMarker()
         } else {
@@ -189,6 +195,8 @@ object CastleDoorManager : Listener {
     internal fun tryActivate(door: CastleDoorBlock): Boolean {
         if (door.vanished || door.active) return false
         door.active = true
+        // 外观切换为黄绿色同心方块图案（overlay=lime）。
+        door.refreshBlockTextureItem()
         scheduleTransition(door, door.block.world.gameTime + activationDelay())
         return true
     }
@@ -300,10 +308,14 @@ object CastleDoorManager : Listener {
                 // 门刚恢复就再次消失。暮色森林不存在该问题，因为它的门在消失期间依然是原方块，
                 // 不会因为自身状态变化产生新的红石边沿。
                 door.wasPowered = true
+                // 重新出现：外观回到红色同心方块图案（overlay=red）。
+                door.refreshBlockTextureItem()
                 // 最终恢复出现分支：transitionAt 保持 -1，不再重新加入 pendingTransitions。
             } else {
                 // 80 tick 结束：先进入短暂激活态，2..6 tick 后才真正出现（暮色原逻辑）。
                 door.active = true
+                // 短暂激活期间外观为黄绿色（overlay=lime）。
+                door.refreshBlockTextureItem()
                 scheduleTransition(door, world.gameTime + activationDelay())
             }
             playReappearSound(block)
@@ -315,6 +327,8 @@ object CastleDoorManager : Listener {
         // 激活结束：消失，并安排 80 tick 后恢复。
         door.vanished = true
         door.active = false
+        // 消失期间外观不渲染图案（overlay=none）。
+        door.refreshBlockTextureItem()
         block.setType(Material.STRUCTURE_VOID, false)
         door.showVanishedMarker()
         scheduleTransition(door, world.gameTime + VANISH_TICKS)

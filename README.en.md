@@ -34,6 +34,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 ### Compressed Blocks
 
 - **Compressed Blocks**: The 4 original ExU compressed block types (Cobblestone / Dirt / Gravel / Sand × compression levels 1–8, 32 in total, placeable). Listed in a dedicated "Compressed Blocks" category page in the guide.
+- With the resource pack, the appearance darkens monotonically with the compression level (radially darker towards the centre, borders keep the base material; changed to darkening per user request, not the original ExU brightening).
 - 9 items of one tier craft 1 of the next tier; 1 higher-tier item can be split back into 9 lower-tier items.
 
 ### Logistics
@@ -44,10 +45,12 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
   - Recipe: Iron Ingot ×8 + Water Bucket ×1
 - **Trash Can (Energy)**: Accepts power on all six faces; absorbs and destroys excess network power (priority as a consumer).
   - Recipe: Iron Ingot ×8 + Block of Redstone ×1
+- Appearance (resource pack): a 3D barrel model (inset body + protruding lid); the items / fluids / energy variants are told apart by lid colour. The physical carrier is a barrier block, so placed trash cans are invisible without the resource pack (item appearance is unaffected and still shows the iron block / cyan concrete / redstone block models).
 
 ### Defense
 
 - **Spikes**: The 6 ExU types (Wood / Stone / Iron / Gold / Diamond / Creative). Can be placed on floors, walls, and ceilings; the tip always faces the clicked face.
+- Appearance (resource pack): placed spikes are shown by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); the physical block is a barrier, so placed spikes are invisible without the resource pack.
   - Traits: Wood spikes only reduce health to 1 and never kill; Stone / Iron spikes clear XP on kill; Gold spikes do not clear XP; Diamond spikes drop player-kill-only loot; Creative spikes kill instantly with no drops and cannot be broken in Survival.
   - Recipe (3 swords + 3 materials + 1 block → 4 spikes):
     | Type | Sword | Material | Base Block |
@@ -59,6 +62,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
     | Diamond | Diamond Sword | Diamond | Block of Diamond |
     | Creative | — | — | No recipe |
 - **Magnum Torch**: Prevents natural mob spawning centered on itself within a horizontal radius of 64 blocks and a vertical radius of 32 blocks, regardless of light level. Only blocks natural spawning; does not affect spawners, spawn eggs, raids, or Cursed Earth. Can only be placed on top of a block.
+  - Appearance (resource pack): placed torches use the pack's 1.4-block-tall torch model (uniform width, base flush with the block bottom, matching the item icon); the physical block is a barrier, so placed torches are invisible without the resource pack.
   - Recipe: Potion of Regeneration ×1 + Diamond ×1 + Potion of Healing ×1 + Gold Ingot ×4 + Any Log ×2 → ×1
 
 ### Cursed Earth
@@ -75,6 +79,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 
 - A Castle Door Frame combined with any full block crafts into a "<Block Name> Castle Door"; placing the door alone in the crafting grid splits out the inner block and returns the frame. Supports Shift for batch fill / split (returning old blocks one by one).
 - After right-clicking empty-handed or triggering with redstone, connected castle doors disappear in sequence and reappear about 4 seconds later (recreating the Twilight Forest Castle Door).
+- Appearance (requires the resource pack): the empty frame shows an iron block with a red concentric-square badge in the centre; placed frames and filled variants alike overlay the red concentric badge on top of the carrier block; while active (including chain activation of neighbours) the badge turns lime green (Twilight Forest vanishing-block style), and nothing is rendered while fully vanished. Filled door items keep the original block icon — vanilla item definitions cannot cleanly layer a custom overlay, so no overlay is applied there.
 - Recipe: Iron Ingot ×8 in a ring → Castle Door Frame.
 
 ### Division Sigil & Unstable Ingot
@@ -115,7 +120,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
   - Recipe: Stone ×4 + Redstone Torch ×1 + Redstone Dust ×2 (`RSR / STS / RSR`)
 - **TPS Meter**: Ported from Utilitarian's TPS Meter. Every 100 game ticks (5 seconds), computes TPS from Paper's rolling average of the last 100 ticks and emits `floor(15 * TPS / 20)` strength on all six faces (15 at 20 TPS, 0 at 0 TPS). Paper API does not expose per-dimension tick times, so the server-wide rolling window is used (same sample length and refresh interval as the original).
   - Recipe: Comparator ×4 + Obsidian ×1 (` C  / CVC /  C `)
-- **Scanner**: When the block adjacent to its front face (the face looking at the player when placed, with the "face") matches the configured target block, it emits a strength-15 redstone signal from its back face (the face with the redstone dot); otherwise it outputs nothing (directional output from the back only).
+- **Scanner**: When the block adjacent to its front face (the face looking at the player when placed, with the "face") matches the configured target block, it emits a strength-15 redstone signal from its back face (the face with the redstone dot); otherwise it outputs nothing (directional output from the back only). With the resource pack, the whole block model rotates with the Observer's `facing`, so the front "face" always points at the face clicked when placing (without the pack the vanilla Observer shows).
   - Sneak + right-click the front face holding a block item: set that block as the target (not consumed or placed); sneak + empty-hand right-click the front face: clear the target; empty-hand right-click (not sneaking): show the current target on the action bar.
   - Recipe: Dropper ×1 + Redstone Dust ×1 + Spider Eye ×1 (shapeless)
 
@@ -126,10 +131,8 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 - **Cursed Lasso**: Right-click a hostile mob to capture it (its current health must be ≤ `clamp(maxHealth / 4, 4, 10)`; bosses and already-released mobs cannot be captured; Creative ignores these limits). Right-click a block while loaded to release; cannot release in Peaceful difficulty; releasing in Creative returns an empty lasso, otherwise the lasso empties in place.
   - Souls: killing a hostile mob (non-boss) stores its soul in the first empty Cursed Lasso in the hotbar; a soul lasso cannot release a mob and can only be cleared by sneak + right-click.
   - Recipes: empty Golden Lasso + Wither Skeleton Skull / Drop of Evil (shapeless, two recipes)
-- **Glass Cutter**: Breaking glass, stained glass, tinted glass, glass panes and similar glass blocks drops them directly (no Silk Touch needed); as a catalyst for Ender Pearl → 8 Ender Shards it is not consumed but loses 1 durability per craft (250 total; breaks when depleted).
+- **Glass Cutter**: Breaking glass, stained glass, tinted glass, glass panes and similar glass blocks drops them directly (no Silk Touch needed); cutting is free — the cutter is not consumed, but each cut costs 1 durability (250 total; breaks when depleted).
   - Recipe: Iron Ingot ×3 + Stick ×1 (`  i /  si / i  `)
-- **Ender Shard**: Material obtained by cutting Ender Pearls with a Glass Cutter (stacks up to 8); no recipe consumes it in this addon at the moment.
-  - Recipe: Ender Pearl ×1 + Glass Cutter ×1 (any durability) → 8 (shapeless)
 - **Trowel**: A shovel with built-in Silk Touch: breaking `#minecraft:mineable/shovel` blocks (grass, dirt, sand, gravel, clay, snow, etc.) drops the block itself; mining speed 4 on those blocks, like bare hands on others; 250 durability, repairable with iron ingots in an anvil, and enchantable as usual.
   - Recipe: Iron Ingot ×1 + Stone Button ×1 + Stick ×1 (`  I /  B / S  `)
 
@@ -147,7 +150,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 
 ### Trader Carpets
 
-- **Trader Carpet / Trapped Trader Carpet**: Ported from Utilitarian's No Soliciting module, 16 dye colors × normal / trapped = 32 placeable carpets using matching vanilla carpets as their appearance. Wandering traders (and their trader llamas) spawning within the configured 6-chunk radius (96 blocks) are teleported onto the nearest trader carpet; trapped carpets kill them instantly. Only newly spawned traders are affected; existing / disk-loaded traders are not redirected.
+- **Trader Carpet / Trapped Trader Carpet**: Ported from Utilitarian's No Soliciting module, 16 dye colors × normal / trapped = 32 placeable carpets using matching vanilla wool carpets as their appearance, with a central top badge (an emerald coin for normal carpets, a red badge with a pale crossed mark for trapped ones; visible on placed carpets). Wandering traders (and their trader llamas) spawning within the configured 6-chunk radius (96 blocks) are teleported onto the nearest trader carpet; trapped carpets kill them instantly. Only newly spawned traders are affected; existing / disk-loaded traders are not redirected.
   - Recipe: Matching vanilla carpet ×1 + any small flower ×1 → matching Trader Carpet (shapeless); Trader Carpet ×1 + Tripwire Hook ×1 → matching Trapped Trader Carpet (shapeless).
   - Tune search radius and trapped-kill behavior in `trader_carpet.yml`, or toggle the normal / trapped groups in `enabled.yml`.
 
@@ -165,7 +168,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 | Castle Door (castle) | Castle Door Frame |
 | Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot, the 5 tools and Kikoku |
 | Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock, TPS Meter, Scanner |
-| Tools (tools) | Golden Lasso, Cursed Lasso, Glass Cutter, Ender Shard, Trowel |
+| Tools (tools) | Golden Lasso, Cursed Lasso, Glass Cutter, Trowel |
 | Trading (trading) | Trading Post |
 | Trader Carpets (trader_carpets) | All 32 trader carpets (16 colors × normal / trapped) |
 
@@ -175,7 +178,7 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter use the vanilla Target Block
 - The Watering Can is implemented by Pylon and is not included in this addon.
 - Division Sigil simplifications: at most 24 ritual mobs alive at once, spawned in batches; tool recipes require every metal slot to hold the same ingot type (all Unstable Ingots for the normal version, all Mobius Ingots for the upgraded version; mixing is not handled).
 - Redstone devices: BUD / Advanced BUD / Redstone Clock / TPS Meter use vanilla Target Blocks, and the Scanner uses the vanilla Observer as its base appearance; the Scanner is changed as requested to "detect the configured block at the front → output redstone from the back" (the original emits to the front).
-- The Drop of Evil does not implement the original "Re-formation spawner" feature; Ender Shards have no consuming recipe yet.
+- The Drop of Evil does not implement the original "Re-formation spawner" feature.
 
 ## Configuration
 
@@ -185,7 +188,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 46 switches (covering all 104 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 45 switches (covering all 103 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.99), `falloff` (`none`, or `linear`) |
 | `rain_muffler.yml` | `radius` (64.0) |
@@ -219,12 +222,12 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
 - **Install**: drop the zip into the client's `resourcepacks/` and enable it; no server changes needed.
 - **How it works**:
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
-  - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike `apex=...` and redstone clock `clock=<rate>` / `clock=disabled`) to models. Without the pack the texture entity stays invisible and the vanilla carrier block renders normally.
-  - Spikes / Magnum Torch physical display entities and Castle Door's runtime `ITEM_MODEL` swap are unaffected; `castle_door_frame` is intentionally left vanilla.
-- **Coverage**: 87 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 spike facings), 103 item keys / 105 item states (the three Division Sigil states map to paper / clock / end crystal), 55 vanilla item definitions, 18 2D item icons; includes the Glass Cutter, Ender Shard, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
+  - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike / scanner `apex=` / `facing=...` orientation and redstone clock `clock=on|disabled`) to models. Without the pack the texture entity stays invisible: most blocks still render as their vanilla carrier material, but blocks whose carrier is a barrier (spikes, Magnum Torch, trash cans) become invisible when placed.
+  - The placed appearance of spikes, Magnum Torch and trash cans is provided by resource pack models (see the feature sections); they no longer use physical display entities. The castle door overlays a red / lime concentric-square badge on the carrier block via the `overlay=red|lime|none` texture property (lime while active, nothing while vanished); filled door items keep going through the filled block's own item definition and show the original block icon.
+- **Coverage**: 88 placeable block keys (including 32 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 103 item keys / 105 item states (the three Division Sigil states map to paper / clock / end crystal), 54 vanilla item definitions, 17 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
 - **Texture provenance**:
-  - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, cursed lasso, glass cutter, ender shard, trowel, drop of evil, scanner, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
-  - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand textures (vendored under `assets/vanilla_textures/`) fed through ExU 1.7.10's own `TextureComprBlock` algorithm to produce levels 1–8.
+  - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, cursed lasso, glass cutter, trowel, drop of evil, scanner, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
+  - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand textures (vendored under `assets/vanilla_textures/`) fed through ExU 1.7.10's own `TextureComprBlock` algorithm to produce levels 1–8 (the push direction is inverted to darkening per user request, not the original brightening).
   - Cursed earth: the model references `minecraft:block/dirt` directly for the dirt body and layers only the purple grass part on top (original cursed earth top texture on the top face, a transparent grass-fringe mask extracted from the original side texture on the sides).
   - Snad blocks ship no custom textures: their models reference the vanilla `sand` / `red_sand` / `soul_sand` textures directly.
   - Redstone clock: uses ExU2's 20-frame animated face (`redstone_clock_on`) and static stopped face (`redstone_clock_off`). The block exposes the texture property `clock=<rate>` / `clock=disabled`; the pack generates per-rate frame timings (rates 2–100) so one full revolution lasts exactly the `2 × rate` game-tick period, and switches to the static face while disabled by an external signal.

@@ -5,10 +5,13 @@ IMPLEMENTATION CONTRACT (read me before editing)
 ------------------------------------------------
 Entry point: ``build(pack: common.Pack) -> None``.
 
-Registers one inventory item case for every Rebar item key (104 registered
-items; ``castle_door_frame`` intentionally stays vanilla because its
-ITEM_MODEL is switched to the filled block at runtime) on the vanilla item
-definition that the client resolves for that stack:
+Registers one inventory item case for every Rebar item key (103 registered
+items).  The empty castle door frame shows a synthetic iron-cube + red badge
+icon; a *filled* castle door swaps its ITEM_MODEL to the filled vanilla block
+at runtime (``CastleDoorVariants``), so it resolves through the filled block's
+own vanilla item definition and is unaffected by the frame case.
+Each case sits on the vanilla item definition that the client resolves for
+that stack:
 
   * plain items: their base material, e.g. ``lead`` for golden_lasso;
   * items whose Kotlin registration overrides ITEM_MODEL: that target
@@ -40,19 +43,18 @@ one per state-specific ITEM_MODEL: paper / clock / end_crystal):
   E. unstable_ingot / unstable_nugget / mobius_ingot  3 keys / 3 cases
   F. 5 unstable tools + kikoku          6 keys /  6 cases
   G. golden_lasso                       1 key  /  1 case
-  H. glass_cutter / ender_shard / trowel / drop_of_evil / cursed_lasso
-                                        5 keys /  5 cases
+  H. glass_cutter / trowel / drop_of_evil / cursed_lasso
+                                        4 keys /  4 cases
+  I. castle_door_frame (empty frame; filled doors swap ITEM_MODEL at runtime)
+                                        1 key  /  1 case   (model block/castle_door_frame)
   --------------------------------------------------------------------------
   total                               103 keys / 105 cases
 
 Intentionally NOT registered:
-  * ``castle_door_frame`` - its ITEM_MODEL is swapped at runtime to the filled
-    vanilla block (`CastleDoorVariants`), so its item definition must stay
-    vanilla; registering it would break the filled-block icon.
   * ``ritual_beacon`` - block-only multiblock core (vanilla beacon), there is
     no Rebar item for it.
 
-2D icon artwork (18 icons / 18 generated models) lives in ``item_art.py`` and
+2D icon artwork (17 icons / 17 generated models) lives in ``item_art.py`` and
 reuses the original Extra Utilities 1.7.10 textures by RWTema (see that
 module's docstring for the file-by-file provenance and attribution).
 """
@@ -69,10 +71,11 @@ NS = common.NAMESPACE
 EXPECTED_KEY_COUNT = 103
 EXPECTED_CASE_COUNT = 105
 # Several keys share one vanilla carrier (e.g. all 8 compressed cobblestone
-# tiers -> cobblestone, both carpet variants -> <color>_carpet, the four
-# redstone blocks -> target), so the 105 cases land on 55 item definitions.
-EXPECTED_TARGET_COUNT = 55
-EXPECTED_TWO_D_COUNT = 18
+# tiers -> cobblestone, both carpet variants -> <color>_carpet, trash_can and
+# castle_door_frame -> iron_block, the four redstone blocks -> target), so the
+# 105 cases land on 54 item definitions.
+EXPECTED_TARGET_COUNT = 54
+EXPECTED_TWO_D_COUNT = 17
 
 
 class ItemCase(NamedTuple):
@@ -141,6 +144,19 @@ MAGNUM_TORCH = ItemCase(
 )
 
 # ---------------------------------------------------------------------------
+# I. Castle door frame: empty frame icon (iron cube + red concentric badge).
+#    Filled doors swap ITEM_MODEL to the filled vanilla block at runtime, so
+#    they never hit this case (different vanilla item definition, no CMD key).
+#    Shares the iron_block target with trash_can (same fallback).
+# ---------------------------------------------------------------------------
+CASTLE_DOOR_FRAME = ItemCase(
+    target="iron_block",
+    key="castle_door_frame",
+    model=f"{NS}:block/castle_door_frame",
+    fallback="minecraft:block/iron_block",
+)
+
+# ---------------------------------------------------------------------------
 # D/E/F/G/H. 2D items: (Rebar key, vanilla target, icon/model name, fallback)
 #   model id = verymanyutilities:item/<icon name>, icon written by item_art.py
 #   target/ITEM_MODEL per Kotlin:
@@ -150,7 +166,7 @@ MAGNUM_TORCH = ItemCase(
 #     tools             -> their diamond tool base material
 #     golden_lasso / cursed_lasso -> lead (distinct custom_model_data[0] keys)
 #     glass_cutter / trowel -> iron_sword / iron_shovel
-#     ender_shard -> prismarine_shard        drop_of_evil -> ink_sac
+#     drop_of_evil -> ink_sac
 #   The clock target passes fallback=None so common.Pack loads the vanilla clock
 #   model definition (assets/packgen/vanilla_clock.json) as the fallback.
 # ---------------------------------------------------------------------------
@@ -172,16 +188,15 @@ TWO_D_ITEMS: tuple[tuple[str, str, str, str | None], ...] = (
     ("kikoku", "netherite_sword", "kikoku", "minecraft:item/netherite_sword"),
     # G. golden lasso
     ("golden_lasso", "lead", "golden_lasso", "minecraft:item/lead"),
-    # H. glass cutter / ender shard / trowel / drop of evil / cursed lasso
+    # H. glass cutter / trowel / drop of evil / cursed lasso
     ("glass_cutter", "iron_sword", "glass_cutter", "minecraft:item/iron_sword"),
-    ("ender_shard", "prismarine_shard", "ender_shard", "minecraft:item/prismarine_shard"),
     ("trowel", "iron_shovel", "trowel", "minecraft:item/iron_shovel"),
     ("drop_of_evil", "ink_sac", "drop_of_evil", "minecraft:item/ink_sac"),
     ("cursed_lasso", "lead", "cursed_lasso", "minecraft:item/lead"),
 )
 
 # Documented exclusions (see module docstring).  Never add these to the tables.
-UNREGISTERED_KEYS: tuple[str, ...] = ("castle_door_frame", "ritual_beacon")
+UNREGISTERED_KEYS: tuple[str, ...] = ("ritual_beacon",)
 
 
 # ---------------------------------------------------------------------------
@@ -215,6 +230,9 @@ def all_cases() -> list[ItemCase]:
 
     # C. magnum torch -> torch model generated by gen_blocks.
     cases.append(MAGNUM_TORCH)
+
+    # I. castle door frame -> synthetic iron cube + red badge icon.
+    cases.append(CASTLE_DOOR_FRAME)
 
     # D/E/F/G/H. 2D items -> generated item/generated models.
     for key, target, icon, fallback in TWO_D_ITEMS:
@@ -257,12 +275,14 @@ def build(pack: common.Pack) -> None:
     #    verymanyutilities:block/<key>              plain block keys
     #    verymanyutilities:block/spikes/<type>      spike keys (upright model)
     #    verymanyutilities:block/magnum_torch       magnum torch
+    #    verymanyutilities:block/castle_door_frame  castle door frame icon
     expected_block_models: dict[str, str] = {}
     for key, _target in plain_block_items():
         expected_block_models[key] = f"{NS}:block/{key}"
     for spike, _target in SPIKE_BLOCKS:
         expected_block_models[f"spike_{spike}"] = f"{NS}:block/spikes/{spike}"
     expected_block_models["magnum_torch"] = f"{NS}:block/magnum_torch"
+    expected_block_models["castle_door_frame"] = f"{NS}:block/castle_door_frame"
     actual_block_models = {case.key: case.model for case in cases if case.model.startswith(f"{NS}:block/")}
     assert actual_block_models == expected_block_models, "block item model ids drifted from gen_blocks' contract"
 

@@ -145,12 +145,6 @@ def build_preview(pack: Pack, preview_path: Path) -> None:
     """Contact sheet with every generated texture (nearest-neighbour upscaled)."""
     textures_root = pack.build_dir / "assets" / NAMESPACE / "textures"
     files = sorted(p for p in textures_root.rglob("*.png")) if textures_root.exists() else []
-    # The redstone clock ships one copy of the animated strip per rate (99
-    # identical PNGs that only differ in their .mcmeta timings); preview one.
-    files = [
-        p for p in files
-        if not (p.parent.name == "redstone_clock" and p.name.startswith("on_") and p.name != "on_10.png")
-    ]
     if not files:
         return
 

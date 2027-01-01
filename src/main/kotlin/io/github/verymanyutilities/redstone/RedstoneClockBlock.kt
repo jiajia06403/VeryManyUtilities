@@ -48,10 +48,14 @@ import org.bukkit.persistence.PersistentDataType
  * 与 `REDSTONE_CLOCK_RATE`（INTEGER）。所有时间统一使用 `world.gameTime`
  * （不能用 `world.fullTime`：关闭昼夜循环 / 时钟暂停时会冻结）。
  *
- * 客户端外观（资源包）：通过 [getBlockTextureProperties] 暴露自定义方块贴图属性
- * `clock=<rate>`（被外部信号禁用时为 `clock=disabled`），资源包据此选择 ExU2 动态
- * 表盘贴图及其动画速度（周期 = 2 × rate 游戏刻）；状态或频率变化时调用
- * [refreshBlockTextureItem] 刷新。未安装资源包时该属性无效果，仍显示原版载体方块。
+ * 客户端外观（资源包，与 ExU2 1.10.2 的表盘机制一致）：通过 [getBlockTextureProperties]
+ * 暴露两个自定义方块贴图属性——`phase=0..19`（表盘当前帧）与 `clock=on|disabled`
+ * （被外部红石信号禁用时为 disabled）。ExU2 的 `TextureRedstoneClock` 让表盘贴图每
+ * 游戏刻前进一帧，指针在每个红石周期内匀速转满一圈、帧 0 恰在脉冲开始时刻，因此
+ * 指针与真实脉冲输出严格同步；本实现把同样的匀速旋转锚定到自己的脉冲时刻表
+ * （[nextTickAt] / [rate]）上，每 tick 折算当前帧，相位变化时调用
+ * [refreshBlockTextureItem] 刷新。禁用时 ExU2 整体切换为静态的 redstone_clock_off
+ * 贴图、表盘冻结，本实现同样如此。未安装资源包时该属性无效果，仍显示原版载体方块。
  */
 class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHandler {
 
@@ -63,6 +67,9 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
 
     /** 频率（半周期 tick 数）：完整周期 = 2 × [rate] tick。默认 10（20 tick 周期）。 */
     internal var rate: Int = RedstoneClockConfig.clampRate(RedstoneClockConfig.DEFAULT_RATE)
+
+    /** 当前表盘帧（0–19）：仅在变化时刷新贴图属性，禁用期间冻结不动。 */
+    private var lastDialFrame = 0
 
     @Suppress("unused")
     constructor(block: Block, context: BlockCreateContext) : super(block, context) {
@@ -107,13 +114,15 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
     }
 
     /**
-     * 向资源包暴露红石钟外观状态：`clock=<rate>` 表示正常走时（动态表盘按该频率旋转），
-     * `clock=disabled` 表示被外部红石信号禁用（静态停走贴图）。
+     * 向资源包暴露红石钟外观状态（属性按可能取值数降序排序，故 phase 在 clock 前）：
+     * - `phase=0..19`：表盘当前帧，与真实红石周期同步（见 [currentDialFrame]）；
+     * - `clock=on|disabled`：disabled 表示被外部红石信号禁用（静态停走贴图）。
      */
     override fun getBlockTextureProperties(): MutableMap<String, Pair<String, Int>> {
         val properties = super.getBlockTextureProperties()
-        val value = if (mode == MODE_DISABLED) CLOCK_TEXTURE_DISABLED else rate.toString()
-        properties[CLOCK_TEXTURE_PROPERTY] = value to CLOCK_TEXTURE_VARIANTS
+        properties[PHASE_TEXTURE_PROPERTY] = lastDialFrame.toString() to CLOCK_DIAL_FRAMES
+        val clock = if (mode == MODE_DISABLED) CLOCK_TEXTURE_DISABLED else CLOCK_TEXTURE_ON
+        properties[CLOCK_TEXTURE_PROPERTY] = clock to CLOCK_TEXTURE_VARIANTS
         return properties
     }
 
@@ -159,6 +168,16 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
 
                 // MODE_DISABLED：原版 updateTick 对 meta 2 没有任何分支，丢弃本次计划刻即可。
                 else -> Unit
+            }
+        }
+
+        // ExU2 表盘同步：每个游戏刻按脉冲时刻表折算当前表盘帧（见 [currentDialFrame]）。
+        // 禁用期间表盘冻结（资源包已切换到静态 off 贴图），不更新 phase，避免无谓的刷新。
+        if (mode != MODE_DISABLED) {
+            val frame = currentDialFrame(now)
+            if (frame != lastDialFrame) {
+                lastDialFrame = frame
+                refreshBlockTextureItem()
             }
         }
     }
@@ -223,6 +242,31 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
         nextTickAt = maxOf(block.world.gameTime, nextTickAt + delta)
     }
 
+    /**
+     * 折算当前表盘帧（0–19），等价于 ExU2 `TextureRedstoneClock` 的
+     * `t = (worldTotalTime * 帧数 / 周期) % 帧数`：ExU2 周期固定 20 tick，表盘每
+     * 游戏刻前进一帧、一个红石周期匀速转满一圈，帧 0 恰在脉冲开始时刻。
+     *
+     * 本实现把同样的匀速旋转锚定到自己的脉冲时刻表（而非绝对世界时间），使指针
+     * 与该方块的真实输出同步：
+     * - 脉冲输出中：周期起点就是本次脉冲时刻（nextTickAt = 脉冲时刻 + PULSE_DURATION）；
+     * - 空闲：下一次脉冲在 nextTickAt，因此周期起点（上次脉冲）= nextTickAt - 周期。
+     *
+     * 调整频率只平移 nextTickAt（见 [setRate]），相位按新周期重新折算、不重置；
+     * 禁用期间不调用本方法（表盘冻结）。
+     */
+    private fun currentDialFrame(now: Long): Int {
+        val period = RedstoneClockConfig.periodTicks(rate)
+        if (period <= 0 || nextTickAt < 0) return lastDialFrame
+        val cycleStart = when (mode) {
+            MODE_PULSE -> nextTickAt - PULSE_DURATION
+            else -> nextTickAt - period
+        }
+        val elapsed = (now - cycleStart).mod(period)
+        // elapsed ∈ [0, period)：等比映射到 20 帧（周期不足 20 tick 时只会用到部分帧）。
+        return ((elapsed * CLOCK_DIAL_FRAMES) / period).toInt()
+    }
+
     private fun rateMessage(player: Player): Component =
         GlobalTranslator.render(
             Component.translatable(MESSAGE_PREFIX + "rate", RebarArgument.of("rate", rate)),
@@ -250,14 +294,23 @@ class RedstoneClockBlock : RebarBlock, TickingRebarBlock, InteractRebarBlockHand
         /** meta 0 → 1 后计划 1 游戏刻关断：脉冲持续 1 游戏刻（与频率无关）。 */
         const val PULSE_DURATION = 1L
 
-        /** 资源包用的自定义方块贴图属性名（对应 resource pack 的 nested select index 1）。 */
+        /** 表盘相位属性名（custom_model_data nested select index 1：20 个取值）。 */
+        const val PHASE_TEXTURE_PROPERTY = "phase"
+
+        /** [PHASE_TEXTURE_PROPERTY] 的可能取值数（ExU2 表盘贴图 20 帧）。 */
+        const val CLOCK_DIAL_FRAMES = 20
+
+        /** 运行状态属性名（custom_model_data nested select index 2）。 */
         const val CLOCK_TEXTURE_PROPERTY = "clock"
 
-        /** [CLOCK_TEXTURE_PROPERTY] 的禁用状态值；其余取值为 2–100 的频率字符串。 */
+        /** [CLOCK_TEXTURE_PROPERTY] 的运行状态值。 */
+        const val CLOCK_TEXTURE_ON = "on"
+
+        /** [CLOCK_TEXTURE_PROPERTY] 的禁用状态值。 */
         const val CLOCK_TEXTURE_DISABLED = "disabled"
 
-        /** 属性可能取值数：频率 2–100（99 个） + disabled（1 个）。 */
-        const val CLOCK_TEXTURE_VARIANTS = 100
+        /** [CLOCK_TEXTURE_PROPERTY] 的可能取值数（on + disabled）。 */
+        const val CLOCK_TEXTURE_VARIANTS = 2
 
         private const val MESSAGE_PREFIX = "verymanyutilities.message.redstone_clock."
     }
