@@ -63,8 +63,10 @@ Model conventions:
 * spikes are a 16-layer stepped pyramid (bottom face = spike_base texture, the
   four sides of every layer sample the matching row window of spike_side) with
   one wrapper model per apex direction that only overrides ``display.fixed``;
-* the scanner base cube has one wrapper per OBSERVER ``facing`` value that
-  only overrides ``display.fixed.rotation`` (the eye face sits on ``up``);
+* the scanner base cube has one wrapper per custom ``facing`` texture property
+  value that only overrides ``display.fixed.rotation`` (the eye face sits on
+  ``up``); the property is declared with value count 20 so it sorts ahead of
+  the TARGET carrier's ``power`` (16 values) and lands on CMD index 1;
 * the magnum torch is a full-block-height (16 px) torch of uniform 4 px width
   made from the original magnumTorch / magnumTorchBase / magnumTorchTop
   textures, matching the original ExU 1.7.10 render (a single slender column

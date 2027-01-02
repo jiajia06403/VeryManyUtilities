@@ -79,9 +79,9 @@ EXPECTED_KEY_COUNT = 118
 EXPECTED_CASE_COUNT = 120
 # Several keys share one vanilla carrier (e.g. all 8 compressed cobblestone
 # tiers -> cobblestone, both carpet variants -> <color>_carpet, trash_can and
-# castle_door_frame -> iron_block, the four redstone blocks -> target), so the
-# 116 cases land on 55 item definitions.
-EXPECTED_TARGET_COUNT = 55
+# castle_door_frame -> iron_block, the redstone devices + scanner -> target), so
+# the 120 cases land on 54 item definitions.
+EXPECTED_TARGET_COUNT = 54
 EXPECTED_TWO_D_COUNT = 18
 
 
@@ -113,7 +113,9 @@ PLAIN_BLOCK_ITEMS: tuple[tuple[str, str], ...] = (
     ("snad", "sand"),
     ("red_snad", "red_sand"),
     ("soul_snad", "soul_sand"),
-    ("scanner", "observer"),
+    # Scanner's carrier is TARGET since 3eadfae (the item is a vanilla target);
+    # an "observer" case would never be reached by the client.
+    ("scanner", "target"),
     ("bedrockium_block", "netherite_block"),
 )
 
