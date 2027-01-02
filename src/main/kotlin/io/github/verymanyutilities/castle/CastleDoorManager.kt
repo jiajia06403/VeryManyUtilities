@@ -344,12 +344,16 @@ object CastleDoorManager : Listener {
         }
     }
 
-    // ---- 音效（按暮色原始设定：消失/出现均播放，使用原版 block.fire.extinguish 近似）----
+    // ---- 音效（按暮色原始音量 / 音高设置：消失 / 出现均播放）----
+    //
+    // 暮色森林原版引用的是 block.fire.extinguish（实际音频 random/fizz），听感偏嘶声；
+    // 这里改用气泡感更接近原版听感的原版酿造台冒泡声（block.brewing_stand.brew），
+    // 音量与音高范围仍严格保持暮色数值（消失 0.125 / 1.75~2.0，出现 0.125 / 1.25~1.5）。
 
     private fun playVanishSound(block: Block) {
         block.world.playSound(
             block.location.toCenterLocation(),
-            Sound.BLOCK_FIRE_EXTINGUISH,
+            Sound.BLOCK_BREWING_STAND_BREW,
             SoundCategory.BLOCKS,
             0.125f,
             random.nextFloat() * 0.25f + 1.75f,
@@ -359,7 +363,7 @@ object CastleDoorManager : Listener {
     private fun playReappearSound(block: Block) {
         block.world.playSound(
             block.location.toCenterLocation(),
-            Sound.BLOCK_FIRE_EXTINGUISH,
+            Sound.BLOCK_BREWING_STAND_BREW,
             SoundCategory.BLOCKS,
             0.125f,
             random.nextFloat() * 0.25f + 1.25f,
