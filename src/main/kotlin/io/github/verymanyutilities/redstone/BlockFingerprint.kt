@@ -168,4 +168,4 @@ private fun inventoryFingerprint(inventory: Inventory): String {
 }
 
 /** 字节数组按 ISO-8859-1 无损映射为字符串（1 字节 = 1 字符），便于直接放进指纹比较。 */
-private fun encode(bytes: ByteArray): String = String(bytes, Charsets.ISO_8859_1)
+internal fun encode(bytes: ByteArray): String = String(bytes, Charsets.ISO_8859_1)

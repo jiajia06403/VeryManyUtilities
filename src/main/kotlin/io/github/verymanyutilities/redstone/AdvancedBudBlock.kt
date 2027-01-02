@@ -16,7 +16,11 @@ import org.bukkit.persistence.PersistentDataType
  * 在普通 BUD 的基础上：
  * - 事件驱动 + 轮询双通道：相邻方块变化事件或本方块自身收到方块更新时立即响应（与普通 BUD 同一 tick，无 1 tick 延迟），
  *   同时每 tick 轮询六个邻居的「指纹」（方块类型 + `blockData.asString` + 方块实体数据，
- *   见 [appendBlockEntityState]），因此也能检测物品栏 / 熔炉进度 / 告示牌文字等方块实体数据变化；
+ *   见 [appendBlockEntityState]；Rebar 方块额外检查虚拟库存与物流槽位，见 [appendRebarContainerState]），
+ *   因此也能检测物品栏 / 熔炉进度 / 告示牌文字以及 Rebar 容器物品槽等数据变化；
+ * - Rebar 流体容器（[io.github.pylonmc.rebar.block.interfaces.FluidTankRebarBlock] /
+ *   [io.github.pylonmc.rebar.block.interfaces.FluidBufferRebarBlock]）不参与指纹比较：
+ *   仅在液量从「未满」变为「已满」时触发一次脉冲（已满期间不持续输出）；
  * - 首次 tick（放置 / 区块加载后）只建立基线，不触发（对应原版 `init` 标志）；
  * - 邻居是 BUD 类方块（普通 / 高级）时整项跳过（对应原版 `id != getBlockType()`）；
  * - 脉冲 / 重触发 / 冷却补发状态机与普通 BUD 完全一致，共用 `bud.yml` 与 `BUD_MODE` / `BUD_STATE_UNTIL` 两个 PDC key；
@@ -39,6 +43,9 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
 
     /** 六个方向上一次采样的指纹；null 表示尚未记录（首次 tick 建立基线）。 */
     private val fingerprints = arrayOfNulls<String>(SIX_FACES.size)
+
+    /** 六个方向的邻居上次是否已装满流体（用于只在「未满 → 已满」的边沿触发一次）。 */
+    private val fluidFull = BooleanArray(SIX_FACES.size)
 
     /**
      * 本轮已由事件通道触发过的邻居方向：事件可能先于方块实际变化触发，
@@ -129,10 +136,18 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
         for (i in SIX_FACES.indices) {
             val neighbor = block.getRelative(SIX_FACES[i])
             if (!neighbor.isChunkLoaded) continue
+            val rebar = rebarBlockAt(neighbor)
             // 原版 checkDir：邻居是同类方块（普通 / 高级 BUD）时整段跳过，不更新记录也不触发。
-            if (isBudType(rebarBlockAt(neighbor))) continue
+            if (isBudType(rebar)) {
+                fluidFull[i] = false
+                continue
+            }
 
-            val current = fingerprint(neighbor)
+            val fullNow = isRebarFluidContainerFull(rebar)
+            val fullBefore = fluidFull[i]
+            fluidFull[i] = fullNow
+
+            val current = fingerprint(neighbor, rebar)
             if (!initialized) {
                 // 首轮只建立基线，不比较、不触发。
                 fingerprints[i] = current
@@ -147,6 +162,8 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
                     changed = true
                 }
             }
+            // 流体容器：只有在液量从「未满」变成「已满」时才触发一次（已满状态持续时不重复触发）。
+            if (fullNow && !fullBefore) changed = true
         }
 
         // 事件通道的差异吸收只覆盖紧接着的一轮轮询：事件若是无实际变化的物理检查，不影响后续检测。
@@ -245,25 +262,35 @@ class AdvancedBudBlock : RebarBlock, TickingRebarBlock {
         refreshBaselines()
     }
 
-    /** 把六个可跟踪邻居的当前指纹直接记为基线（不触发）。 */
+    /** 把六个可跟踪邻居的当前指纹（及流体容器是否已满）直接记为基线（不触发）。 */
     private fun refreshBaselines() {
         if (!initialized) return
         for (i in SIX_FACES.indices) {
             val neighbor = block.getRelative(SIX_FACES[i])
             if (!neighbor.isChunkLoaded) continue
-            if (isBudType(rebarBlockAt(neighbor))) continue
-            fingerprints[i] = fingerprint(neighbor)
+            val rebar = rebarBlockAt(neighbor)
+            if (isBudType(rebar)) {
+                fluidFull[i] = false
+                continue
+            }
+            fingerprints[i] = fingerprint(neighbor, rebar)
+            fluidFull[i] = isRebarFluidContainerFull(rebar)
         }
     }
 
-    /** 计算单个邻居的指纹：方块类型 + 方块状态字符串 + 方块实体数据。 */
-    private fun fingerprint(target: Block): String {
+    /**
+     * 计算单个邻居的指纹：方块类型 + 方块状态字符串 + 方块实体数据 + Rebar 容器（虚拟库存 / 物流槽位）。
+     */
+    private fun fingerprint(target: Block, rebar: RebarBlock?): String {
         val sb = StringBuilder(96)
         sb.append(target.type.name).append('|').append(target.blockData.asString)
         if (!target.type.isAir) {
             // Paper 的 getState(false) 为非快照读取，直接读取当前方块实体数据；每次读取有少量开销，
             // 但高级 BUD 每 tick 只对 6 个邻居各读一次，可以接受。
             appendBlockEntityState(sb, target.getState(false))
+        }
+        if (rebar != null) {
+            appendRebarContainerState(sb, rebar)
         }
         return sb.toString()
     }

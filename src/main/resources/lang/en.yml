@@ -360,6 +360,7 @@ item:
     lore: |-
       <arrow> Checks the six adjacent blocks' state and contents in addition to block update events
       <arrow> Detects changes to chest items, furnace progress, sign text, beacon effects and more
+      <arrow> Rebar containers: checks virtual inventories and logistic slots; fires once when a fluid container becomes full
       <arrow> 1-game-tick pulse with a 3-game-tick cooldown
 
   redstone_clock:
