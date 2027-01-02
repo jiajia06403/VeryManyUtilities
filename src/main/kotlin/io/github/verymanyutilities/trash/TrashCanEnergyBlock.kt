@@ -19,7 +19,7 @@ import org.bukkit.persistence.PersistentDataContainer
  * - 没有右键交互。
  *
  * 外观：与 [TrashCanBlock] 一致——屏障载体 + 资源包立体桶形模型（贴图玩家）/
- * [TrashCanDisplays] 原版材质回退展示实体（其余玩家），桶盖为红石块以示区分。
+ * [TrashCanDisplays] 原版材质回退展示实体（其余玩家），桶沿为红石块以示区分。
  */
 class TrashCanEnergyBlock : RebarBlock, SimpleElectricRebarBlock, ResourcePackFallbackHolder {
 

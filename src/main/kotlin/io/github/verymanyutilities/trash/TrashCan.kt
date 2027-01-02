@@ -21,8 +21,8 @@ import org.bukkit.inventory.ShapedRecipe
  *
  * 外观（屏障载体 + 双路径呈现，与锥刺 / 卓越火炬同一方案）：
  * - 物理载体统一为 [Material.BARRIER]（物品与方块材质一致满足 Rebar 的放置校验）；
- * - 使用资源包自定义方块贴图的玩家看到立体桶形模型（桶身内缩 + 凸出桶盖，三种变体以桶盖颜色区分）；
- * - 其余玩家看到 [TrashCanDisplays] 的原版材质回退展示实体（桶身 + 变体颜色桶盖），
+ * - 使用资源包自定义方块贴图的玩家看到 ExU2 原版三段造型模型（桶身 + 略宽的桶沿 + 顶部提手，三种变体以桶沿颜色区分）；
+ * - 其余玩家看到 [TrashCanDisplays] 的原版材质回退展示实体（桶身 + 变体颜色桶沿 + 提手），
  *   两套外观的逐玩家互斥切换由 [io.github.verymanyutilities.util.ResourcePackFallbacks] 负责；
  * - 物品外观不受影响：通过 `item_model` 组件回退为原材质模型（铁块 / 青色混凝土 / 红石块），
  *   装了资源包时自动变成对应的桶形图标。

@@ -40,8 +40,8 @@ import xyz.xenondevs.invui.inventory.event.UpdateReason
  * - 实现 [InteractRebarBlockHandler]，玩家手持物品右键时销毁主手的整组物品。
  *
  * 外观：物理载体为屏障（[TrashCan.CARRIER]），可见外观分两套互斥呈现——
- * 使用资源包自定义方块贴图的玩家看到资源包的立体桶形模型；其余玩家看到
- * [TrashCanDisplays] 的原版材质回退展示实体（桶身 + 桶盖），可见性由
+ * 使用资源包自定义方块贴图的玩家看到资源包的 ExU2 三段桶形模型；其余玩家看到
+ * [TrashCanDisplays] 的原版材质回退展示实体（桶身 + 桶沿 + 提手），可见性由
  * [io.github.verymanyutilities.util.ResourcePackFallbacks] 逐玩家切换。
  *
  * Rebar 生命周期说明（对照 `CargoRebarBlock` / `LogisticRebarBlock` 与 `BlockStorage`）：

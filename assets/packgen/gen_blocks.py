@@ -47,12 +47,19 @@ Model conventions:
   block through a FIXED ItemDisplay (the vanilla ``fixed`` scale of 0.5 would
   only cover half the block).  Rebar's FIXED ItemDisplay anchors model y=0 at
   the carrier block's bottom face (``final_y = (model_y + fixed_ty) / 16``
-  block-relative), so ``fixed`` translation stays ``[0, 0, 0]`` for every
-  bottom-aligned model -- a ``[0, 8, 0]`` translation floated the model half a
-  block above the block when verified in game (26.3 / Rebar 0.49);
-* carpets are 16x16x1 elements (not full cubes);
-* trash cans are barrel-shaped: a shrunken body plus a protruding full-size
-  lid (the physical carrier is a BARRIER, so the pack provides the whole look);
+  block-relative), so ``fixed`` translation is ``[0, 0, 0]`` for bottom-aligned
+  full-height models -- a ``[0, 8, 0]`` translation floated the model half a
+  block above the block when verified in game (26.3 / Rebar 0.49).  Exception:
+  trader carpets are 1 px tall and ride on vanilla carpets (top face y=1 px),
+  so their model top would coincide with / sink below the vanilla carpet top
+  and become invisible; the carpet model therefore lifts ``fixed`` translation
+  y by 0.2 (units of 1/16 block = 0.0125 block, i.e. 0.2 px) so the generated
+  top face sits just above the carrier carpet's surface;
+* carpets are 16x16x1 elements (not full cubes) with that slight fixed lift;
+* trash cans match ExU2's ``BlockTrashCan``: body 2..14 / y 0..10, collar
+  1..15 / y 10..14, top handle 5..11 x 7..9 / y 14..16, with world-aligned UVs
+  slicing the 16x16 side sprite (the physical carrier is a BARRIER, so the
+  pack provides the whole look);
 * spikes are a 16-layer stepped pyramid (bottom face = spike_base texture, the
   four sides of every layer sample the matching row window of spike_side) with
   one wrapper model per apex direction that only overrides ``display.fixed``;
@@ -80,6 +87,18 @@ from .common import NAMESPACE
 GUI_DISPLAY = {"rotation": [30, 225, 0], "translation": [0, -0.5, 0], "scale": [0.625, 0.625, 0.625]}
 FIXED_DISPLAY = {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]}
 BLOCK_DISPLAY = {"gui": GUI_DISPLAY, "fixed": FIXED_DISPLAY}
+# Carpet models sit on a vanilla carpet whose top face is already at y = 1 px,
+# so their own top face must be lifted slightly to stay visible (0.2 model px
+# = 0.2/16 block = 0.0125 block, matching the vanilla carpet surface offset).
+CARPET_FIXED_TRANSLATION_Y = 0.2
+CARPET_DISPLAY = {
+    "gui": GUI_DISPLAY,
+    "fixed": {
+        "rotation": [0, 0, 0],
+        "translation": [0, CARPET_FIXED_TRANSLATION_Y, 0],
+        "scale": [1, 1, 1],
+    },
+}
 COMPRESSED_MATERIALS = ("cobblestone", "dirt", "gravel", "sand", "netherrack")
 COMPRESSED_LEVELS = range(1, 9)
 
@@ -146,12 +165,17 @@ def _carpet_model(tex: str) -> dict:
     """16x16x1 carpet element with explicit display transforms.
 
     The element only spans y 0..1 (height != 16 px).  Rebar renders the placed
-    block through a FIXED ItemDisplay anchored at the block's bottom face, i.e.
-    ``final_y = (model_y + fixed_translation_y) / 16`` relative to the carrier
-    block's bottom (verified in game on Minecraft 26.3 / Rebar 0.49: a
-    ``[0, 8, 0]`` translation floated the model half a block above the block).
-    With translation 0 the carpet's bottom face sits exactly on the carrier
-    block's bottom face.
+    block through a FIXED ItemDisplay anchored at the carrier block's bottom
+    face, i.e. ``final_y = (model_y + fixed_translation_y) / 16`` relative to
+    the carrier block's bottom (verified in game on Minecraft 26.3 / Rebar
+    0.49: a ``[0, 8, 0]`` translation floated the model half a block above the
+    block).  Unlike full cubes, the physical carrier is a vanilla carpet whose
+    top face already sits at 1 px, so a translation of 0 leaves the generated
+    carpet top coincident with / slightly below the vanilla carpet top and the
+    model disappears.  ``fixed`` translation y is therefore lifted by
+    :data:`CARPET_FIXED_TRANSLATION_Y` (0.2 = 0.2/16 block = 0.0125 block,
+    i.e. 0.2 px) so the top face renders just above the vanilla carpet surface;
+    ``gui`` keeps ``GUI_DISPLAY`` and both scales stay ``[1, 1, 1]``.
     """
     full = [0, 0, 16, 16]
     edge = [0, 0, 16, 1]
@@ -177,9 +201,9 @@ def _carpet_model(tex: str) -> dict:
                 "east": face(edge, "east"),
             },
         }],
-        # fixed translation must stay 0: Rebar's FIXED ItemDisplay anchors the
-        # model at the carrier block's bottom face (see docstring above)
-        "display": BLOCK_DISPLAY,
+        # fixed translation y is slightly lifted (0.2) so the carpet top clears
+        # the vanilla carpet's own top face (see docstring above)
+        "display": CARPET_DISPLAY,
     }
 
 
@@ -410,38 +434,48 @@ def _build_redstone_clock(pack: common.Pack) -> None:
 
 
 def _trash_can_model(side: str, top: str, bottom: str) -> dict:
-    """ExU-style barrel-shaped trash can: a shrunken body + a protruding lid.
+    """ExU2-faithful trash can (port of ``BlockTrashCan.createBaseModel``).
 
-    Built from two elements that together span the full 0..16 height (so the
-    FIXED ItemDisplay needs no translation):
-    * the body (1.5..14.5 px square, y 0..12) samples the lower band of the
-      original trash can sprite (rows 3..16) on its four sides and the ExU2
-      bottom texture on ``down``;
-    * the lid (full 16x16 square, y 12..16) shows the ExU2 top texture on
-      ``up`` and the lid ring band of the side sprite (rows 0..3) around it.
-    The three variants (items / fluids / energy) keep their own side and
-    top/bottom textures, so the lid colour tells them apart.
+    ExU2 builds the can from three boxes and renders the 16x16 front sprite
+    extruded in 3D with world-aligned UVs -- each face samples the slice of
+    the sprite its block-space coordinates cover:
+
+    * body   x/z 2..14, y 0..10:  sprite cols 2..14, rows 6..16 (slatted barrel);
+    * collar x/z 1..15, y 10..14: sprite cols 1..15, rows 2..6  (lid band, 1 px
+      overhang per side);
+    * handle x 5..11, z 7..9, y 14..16: sprite cols 5..11 (N/S) or 7..9 (E/W),
+      rows 0..2 (top grip).
+
+    ``up`` faces use the ExU2 top texture sampled at the box's x/z footprint
+    and ``down`` faces the bottom texture (as ExU2's BoxModel does).
     """
-    full = [0, 0, 16, 16]
-    body_uv = [0, 3, 16, 16]   # side rows below the lid ring
-    lid_uv = [0, 0, 16, 3]     # side lid ring band
-
-    def sides(uv: list[int]) -> dict:
-        return {name: {"uv": uv, "texture": "#side"}
-                for name in ("north", "south", "east", "west")}
+    def elem(lo: tuple[int, int, int], hi: tuple[int, int, int], box_sides: dict[str, list[int]]) -> dict:
+        x1, y1, z1 = lo
+        x2, y2, z2 = hi
+        faces = {name: {"uv": uv, "texture": "#side"} for name, uv in box_sides.items()}
+        faces["up"] = {"uv": [x1, 16 - z2, x2, 16 - z1], "texture": "#top"}
+        faces["down"] = {"uv": [x1, 16 - z2, x2, 16 - z1], "texture": "#bottom"}
+        return {"from": list(lo), "to": list(hi), "faces": faces}
 
     return {
         "parent": "minecraft:block/block",
         "textures": {"particle": top, "side": side, "top": top, "bottom": bottom},
         "elements": [
-            {   # shrunken body; the top face is hidden under the lid
-                "from": [1.5, 0, 1.5], "to": [14.5, 12, 14.5],
-                "faces": {**sides(body_uv), "down": {"uv": full, "texture": "#bottom"}},
-            },
-            {   # protruding lid covering the full block footprint
-                "from": [0, 12, 0], "to": [16, 16, 16],
-                "faces": {**sides(lid_uv), "up": {"uv": full, "texture": "#top"}},
-            },
+            # body: rows 6..16 of the side sprite, 12x12 footprint
+            elem((2, 0, 2), (14, 10, 14), {
+                name: [2, 6, 14, 16] for name in ("north", "south", "east", "west")
+            }),
+            # collar / lid band: rows 2..6, 14x14 footprint
+            elem((1, 10, 1), (15, 14, 15), {
+                name: [1, 2, 15, 6] for name in ("north", "south", "east", "west")
+            }),
+            # top handle: 6x2x2 bar, sides sample the grip rows 0..2
+            elem((5, 14, 7), (11, 16, 9), {
+                "north": [5, 0, 11, 2],
+                "south": [5, 0, 11, 2],
+                "east": [7, 0, 9, 2],
+                "west": [7, 0, 9, 2],
+            }),
         ],
         "display": BLOCK_DISPLAY,
     }
