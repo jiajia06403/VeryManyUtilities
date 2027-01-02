@@ -29,14 +29,17 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 不稳定金属锭的倒计时与爆炸判定（ExU 复古）。
+ * 会爆炸的不稳定金属锭的倒计时与爆炸判定（ExU 复古）。
  *
- * 任何来源的不稳定金属锭（合成、指南发放、容器取出、地面捡起）都会在被观测到时启动倒计时
- * （未计时的栈由 [UnstableMetals.arm] 补上 `fresh` 标记与基于 Unix 毫秒的到期时刻）：
+ * 只针对「易爆锭」（[UnstableMetals.isVolatileIngot]：带 `fresh` 或到期标记的不稳定金属锭，
+ * 即分割徽章直接切出的产物与其倒计时中的继承物）。稳定普通锭（指南发放 / 9 粒合成 / 无标记的旧锭）
+ * 不带任何标记，永远不会被 [UnstableMetals.arm] 计时，也不会被引爆：
  * - 到期仍未用掉 → 引爆；
  * - 合成后退出合成界面时仍持有 → 引爆；
  * - 丢掷在地上（无论是否已计时）→ 立即引爆；
  * - 在 10 秒内把它作为材料合成工具（原料被消耗）则安全。
+ *
+ * 易爆锭在被观测到但缺少到期时刻时由 [UnstableMetals.arm] 补上 `fresh` 标记与基于 Unix 毫秒的到期时刻。
  *
  * 扫描范围：在线玩家背包（含盔甲 / 副手）与光标每 5 tick 检查一次；
  * 地面掉落物通过 [ItemSpawnEvent] + [EntitiesLoadEvent] 事件跟踪（插件启用时一次性扫描
@@ -54,7 +57,7 @@ object UnstableExplosionManager : Listener {
     private var task: BukkitTask? = null
     private var containerScanCounter = 0
 
-    /** 被跟踪的不稳定金属锭掉落物实体 UUID（由生成 / 区块加载事件维护，卸载或失效时移除）。 */
+    /** 被跟踪的易爆不稳定金属锭掉落物实体 UUID（由生成 / 区块加载事件维护，卸载或失效时移除）。 */
     private val trackedItems: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 
     fun initialize(plugin: VeryManyUtilitiesAddon) {
@@ -67,7 +70,7 @@ object UnstableExplosionManager : Listener {
         // 启用时一次性扫描已加载世界的掉落物兜底，此后全靠事件维护。
         for (world in Bukkit.getWorlds()) {
             for (entity in world.getEntitiesByClass(Item::class.java)) {
-                if (UnstableMetals.isIngot(entity.itemStack)) {
+                if (UnstableMetals.isVolatileIngot(entity.itemStack)) {
                     trackedItems.add(entity.uniqueId)
                 }
             }
@@ -84,7 +87,7 @@ object UnstableExplosionManager : Listener {
     }
 
     /**
-     * 金属锭丢掷时立即引爆。
+     * 金属锭丢掷时立即引爆（仅易爆锭；稳定普通锭照常丢出、不爆炸）。
      *
      * 不取消事件：取消会让 Paper 把物品塞回背包（创造模式客户端已先清掉本地槽位，取消后
      * 服务端又把物品放回，表现为物品还在包里）。让原版照常把物品移出背包，掉落物实体
@@ -93,7 +96,7 @@ object UnstableExplosionManager : Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onDrop(event: PlayerDropItemEvent) {
         val item = event.itemDrop
-        if (!UnstableMetals.isIngot(item.itemStack)) return
+        if (!UnstableMetals.isVolatileIngot(item.itemStack)) return
         val location = event.player.location
         val owningPlugin = plugin ?: return
         owningPlugin.server.scheduler.runTask(owningPlugin, Runnable { item.remove() })
@@ -117,7 +120,7 @@ object UnstableExplosionManager : Listener {
     /** 掉落物生成时纳入跟踪；计时与引爆统一交给 [checkExpired] 周期处理。 */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onItemSpawn(event: ItemSpawnEvent) {
-        if (UnstableMetals.isIngot(event.entity.itemStack)) {
+        if (UnstableMetals.isVolatileIngot(event.entity.itemStack)) {
             trackedItems.add(event.entity.uniqueId)
         }
     }
@@ -126,7 +129,7 @@ object UnstableExplosionManager : Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     fun onEntitiesLoad(event: EntitiesLoadEvent) {
         for (entity in event.entities) {
-            if (entity is Item && entity.isValid && UnstableMetals.isIngot(entity.itemStack)) {
+            if (entity is Item && entity.isValid && UnstableMetals.isVolatileIngot(entity.itemStack)) {
                 trackedItems.add(entity.uniqueId)
             }
         }
@@ -143,8 +146,8 @@ object UnstableExplosionManager : Listener {
     }
 
     /**
-     * 每 5 tick 检查在线玩家背包（含盔甲 / 副手）与光标、以及被跟踪的地面掉落物中的不稳定金属，
-     * 补计时或引爆；已加载区块内的容器每 [CONTAINER_SCAN_INTERVAL] 次检查扫描一次。
+     * 扫描在线玩家背包（含盔甲 / 副手）与光标、以及被跟踪的地面掉落物中的易爆锭，
+     * 补计时或引爆（稳定普通锭直接跳过）；已加载区块内的容器每 [CONTAINER_SCAN_INTERVAL] 次检查扫描一次。
      */
     private fun checkExpired() {
         val now = System.currentTimeMillis()
@@ -164,11 +167,11 @@ object UnstableExplosionManager : Listener {
                 continue
             }
             val stack = entity.itemStack
-            if (!UnstableMetals.isIngot(stack)) {
+            if (!UnstableMetals.isVolatileIngot(stack)) {
                 it.remove()
                 continue
             }
-            // 未计时的掉落物（容器破坏 / 命令 / 其他插件生成等）同样开始倒计时。
+            // 缺少到期时刻的易爆锭（命令 / 其他插件生成等）同样补上倒计时；稳定锭不会进入这里。
             val armed = UnstableMetals.arm(stack)
             if (armed !== stack) {
                 entity.itemStack = armed
@@ -191,14 +194,14 @@ object UnstableExplosionManager : Listener {
 
     /**
      * 扫描玩家背包（含盔甲 / 副手）与光标：
-     * 未计时的金属锭（指南发放 / 容器取出 / 捡起）写入到期时刻；已到期的先移除再引爆。
+     * 未计时的易爆锭写入到期时刻；已到期的先移除再引爆；稳定普通锭不受影响。
      */
     private fun checkPlayer(player: Player, now: Long) {
         // 必须用 setItem 写回玩家背包（storageContents 是副本，改它不会生效）。
         val inventory = player.inventory
         for (slot in 0 until inventory.size) {
             val stack = inventory.getItem(slot) ?: continue
-            if (!UnstableMetals.isIngot(stack)) continue
+            if (!UnstableMetals.isVolatileIngot(stack)) continue
             val armed = UnstableMetals.arm(stack)
             if (armed !== stack) {
                 inventory.setItem(slot, armed)
@@ -211,7 +214,7 @@ object UnstableExplosionManager : Listener {
         }
 
         val cursor = player.itemOnCursor
-        if (!UnstableMetals.isIngot(cursor)) return
+        if (!UnstableMetals.isVolatileIngot(cursor)) return
         val armed = UnstableMetals.arm(cursor)
         if (armed !== cursor) {
             player.setItemOnCursor(armed)
@@ -225,8 +228,9 @@ object UnstableExplosionManager : Listener {
 
     /**
      * 扫描已加载区块内所有容器（箱子、漏斗、潜影盒等）：
-     * 未计时的金属锭写入到期时刻并写回；已到期的移除，并在该容器位置引爆一次
+     * 未计时的易爆锭写入到期时刻并写回；已到期的移除，并在该容器位置引爆一次
      * （同一容器内多个到期锭只引爆一次）。容器物品栏即方块实体本体，用 setItem 写回即可生效。
+     * 容器内的稳定普通锭不会被计时或引爆。
      */
     private fun checkContainers(now: Long) {
         val explosions = ArrayList<Location>()
@@ -238,7 +242,7 @@ object UnstableExplosionManager : Listener {
                     var expired = false
                     for (slot in 0 until inventory.size) {
                         val stack = inventory.getItem(slot) ?: continue
-                        if (!UnstableMetals.isIngot(stack)) continue
+                        if (!UnstableMetals.isVolatileIngot(stack)) continue
                         val armed = UnstableMetals.arm(stack)
                         if (armed !== stack) {
                             inventory.setItem(slot, armed)

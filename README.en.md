@@ -50,7 +50,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 ### Defense
 
 - **Spikes**: The 6 ExU types (Wood / Stone / Iron / Gold / Diamond / Creative). Can be placed on floors, walls, and ceilings; the tip always faces the clicked face.
-- Appearance: placed spikes are shown to players with custom block textures enabled by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); everyone else sees vanilla-material fallback display entities (base plate + 8 shrinking cone layers, matching the pack model's shape). The two appearances are toggled per player and never overlap. The physical block is a barrier and can be mined and collected normally in survival.
+- Appearance: placed spikes are shown to players with custom block textures enabled by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); everyone else sees vanilla-material fallback display entities (base plate + 8 shrinking cone layers, matching the pack model's shape). The two appearances are toggled per player and never overlap. The physical block is a barrier.
   - Traits: Wood spikes only reduce health to 1 and never kill; Stone / Iron spikes clear XP on kill; Gold spikes do not clear XP; Diamond spikes drop player-kill-only loot; Creative spikes kill instantly with no drops and cannot be broken in Survival.
   - Recipe (3 swords + 3 materials + 1 block → 4 spikes):
     | Type | Sword | Material | Base Block |

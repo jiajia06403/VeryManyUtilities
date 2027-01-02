@@ -16,11 +16,11 @@ import org.bukkit.inventory.recipe.CraftingBookCategory
 /**
  * 分割徽章 / 不稳定金属相关配方。
  *
- * - `I / S / D`：铁锭 + 分割徽章(不消耗) + 钻石 → 不稳定金属锭 / 莫比乌斯锭（动态结果，见 [UnstableRecipeListener]）；
+ * - `I / S / D`：铁锭 + 分割徽章(不消耗) + 钻石 → 不稳定金属锭 / 莫比乌斯锭（动态结果，见 [UnstableRecipeListener]）：
+ *   激活徽章产出会爆炸的不稳定金属锭（最大堆叠 1、10 秒倒计时），伪逆徽章产出莫比乌斯锭；
  * - `G / S / D`：金粒 + 分割徽章(不消耗) + 钻石 → 不稳定金属粒（安全路线）；
- * - `NNN / NNN / NNN`：不稳定金属粒 ×9 → 莫比乌斯锭（安全路线的"稳定锭"，见 [NUGGET_TO_INGOT_RECIPE]）。
- *   这也是指南 / 配方书中莫比乌斯锭能查看配方的原因——莫比乌斯锭此前没有以它为结果的注册配方，
- *   仅作为工具变体的原料出现；本条静态配方注册后即可在配方书中按结果反查。
+ * - `NNN / NNN / NNN`：不稳定金属粒 ×9 → 普通不稳定金属锭（稳定：不爆炸、可堆叠 64，
+ *   与注册模板同款，见 [NUGGET_TO_INGOT_RECIPE]）。不再是莫比乌斯锭——莫比乌斯锭只能走伪逆徽章路线获取。
  * - 5 件工具的配方见 [Unstable]。
  *
  * Rebar 0.48 起 `ShapedRebarRecipe` 自动生成的 Bukkit 配方对非原版 `ItemChoice` 使用
@@ -88,20 +88,21 @@ object UnstableRecipes {
     }
 
     /**
-     * 9 粒不稳定金属粒 → 1 个莫比乌斯锭（文件头注释的"9 粒 → 稳定锭"）。
+     * 9 粒不稳定金属粒 → 1 个普通不稳定金属锭（稳定：不爆炸、可堆叠 64）。
      *
      * 与徽章系列配方不同，这是一条完全静态的配方：不经过分割徽章、无动态结果，
      * 因此不会被 [UnstableRecipeListener]（只匹配"徽章在中间列"的 3 行 1 列形状）影响。
-     * 产物直接用 [UnstableMetals.mobiusIngot] 构造的带组件成品，与注册模板一致。
+     * 产物用 [UnstableMetals.stableIngot]，不带 `fresh` / 到期标记，爆炸管理器不会将其计时或引爆。
      */
     private fun registerNuggetToIngotRecipe() {
         val nuggetSchema = RebarRegistry.ITEMS[VmuKeys.UNSTABLE_NUGGET] ?: return
-        // 莫比乌斯锭被 enabled.yml 关闭时跳过整条配方（产物未注册，配方书会拿到无效物品）。
-        if (RebarRegistry.ITEMS[VmuKeys.MOBIUS_INGOT] == null) return
+        // 产物为普通不稳定金属锭：仅在 UNSTABLE_INGOT 已注册时注册本配方（与 MOBIUS_INGOT 无关，
+        // 莫比乌斯锭被 enabled.yml 关闭不影响本配方；unstable_ingot 被关闭时跳过，避免产物无效）。
+        if (RebarRegistry.ITEMS[VmuKeys.UNSTABLE_INGOT] == null) return
         val nugget = ItemChoice.builder().addFuzzy(ItemTypeWrapper(nuggetSchema)).build()
         addShaped(
             NUGGET_TO_INGOT_RECIPE,
-            UnstableMetals.mobiusIngot(),
+            UnstableMetals.stableIngot(),
             CraftingRecipeShape.of(
                 mutableMapOf<Char, ItemChoice?>('N' to nugget),
                 mutableListOf("NNN", "NNN", "NNN"),

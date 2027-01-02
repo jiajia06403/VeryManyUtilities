@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.HandlerList
 import org.bukkit.event.Listener
+import org.bukkit.event.block.BlockDamageEvent
 import org.bukkit.event.entity.CreatureSpawnEvent
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -28,6 +29,10 @@ import kotlin.math.floor
  * 为什么在 Pre 事件拦截：Paper 在实体构造与光照检查之前就触发 PreCreatureSpawnEvent，
  * 直接取消可避免反复构造/丢弃实体带来的 CPU 与 GC 开销；同时按 Paper API 约定保留
  * CreatureSpawnEvent 监听作为兜底。
+ *
+ * 物理方块为硬度 -1 的屏障，生存模式下无法按正常时长挖掘；[onBlockDamage] 在
+ * `BlockDamageEvent`（LOWEST）中仅把卓越火炬标记为瞬间破坏，不绕过 Rebar 的破坏保护
+ * 与掉落流程（服务端随后仍走正常的 BlockBreakEvent / RebarBlockBreakEvent）。
  */
 internal object MagnumTorchManager : Listener {
 
@@ -93,6 +98,17 @@ internal object MagnumTorchManager : Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     fun onBlockUnload(event: RebarBlockUnloadEvent) {
         if (event.rebarBlock is MagnumTorchBlock) unregister(event.block)
+    }
+
+    /**
+     * 物理方块是屏障（硬度为 -1）；生存模式下客户端仍会发送挖掘开始包并触发 [BlockDamageEvent]。
+     * 这里只把卓越火炬标记为瞬间破坏，不取消 / 伪造破坏事件，服务端随后仍走正常的
+     * BlockBreakEvent 与 Rebar 破坏保护、掉落及 [RebarBlockBreakEvent] 流程。
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    fun onBlockDamage(event: BlockDamageEvent) {
+        if (BlockStorage.get(event.block) !is MagnumTorchBlock) return
+        event.instaBreak = true
     }
 
     private fun register(block: org.bukkit.block.Block) {

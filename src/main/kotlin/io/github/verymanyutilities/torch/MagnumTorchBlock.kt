@@ -17,7 +17,8 @@ import org.bukkit.persistence.PersistentDataContainer
 /**
  * 卓越火炬（Magnum Torch，复古 ExU）方块。
  *
- * 本体是不可见的 [Material.BARRIER] 完整方块（只能放在方块上方）。
+ * 本体是不可见的 [Material.BARRIER] 完整方块（玩家放置时只能放在方块正上方；生存模式下由
+ * [MagnumTorchManager.onBlockDamage] 放行瞬间破坏，掉落走 Rebar 默认流程）。
  * 可见外观分两套，按玩家是否使用资源包二选一（互斥由 [ResourcePackFallbackHolder] 保证）：
  * - **资源包模型**（Rebar 方块贴图实体）：满格高、上下等宽的立式火炬（与 ExU 原版一致），贴图与物品图标一致；
  * - **回退展示实体**（[EntityHolderRebarBlock] 持久化的 BlockDisplay）：原版火把方块数据

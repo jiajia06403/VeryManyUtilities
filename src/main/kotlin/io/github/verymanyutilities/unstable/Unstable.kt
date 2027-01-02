@@ -16,22 +16,18 @@ import io.github.verymanyutilities.VmuKeys
 import io.github.pylonmc.rebar.block.RebarBlock
 import io.github.verymanyutilities.VmuResearch
 import io.papermc.paper.datacomponent.DataComponentTypes
+import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.NamespacedKey
-import org.bukkit.enchantments.Enchantment
 import org.bukkit.inventory.recipe.CraftingBookCategory
 
 /**
  * 分割徽章与不稳定金属（ExU 复古）模块入口。
  *
- * 注册：分割徽章（三态）、不稳定金属锭 / 粒 / 莫比乌斯锭、5 件工具与鬼哭、
- * 配方（含莫比乌斯锭工具变体）、研究分类（unstable）与指南页，并启动仪式 / 爆炸管理器。
+ * 注册：分割徽章（三态）、不稳定金属锭 / 粒 / 莫比乌斯锭、5 件工具、4 件莫比乌斯工具变体与鬼哭、
+ * 配方（含莫比乌斯变体）、研究分类（unstable）与指南页，并启动仪式 / 爆炸管理器。
  */
 object Unstable {
-
-    /** 莫比乌斯锭变体的附魔等级（ExU 的效率 X，超过原版上限 5）。 */
-    private const val MOBIUS_ENCHANT_LEVEL = 10
-    private val EFFICIENCY = Enchantment.EFFICIENCY
 
     fun initialize() {
         registerItems()
@@ -73,13 +69,11 @@ object Unstable {
             )
         }
 
-        // 不稳定金属
+        // 不稳定金属：注册模板即稳定普通锭（最大堆叠 64、无 fresh / 到期标记，永不爆炸）。
         registerItem(VmuKeys.UNSTABLE_INGOT) {
             RebarItem.register(
                 UnstableIngotItem::class.java,
-                ItemStackBuilder.rebar(Material.IRON_INGOT, VmuKeys.UNSTABLE_INGOT)
-                    .set(DataComponentTypes.MAX_STACK_SIZE, 1)
-                    .build(),
+                UnstableMetals.ingotTemplate(),
             )
         }
         registerItem(VmuKeys.UNSTABLE_NUGGET) {
@@ -127,6 +121,31 @@ object Unstable {
                     .build(),
             )
         }
+        // 莫比乌斯锭工具变体：独立物品 key，模板自带效率 X（回溯之锄除外）、莫比乌斯标记与钻石级工具属性。
+        registerItem(VmuKeys.MOBIUS_HEALING_AXE) {
+            RebarItem.register(
+                HealingAxeItem::class.java,
+                UnstableTools.mobiusTemplate(VmuKeys.MOBIUS_HEALING_AXE),
+            )
+        }
+        registerItem(VmuKeys.MOBIUS_DESTRUCTION_PICKAXE) {
+            RebarItem.register(
+                DestructionPickaxeItem::class.java,
+                UnstableTools.mobiusTemplate(VmuKeys.MOBIUS_DESTRUCTION_PICKAXE),
+            )
+        }
+        registerItem(VmuKeys.MOBIUS_EROSION_SHOVEL) {
+            RebarItem.register(
+                ErosionShovelItem::class.java,
+                UnstableTools.mobiusTemplate(VmuKeys.MOBIUS_EROSION_SHOVEL),
+            )
+        }
+        registerItem(VmuKeys.MOBIUS_REVERSING_HOE) {
+            RebarItem.register(
+                ReversingHoeItem::class.java,
+                UnstableTools.mobiusTemplate(VmuKeys.MOBIUS_REVERSING_HOE),
+            )
+        }
         registerItem(VmuKeys.ETHERIC_SWORD) {
             RebarItem.register(
                 EthericSwordItem::class.java,
@@ -172,6 +191,10 @@ object Unstable {
                 VmuKeys.REVERSING_HOE,
                 VmuKeys.ETHERIC_SWORD,
                 VmuKeys.KIKOKU,
+                VmuKeys.MOBIUS_HEALING_AXE,
+                VmuKeys.MOBIUS_DESTRUCTION_PICKAXE,
+                VmuKeys.MOBIUS_EROSION_SHOVEL,
+                VmuKeys.MOBIUS_REVERSING_HOE,
             ),
         )
     }
@@ -184,8 +207,8 @@ object Unstable {
         val obsidian = ItemChoice.builder().addFuzzy(ItemTypeWrapper.Vanilla(Material.OBSIDIAN)).build()
 
         if (metal != null) {
-            // 治愈之斧：3 锭 + 2 黑曜石
-            registerTool("healing_axe", VmuKeys.HEALING_AXE, listOf("MM ", "MO ", "MO "), metal, obsidian)
+            // 治愈之斧：3 锭 + 2 黑曜石（斧形：上排 2 锭，中排 1 锭 + 1 黑曜石，下排 1 黑曜石）
+            registerTool("healing_axe", VmuKeys.HEALING_AXE, listOf("MM ", "MO ", " O "), metal, obsidian)
             // 毁灭之镐：3 锭 + 2 黑曜石
             registerTool("destruction_pickaxe", VmuKeys.DESTRUCTION_PICKAXE, listOf("MMM", " O ", " O "), metal, obsidian)
             // 侵蚀之铲：1 锭 + 2 黑曜石
@@ -197,12 +220,12 @@ object Unstable {
         }
 
         if (mobius != null) {
-            // 莫比乌斯锭替代不稳定金属锭：治愈之斧 / 毁灭之镐 / 侵蚀之铲获得效率 X。
-            registerTool("healing_axe_mobius", VmuKeys.HEALING_AXE, listOf("MM ", "MO ", "MO "), mobius, obsidian, EFFICIENCY)
-            registerTool("destruction_pickaxe_mobius", VmuKeys.DESTRUCTION_PICKAXE, listOf("MMM", " O ", " O "), mobius, obsidian, EFFICIENCY)
-            registerTool("erosion_shovel_mobius", VmuKeys.EROSION_SHOVEL, listOf("M", "O", "O"), mobius, obsidian, EFFICIENCY)
-            // 回溯之锄不获得额外附魔。
-            registerTool("reversing_hoe_mobius", VmuKeys.REVERSING_HOE, listOf("MM", " O", " O"), mobius, obsidian)
+            // 莫比乌斯锭替代不稳定金属锭：治愈之斧 / 毁灭之镐 / 侵蚀之铲产出独立的莫比乌斯变体物品
+            // （自带效率 X；镐 / 铲改为钻石级速度且不再摧毁方块），回溯之锄的变体不获得额外附魔。
+            registerTool("healing_axe_mobius", VmuKeys.MOBIUS_HEALING_AXE, listOf("MM ", "MO ", " O "), mobius, obsidian)
+            registerTool("destruction_pickaxe_mobius", VmuKeys.MOBIUS_DESTRUCTION_PICKAXE, listOf("MMM", " O ", " O "), mobius, obsidian)
+            registerTool("erosion_shovel_mobius", VmuKeys.MOBIUS_EROSION_SHOVEL, listOf("M", "O", "O"), mobius, obsidian)
+            registerTool("reversing_hoe_mobius", VmuKeys.MOBIUS_REVERSING_HOE, listOf("MM", " O", " O"), mobius, obsidian)
             // 天域之剑的莫比乌斯版本是鬼哭。
             registerTool("kikoku", VmuKeys.KIKOKU, listOf("M", "M", "O"), mobius, obsidian)
         }
@@ -219,10 +242,9 @@ object Unstable {
         pattern: List<String>,
         metal: ItemChoice,
         obsidian: ItemChoice,
-        enchant: Enchantment? = null,
     ) {
-        val result = RebarRegistry.ITEMS[resultKey]?.createNewItemStack() ?: return
-        if (enchant != null) result.addUnsafeEnchantment(enchant, MOBIUS_ENCHANT_LEVEL)
+        // 结果直接取注册模板，与指南展示 / 发放栈保持 isSimilar。
+        val result = UnstableTools.normalStack(resultKey) ?: return
         val shape = CraftingRecipeShape.of(mutableMapOf('M' to metal, 'O' to obsidian), pattern.toMutableList())
         ShapedRecipeType.addRecipe(
             ShapedRebarRecipe(
@@ -230,10 +252,13 @@ object Unstable {
                 result = FluidOrItem.Item(result),
                 category = CraftingBookCategory.EQUIPMENT,
                 group = "unstable_tools",
-                key = NamespacedKey(VmuKeys.DIVISION_SIGIL.namespace, "crafting/$name"),
+                key = toolRecipeKey(name),
             )
         )
     }
+
+    private fun toolRecipeKey(name: String): NamespacedKey =
+        NamespacedKey(VmuKeys.DIVISION_SIGIL.namespace, "crafting/$name")
 
     private fun registerGuide() {
         val keys = listOf(
@@ -248,6 +273,13 @@ object Unstable {
             VmuKeys.ETHERIC_SWORD,
             VmuKeys.KIKOKU,
         )
+        // 普通工具 key -> 莫比乌斯变体配方的 name（与 registerRecipes 中一致）。
+        val mobiusRecipeNames = mapOf(
+            VmuKeys.HEALING_AXE to "healing_axe_mobius",
+            VmuKeys.DESTRUCTION_PICKAXE to "destruction_pickaxe_mobius",
+            VmuKeys.EROSION_SHOVEL to "erosion_shovel_mobius",
+            VmuKeys.REVERSING_HOE to "reversing_hoe_mobius",
+        )
         for (key in keys) {
             if (key == VmuKeys.DIVISION_SIGIL) {
                 if (!VmuEnabled.isEnabled(VmuKeys.DIVISION_SIGIL)) continue
@@ -261,6 +293,28 @@ object Unstable {
                 continue
             }
             VmuGuide.addItem(key)
+            val recipeName = mobiusRecipeNames[key] ?: continue
+            addMobiusGuideButton(key, recipeName)
         }
+    }
+
+    /**
+     * 仅当工具与莫比乌斯锭均已注册且莫比乌斯变体配方存在时，才在指南中追加莫比乌斯变体按钮，
+     * 避免物品被禁用后出现空按钮或查不到配方。
+     */
+    private fun addMobiusGuideButton(toolKey: NamespacedKey, recipeName: String) {
+        if (!VmuEnabled.isEnabled(VmuKeys.MOBIUS_INGOT)) return
+        val variantKey = UnstableTools.mobiusKey(toolKey) ?: return
+        if (RebarRegistry.ITEMS[variantKey] == null || RebarRegistry.ITEMS[VmuKeys.MOBIUS_INGOT] == null) return
+        if (!ShapedRecipeType.hasRecipe(toolRecipeKey(recipeName))) return
+        // 展示栈与查询配方的本体必须保持纯净（与配方结果 isSimilar），标签由按钮 decorator 追加。
+        val displayStack = UnstableTools.normalStack(variantKey) ?: return
+        VmuGuide.addButton(
+            ToolVariantGuideButton(
+                displayStack = displayStack,
+                givenStack = displayStack,
+                label = Component.translatable("verymanyutilities.guide.button.unstable.mobius_variant"),
+            )
+        )
     }
 }

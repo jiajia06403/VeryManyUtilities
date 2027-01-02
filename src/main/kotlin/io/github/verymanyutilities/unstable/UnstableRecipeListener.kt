@@ -20,6 +20,8 @@ import org.bukkit.plugin.Plugin
  * 分割徽章相关配方的动态结果与徽章返还（参照 [io.github.verymanyutilities.castle.CastleDoorRecipeListener]）。
  *
  * - 不稳定金属 / 粒 / 莫比乌斯锭：按徽章状态与行类型（铁锭 / 金粒）重算结果，禁止未激活徽章；
+ *   激活徽章切出的不稳定金属锭为 [UnstableMetals.freshIngot]（会爆炸的易爆锭，最大堆叠 1），
+ *   稳定普通锭只来自指南 / 9 粒合成，不经过本监听器；
  * - 合成后返还徽章（不消耗物品，仅扣 1 次使用次数；伪逆徽章无限耐久不扣）；
  * - 结果在 `HIGHEST` 覆盖（Rebar 在 `LOWEST` 完成研究与宽匹配），返还放在 `MONITOR`。
  *
@@ -55,6 +57,7 @@ object UnstableRecipeListener : Listener {
             Action.METAL, Action.NUGGET -> when {
                 state == DivisionSigilItem.STATE_INACTIVE -> null to null
                 match.action == Action.NUGGET -> UnstableMetals.nugget() to VmuKeys.UNSTABLE_NUGGET
+                // 激活徽章 + 铁锭 → 会爆炸的不稳定金属锭（fresh / 10 秒倒计时）；伪逆徽章 → 莫比乌斯锭。
                 state == DivisionSigilItem.STATE_PSEUDO && match.top.type == Material.IRON_INGOT ->
                     UnstableMetals.mobiusIngot() to VmuKeys.MOBIUS_INGOT
                 else -> UnstableMetals.freshIngot() to VmuKeys.UNSTABLE_INGOT

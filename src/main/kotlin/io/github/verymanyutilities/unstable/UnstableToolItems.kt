@@ -1,14 +1,18 @@
 package io.github.verymanyutilities.unstable
 
 import io.github.pylonmc.rebar.item.RebarItem
+import io.github.pylonmc.rebar.item.builder.ItemStackBuilder
 import io.github.pylonmc.rebar.item.interfaces.BlockBreakRebarItemHandler
 import io.github.pylonmc.rebar.item.interfaces.EntityAttackRebarItemHandler
 import io.github.pylonmc.rebar.item.interfaces.InteractRebarItemHandler
 import io.github.pylonmc.rebar.item.interfaces.InventoryTickerRebarItem
+import io.github.pylonmc.rebar.registry.RebarRegistry
 import io.github.verymanyutilities.VmuKeys
+import io.papermc.paper.datacomponent.DataComponentTypes
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
+import org.bukkit.NamespacedKey
 import org.bukkit.Particle
 import org.bukkit.Sound
 import org.bukkit.SoundCategory
@@ -17,6 +21,7 @@ import org.bukkit.block.BlockFace
 import org.bukkit.block.data.Ageable
 import org.bukkit.damage.DamageSource
 import org.bukkit.damage.DamageType
+import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.AbstractSkeleton
 import org.bukkit.entity.Cat
 import org.bukkit.entity.LivingEntity
@@ -35,6 +40,114 @@ import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
+import org.bukkit.persistence.PersistentDataType
+
+/**
+ * 不稳定金属工具（含莫比乌斯锭变体）的统一构造与变体判定。
+ *
+ * 莫比乌斯变体是独立的 Rebar 物品 key（如 `mobius_healing_axe`），模板自带效率 X、
+ * 莫比乌斯标记与对应的 TOOL 组件：这样指南的配方 / 用途页按 key 反查时，莫比乌斯锭的
+ * 用途页只会列出莫比乌斯变体配方，变体工具的配方页也只会列出它自己的配方。
+ *
+ * 旧版产物（与普通工具共用 key，靠 PDC 标记或效率 >= 10 区分）仍按 [isMobius] 兼容。
+ */
+object UnstableTools {
+
+    /** 莫比乌斯变体的效率附魔等级（ExU 的效率 X，超过原版上限 5）。 */
+    const val MOBIUS_ENCHANT_LEVEL = 10
+
+    /** 莫比乌斯毁灭之镐 / 侵蚀之铲的基础挖掘速度（等同钻石工具）。 */
+    private const val MOBIUS_MINING_SPEED = 8.0f
+
+    /** 普通工具 key -> 莫比乌斯变体物品 key。 */
+    val MOBIUS_VARIANTS: Map<NamespacedKey, NamespacedKey> = mapOf(
+        VmuKeys.HEALING_AXE to VmuKeys.MOBIUS_HEALING_AXE,
+        VmuKeys.DESTRUCTION_PICKAXE to VmuKeys.MOBIUS_DESTRUCTION_PICKAXE,
+        VmuKeys.EROSION_SHOVEL to VmuKeys.MOBIUS_EROSION_SHOVEL,
+        VmuKeys.REVERSING_HOE to VmuKeys.MOBIUS_REVERSING_HOE,
+    )
+
+    /** 莫比乌斯变体附带效率 X 的工具（回溯之锄不附带魔）。 */
+    private val MOBIUS_ENCHANTED_KEYS: Set<NamespacedKey> = setOf(
+        VmuKeys.MOBIUS_HEALING_AXE,
+        VmuKeys.MOBIUS_DESTRUCTION_PICKAXE,
+        VmuKeys.MOBIUS_EROSION_SHOVEL,
+    )
+
+    /** 普通工具对应的莫比乌斯变体 key；非变体工具返回 null。 */
+    fun mobiusKey(baseKey: NamespacedKey): NamespacedKey? = MOBIUS_VARIANTS[baseKey]
+
+    /** 直接取注册模板（普通工具与莫比乌斯变体都适用）。 */
+    fun normalStack(key: NamespacedKey): ItemStack? =
+        RebarRegistry.ITEMS[key]?.createNewItemStack()
+
+    /**
+     * 构造莫比乌斯变体的注册模板（注册、配方结果、指南展示 / 发放统一用它）。
+     *
+     * 模板预置：无限耐久、附魔光效、PDC 莫比乌斯标记；治愈之斧 / 毁灭之镐 / 侵蚀之铲附带效率 X，
+     * 毁灭之镐 / 侵蚀之铲 TOOL 速度 8.0f（钻石级），回溯之锄 hoe(8.0f, 0) 无额外附魔。
+     */
+    fun mobiusTemplate(key: NamespacedKey): ItemStack {
+        val material = when (key) {
+            VmuKeys.MOBIUS_HEALING_AXE -> Material.DIAMOND_AXE
+            VmuKeys.MOBIUS_DESTRUCTION_PICKAXE -> Material.DIAMOND_PICKAXE
+            VmuKeys.MOBIUS_EROSION_SHOVEL -> Material.DIAMOND_SHOVEL
+            VmuKeys.MOBIUS_REVERSING_HOE -> Material.DIAMOND_HOE
+            else -> throw IllegalArgumentException("not a mobius tool key: $key")
+        }
+        val builder = ItemStackBuilder.rebar(material, key)
+            .set(DataComponentTypes.UNBREAKABLE)
+            .set(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true)
+        when (key) {
+            VmuKeys.MOBIUS_DESTRUCTION_PICKAXE -> builder.pickaxe(MOBIUS_MINING_SPEED, 0)
+            VmuKeys.MOBIUS_EROSION_SHOVEL -> builder.shovel(MOBIUS_MINING_SPEED, 0)
+            VmuKeys.MOBIUS_REVERSING_HOE -> builder.hoe(MOBIUS_MINING_SPEED, 0)
+        }
+        val stack = builder.build()
+        if (key in MOBIUS_ENCHANTED_KEYS) {
+            stack.addUnsafeEnchantment(Enchantment.EFFICIENCY, MOBIUS_ENCHANT_LEVEL)
+        }
+        stack.editPersistentDataContainer { pdc ->
+            pdc.set(VmuKeys.MOBIUS_TOOL, PersistentDataType.BYTE, 1)
+        }
+        return stack
+    }
+
+    /** 是否为指定工具（普通 key、莫比乌斯变体 key 或旧版共用 key 的产物）。 */
+    fun isTool(stack: ItemStack?, baseKey: NamespacedKey): Boolean =
+        RebarItem.isRebarItem(stack, baseKey) ||
+            mobiusKey(baseKey)?.let { RebarItem.isRebarItem(stack, it) } == true
+
+    /**
+     * 是否为莫比乌斯产物：莫比乌斯变体 key 恒为 true；旧版共用 key 的产物则看
+     * PDC 标记或效率等级 >= 10。
+     */
+    fun isMobius(stack: ItemStack?): Boolean {
+        if (stack == null || stack.isEmpty) return false
+        if (MOBIUS_VARIANTS.values.any { RebarItem.isRebarItem(stack, it) }) return true
+        val marked = stack.persistentDataContainer.get(VmuKeys.MOBIUS_TOOL, PersistentDataType.BYTE) == 1.toByte()
+        return marked || stack.getEnchantmentLevel(Enchantment.EFFICIENCY) >= MOBIUS_ENCHANT_LEVEL
+    }
+
+    /**
+     * 兼容旧版莫比乌斯毁灭之镐 / 侵蚀之铲：旧产物 TOOL 组件仍是普通模板速度 40 / 24。
+     * 若仍高于 8.0f 则克隆后改写为对应钻石工具速度并写回主手槽（best effort）。
+     */
+    fun normalizeLegacyMobiusTool(player: Player, baseKey: NamespacedKey) {
+        val hand = player.inventory.itemInMainHand
+        if (!RebarItem.isRebarItem(hand, baseKey) || !isMobius(hand)) return
+        val tool = hand.getData(DataComponentTypes.TOOL) ?: return
+        val needsNormalize = tool.rules().any { (it.speed() ?: 0.0f) > MOBIUS_MINING_SPEED }
+        if (!needsNormalize) return
+        val fixed = hand.clone()
+        when (baseKey) {
+            VmuKeys.DESTRUCTION_PICKAXE -> ItemStackBuilder.of(fixed).pickaxe(MOBIUS_MINING_SPEED, 0)
+            VmuKeys.EROSION_SHOVEL -> ItemStackBuilder.of(fixed).shovel(MOBIUS_MINING_SPEED, 0)
+            else -> return
+        }
+        player.inventory.setItemInMainHand(fixed)
+    }
+}
 
 /**
  * 复苏之斧（Healing Axe）：手持缓慢回复饥饿值；打亡灵有加成但自身受伤一半；
@@ -47,7 +160,7 @@ class HealingAxeItem(stack: ItemStack) : RebarItem(stack), InventoryTickerRebarI
     override fun onTick(player: Player) {
         val main = player.inventory.itemInMainHand
         val off = player.inventory.itemInOffHand
-        if (!RebarItem.isRebarItem(main, VmuKeys.HEALING_AXE) && !RebarItem.isRebarItem(off, VmuKeys.HEALING_AXE)) return
+        if (!UnstableTools.isTool(main, VmuKeys.HEALING_AXE) && !UnstableTools.isTool(off, VmuKeys.HEALING_AXE)) return
         if (player.gameMode == GameMode.SPECTATOR) return
         if (player.foodLevel < 20) player.foodLevel = (player.foodLevel + 1).coerceAtMost(20)
     }
@@ -80,14 +193,19 @@ class HealingAxeItem(stack: ItemStack) : RebarItem(stack), InventoryTickerRebarI
         entity is Zombie || entity is AbstractSkeleton || entity is Wither || entity is Phantom || entity is Zoglin
 }
 
-/** 毁灭之镐（Destruction Pickaxe）：挖石头极快，其他约等于手挖；挖掘不掉落任何物品。 */
+/** 毁灭之镐（Destruction Pickaxe）：普通版挖石头极快、其他约等于手挖且不掉落；莫比乌斯版等同附魔钻石镐、正常掉落。 */
 class DestructionPickaxeItem(stack: ItemStack) : RebarItem(stack), BlockBreakRebarItemHandler {
 
     override fun onDamageBlock(event: BlockDamageEvent, priority: EventPriority) {
+        if (UnstableTools.isMobius(event.itemInHand)) {
+            UnstableTools.normalizeLegacyMobiusTool(event.player, VmuKeys.DESTRUCTION_PICKAXE)
+            return
+        }
         if (isStoneLike(event.block)) event.instaBreak = true
     }
 
     override fun onBreakBlock(event: BlockBreakEvent, priority: EventPriority) {
+        if (UnstableTools.isMobius(event.player.inventory.itemInMainHand)) return
         event.isDropItems = false
     }
 
@@ -101,14 +219,19 @@ class DestructionPickaxeItem(stack: ItemStack) : RebarItem(stack), BlockBreakReb
     }
 }
 
-/** 侵蚀之铲（Erosion Shovel）：快速挖掘软方块并连带消除上方沙 / 沙砾；不掉落。 */
+/** 侵蚀之铲（Erosion Shovel）：普通版瞬挖软方块并连锁消除上方沙 / 沙砾且不掉落；莫比乌斯版等同附魔钻石铲、正常掉落。 */
 class ErosionShovelItem(stack: ItemStack) : RebarItem(stack), BlockBreakRebarItemHandler {
 
     override fun onDamageBlock(event: BlockDamageEvent, priority: EventPriority) {
+        if (UnstableTools.isMobius(event.itemInHand)) {
+            UnstableTools.normalizeLegacyMobiusTool(event.player, VmuKeys.EROSION_SHOVEL)
+            return
+        }
         if (event.block.type in SOFT_BLOCKS) event.instaBreak = true
     }
 
     override fun onBreakBlock(event: BlockBreakEvent, priority: EventPriority) {
+        if (UnstableTools.isMobius(event.player.inventory.itemInMainHand)) return
         event.isDropItems = false
         // 连锁消除上方一列的沙子 / 沙砾。
         var above = event.block.getRelative(BlockFace.UP)
