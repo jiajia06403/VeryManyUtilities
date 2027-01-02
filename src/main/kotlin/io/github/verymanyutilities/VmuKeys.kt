@@ -93,6 +93,15 @@ object VmuKeys {
     /** 鬼哭：莫比乌斯锭合成的天域之剑变体。 */
     val KIKOKU: NamespacedKey by lazy { key("kikoku") }
 
+    /** 莫比乌斯锭工具变体（独立物品 key，配方 / 用途页按变体精确区分）。 */
+    val MOBIUS_HEALING_AXE: NamespacedKey by lazy { key("mobius_healing_axe") }
+    val MOBIUS_DESTRUCTION_PICKAXE: NamespacedKey by lazy { key("mobius_destruction_pickaxe") }
+    val MOBIUS_EROSION_SHOVEL: NamespacedKey by lazy { key("mobius_erosion_shovel") }
+    val MOBIUS_REVERSING_HOE: NamespacedKey by lazy { key("mobius_reversing_hoe") }
+
+    /** 旧版莫比乌斯工具标记（BYTE 1，新变体模板同样写入；与效率 >= 10 共同用于兼容旧产物）。 */
+    val MOBIUS_TOOL: NamespacedKey by lazy { key("mobius_tool") }
+
     /** 不稳定金属分类（研究 / 指南页 key）。 */
     val UNSTABLE: NamespacedKey by lazy { key("unstable") }
 
@@ -110,6 +119,15 @@ object VmuKeys {
     val PSEUDO_RITUAL_OWNER: NamespacedKey by lazy { key("pseudo_ritual_owner") }
     /** 伪逆仪式多方块核心（以原版信标为物理方块）。 */
     val RITUAL_BEACON: NamespacedKey by lazy { key("ritual_beacon") }
+
+    // ---- 基岩 / 基岩锭（Bedrockium）----
+    /** 基岩：用毁灭之镐打碎原版基岩掉落的材料。 */
+    val BEDROCK: NamespacedKey by lazy { key("bedrock") }
+    val BEDROCKIUM_INGOT: NamespacedKey by lazy { key("bedrockium_ingot") }
+    val BEDROCKIUM_BLOCK: NamespacedKey by lazy { key("bedrockium_block") }
+
+    /** 基岩 / 基岩锭分类（研究 / 指南页 key，同时作为配置文件名 `bedrockium.yml`）。 */
+    val BEDROCKIUM: NamespacedKey by lazy { key("bedrockium") }
 
     // ---- 红石（BUD / 高级 BUD / 红石钟）----
     val BUD: NamespacedKey by lazy { key("bud") }

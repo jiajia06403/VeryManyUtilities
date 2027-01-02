@@ -327,6 +327,8 @@ ICONS: dict[str, Callable[[], Image.Image]] = {
     "unstable_ingot": lambda: _exu2_icon("unstable_ingot"),
     "unstable_nugget": lambda: _exu2_icon("unstable_nugget"),
     "mobius_ingot": _mobius_ingot,
+    # Original ExU 1.7.10 bedrockiumIngot.png untouched (bedrockium ingot).
+    "bedrockium_ingot": lambda: _load_exu("bedrockiumIngot"),
     "kikoku": _kikoku,
     "healing_axe": lambda: _layered("defoliageAxe", "defoliageAxe1"),
     "destruction_pickaxe": lambda: _layered("destructionpickaxe", "destructionpickaxe1"),
@@ -347,6 +349,30 @@ def icon_names() -> tuple[str, ...]:
     return tuple(ICONS)
 
 
+# Tool / weapon style icons that must use ``minecraft:item/handheld`` so the
+# item is held at the vanilla first-person angle (blade/head pointing forward)
+# instead of the flat bloated ``item/generated`` pose.  Everything else in
+# :data:`ICONS` (ingots, nuggets, sigils, lassos, drop of evil) keeps the
+# default ``minecraft:item/generated`` parent.
+HANDHELD_ICONS: frozenset[str] = frozenset({
+    "healing_axe",
+    "destruction_pickaxe",
+    "erosion_shovel",
+    "reversing_hoe",
+    "etheric_sword",
+    "kikoku",
+    "glass_cutter",
+    "trowel",
+})
+GENERATED_ICON_PARENT = "minecraft:item/generated"
+HANDHELD_ICON_PARENT = "minecraft:item/handheld"
+
+
+def icon_parent(name: str) -> str:
+    """Model parent for icon ``name``: handheld for tools, generated otherwise."""
+    return HANDHELD_ICON_PARENT if name in HANDHELD_ICONS else GENERATED_ICON_PARENT
+
+
 def render(name: str) -> Image.Image:
     """Render one 16x16 RGBA icon, validating the result."""
     if name not in ICONS:
@@ -362,17 +388,20 @@ def render(name: str) -> Image.Image:
 
 
 def generate(pack: common.Pack) -> dict[str, str]:
-    """Write all item icons + their ``item/generated`` models into ``pack``.
+    """Write all item icons + their item models into ``pack``.
 
     Textures go through :meth:`Pack.save_item_texture` (registers the item
     atlas), models through :meth:`Pack.write_item_model` as
-    ``verymanyutilities:item/<name>``.  Returns ``icon name -> texture id``.
+    ``verymanyutilities:item/<name>``.  Tool / weapon icons listed in
+    :data:`HANDHELD_ICONS` use parent ``minecraft:item/handheld`` so they get
+    the vanilla tool hold orientation; all other 2D icons stay on
+    ``minecraft:item/generated``.  Returns ``icon name -> texture id``.
     """
     generated: dict[str, str] = {}
     for name in ICONS:
         texture = pack.save_item_texture(name, render(name))
         pack.write_item_model(name, {
-            "parent": "minecraft:item/generated",
+            "parent": icon_parent(name),
             "textures": {"layer0": texture},
         })
         generated[name] = texture

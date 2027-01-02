@@ -554,6 +554,10 @@ def _build_misc(pack: common.Pack) -> None:
     tps_tex = _save_tex(pack, "tps_meter", block_art.tps_meter_texture())
     _register(pack, "tps_meter", _cube_all_model(tps_tex))
 
+    # --- bedrockium block: procedural dark alloy (no ExU block sprite) -----
+    bedrockium_tex = _save_tex(pack, "bedrockium_block", block_art.bedrockium_block_texture())
+    _register(pack, "bedrockium_block", _cube_all_model(bedrockium_tex))
+
     # --- snad family: no custom textures, reference vanilla blocks --------
     for key, vanilla_tex in (
         ("snad", "minecraft:block/sand"),

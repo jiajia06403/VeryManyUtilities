@@ -298,6 +298,27 @@ item:
       <arrow> An upgraded Unstable Ingot that never explodes
       <arrow> Crafts more powerful tools
 
+  bedrock:
+    name: "Bedrock"
+    lore: |-
+      <arrow> A fragment knocked off vanilla bedrock by a Destruction Pickaxe
+      <arrow> Inflicts Slowness IV and occasional eerie noise while in your inventory
+      <arrow> Splits into 4 <insn>Bedrockium Ingots</insn> in a crafting table
+
+  bedrockium_ingot:
+    name: "Bedrockium Ingot"
+    lore: |-
+      <arrow> An ultra-heavy alloy made from bedrock or compressed cobblestone
+      <arrow> Inflicts Slowness IV and occasional eerie noise while in your inventory
+      <arrow> 9 ingots craft a <insn>Block of Bedrockium</insn>, which splits back into 9 ingots
+
+  bedrockium_block:
+    name: "Block of Bedrockium"
+    lore: |-
+      <arrow> A storage block crafted from 9 Bedrockium Ingots
+      <arrow> Also inflicts Slowness IV and occasional eerie noise while in your inventory
+      <arrow> Splits back into 9 <insn>Bedrockium Ingots</insn>
+
   healing_axe:
     name: "Healing Axe"
     lore: |-
@@ -305,7 +326,7 @@ item:
       <arrow> Striking a creature draws some of your health to heal it, with a slight bonus
       <arrow> Bonus damage to undead, with half reflected back
       <arrow> Instantly cures <insn>zombie villagers</insn>
-      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
+      <arrow> Crafts the <insn>Mobius Healing Axe</insn> when made with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   destruction_pickaxe:
@@ -314,7 +335,8 @@ item:
       <arrow> Mines stone-like blocks 5× faster than a diamond pickaxe
       <arrow> Slower than bare hands on everything else
       <arrow> Dug blocks never drop anything
-      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
+      <arrow> Can break bedrock, dropping <insn>Bedrock</insn> (takes about 9.4 seconds)
+      <arrow> Crafts the <insn>Mobius Destruction Pickaxe</insn> (drops blocks normally) when made with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   erosion_shovel:
@@ -322,7 +344,7 @@ item:
     lore: |-
       <arrow> Instantly digs soft blocks, clearing away sand and gravel above
       <arrow> Dug blocks never drop anything
-      <arrow> Gains Efficiency X when crafted with <insn>Mobius ingots</insn>
+      <arrow> Crafts the <insn>Mobius Erosion Shovel</insn> (drops blocks normally) when made with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   reversing_hoe:
@@ -330,6 +352,7 @@ item:
     lore: |-
       <arrow> <insn>Right-click</insn> farmland → dirt, dirt → grass, cobblestone → stone
       <arrow> <insn>Right-click</insn> mature crops → immature
+      <arrow> Crafts the <insn>Mobius Reversing Hoe</insn> when made with <insn>Mobius ingots</insn>
       <arrow> Unbreakable
 
   etheric_sword:
@@ -346,6 +369,39 @@ item:
       <arrow> A cursed blade forged from <insn>Mobius ingots</insn>
       <arrow> Each hit deals 7 physical, 4 armor-piercing and 2 divine damage
       <arrow> Armor-piercing ignores armor; divine damage works like void damage, ignoring resistance and even hurting creative players
+      <arrow> Unbreakable
+
+  mobius_healing_axe:
+    name: "Mobius Healing Axe"
+    lore: |-
+      <arrow> A Healing Axe forged from <insn>Mobius ingots</insn>
+      <arrow> Slowly restores hunger while held and keeps every Healing Axe ability
+      <arrow> Carries Efficiency X
+      <arrow> Unbreakable
+
+  mobius_destruction_pickaxe:
+    name: "Mobius Destruction Pickaxe"
+    lore: |-
+      <arrow> A Destruction Pickaxe forged from <insn>Mobius ingots</insn>
+      <arrow> Mines at enchanted diamond pickaxe speed (Efficiency X)
+      <arrow> Dug blocks drop normally — no longer destroyed
+      <arrow> Can break bedrock, dropping <insn>Bedrock</insn>
+      <arrow> Unbreakable
+
+  mobius_erosion_shovel:
+    name: "Mobius Erosion Shovel"
+    lore: |-
+      <arrow> An Erosion Shovel forged from <insn>Mobius ingots</insn>
+      <arrow> Digs at enchanted diamond shovel speed (Efficiency X)
+      <arrow> Dug blocks drop normally — no longer destroyed
+      <arrow> Unbreakable
+
+  mobius_reversing_hoe:
+    name: "Mobius Reversing Hoe"
+    lore: |-
+      <arrow> A Reversing Hoe forged from <insn>Mobius ingots</insn>
+      <arrow> Right-click behaviour matches the Reversing Hoe
+      <arrow> Carries no extra enchantment
       <arrow> Unbreakable
 
   bud:
@@ -774,6 +830,7 @@ research:
   cursed: "Cursed Earth"
   castle: "Castle Door"
   unstable: "Division Sigil & Unstable Metal"
+  bedrockium: "Bedrock & Bedrockium"
   redstone: "Redstone"
   tools: "Tools"
   trading: "Trading"
@@ -790,3 +847,5 @@ guide:
       lore: "<arrow> All 40 compressed blocks"
     trader_carpets:
       lore: "<arrow> 16 colors x normal / trapped, 32 carpets in total"
+    unstable:
+      mobius_variant: "<arrow> Mobius variant"

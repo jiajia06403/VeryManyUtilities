@@ -50,7 +50,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
 ### Defense
 
 - **Spikes**: The 6 ExU types (Wood / Stone / Iron / Gold / Diamond / Creative). Can be placed on floors, walls, and ceilings; the tip always faces the clicked face.
-- Appearance: placed spikes are shown to players with custom block textures enabled by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); everyone else sees vanilla-material fallback display entities (base plate + 8 shrinking cone layers, matching the pack model's shape). The two appearances are toggled per player and never overlap. The physical block is a barrier.
+- Appearance: placed spikes are shown to players with custom block textures enabled by the pack's stepped-pyramid model (matching the item icon, oriented via the `apex` property); everyone else sees vanilla-material fallback display entities (base plate + 8 shrinking cone layers, matching the pack model's shape). The two appearances are toggled per player and never overlap. The physical block is a barrier and can be mined and collected normally in survival.
   - Traits: Wood spikes only reduce health to 1 and never kill; Stone / Iron spikes clear XP on kill; Gold spikes do not clear XP; Diamond spikes drop player-kill-only loot; Creative spikes kill instantly with no drops and cannot be broken in Survival.
   - Recipe (3 swords + 3 materials + 1 block → 4 spikes):
     | Type | Sword | Material | Base Block |
@@ -62,7 +62,7 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
     | Diamond | Diamond Sword | Diamond | Block of Diamond |
     | Creative | — | — | No recipe |
 - **Magnum Torch**: Prevents natural mob spawning centered on itself within a horizontal radius of 64 blocks and a vertical radius of 32 blocks, regardless of light level. Only blocks natural spawning; does not affect spawners, spawn eggs, raids, or Cursed Earth. Can only be placed on top of a block.
-  - Appearance: placed torches use the pack's full-block-height torch model (uniform 4 px width, glowing head, no base pedestal, matching the original ExU render) for players with custom block textures enabled; everyone else sees an upscaled vanilla-torch fallback display entity (4px-wide shaft, 1 block tall). The two appearances are toggled per player and never overlap. The physical block is a barrier.
+  - Appearance: placed torches use the pack's full-block-height torch model (uniform 4 px width, glowing head, no base pedestal, matching the original ExU render) for players with custom block textures enabled; everyone else sees an upscaled vanilla-torch fallback display entity (4px-wide shaft, 1 block tall). The two appearances are toggled per player and never overlap. The physical block is a barrier and can be mined and collected normally in survival.
   - Recipe: Potion of Regeneration ×1 + Diamond ×1 + Potion of Healing ×1 + Gold Ingot ×4 + Any Log ×2 → ×1
 
 ### Cursed Earth
@@ -94,8 +94,8 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
     - West chest: 12 different music discs
   - Shift+right-click a Beacon while holding an activated sigil to view the ritual requirements in chat: dimension (Overworld shows `Too much natural earth`, Nether `Too hot`, other dimensions `Too otherworldly`), difficulty (Peaceful prevents starting), 9×9 spiral redstone / tripwire counts, and progress for the four chests. When unmet, lists the exact missing items in the North / South chests, how many distinct potion effects are still missing in the East chest (including effects already counted), how many discs are still missing in the West chest and which of the classic 12 have not been placed. When all ready, shows `Everything is prepared.` Once the structure is complete, sacrifice an Iron Golem in the ritual area to start it. After killing the 100 spawned mobs, the first activated sigil in your inventory turns into a Pseudo-Inverse Sigil (infinite durability). Dying or leaving the End midway fails the ritual.
 - **Unstable Ingot / Nugget / Mobius Ingot**
-  - Unstable Ingot (`Iron Ingot / Sigil / Diamond` vertically): if obtained by any means and not used in crafting within 10 seconds, it explodes (without breaking blocks); using it to craft a tool within 10 seconds is safe.
-  - Unstable Nugget (Gold Nugget in place of the Iron Ingot): safe, stackable to 64; 9 nuggets craft 1 stable Unstable Ingot.
+  - Unstable Ingot (`Iron Ingot / Sigil / Diamond` vertically): the ingot cut out by an activated sigil explodes 10 seconds after being obtained unless used in crafting (without breaking blocks); using it to craft a tool within 10 seconds is safe. Guide grants, 9-nugget crafting and the registry template all produce the stable normal ingot (stackable to 64, never explodes).
+  - Unstable Nugget (Gold Nugget in place of the Iron Ingot): safe, stackable to 64; 9 nuggets craft 1 stable normal Unstable Ingot.
   - Mobius Ingot: crafted with a Pseudo-Inverse Sigil using the same recipe; stable and stackable.
 - **Unstable Tools (6 items, infinite durability, stable once crafted)**
   | Tool | Materials | Effect |
@@ -106,7 +106,15 @@ A Rebar addon that recreates parts of the classic mod **Extra Utilities (ExU)** 
   | Hoe of Reversion | 2 Ingots + 2 Obsidian | Right-click: Farmland→Dirt / Dirt→Grass Block / Cobblestone→Stone / Ripe crops→Unripe |
   | Sword of the Heavens | 2 Ingots + 1 Obsidian | 8 magic damage (ignores armor); attacking costs no durability |
   | Kikoku | 2 Mobius Ingots + 1 Obsidian | Each hit deals 7 physical + 4 armor-piercing (ignores armor) + 2 divine damage (works like void damage: ignores resistance and can hurt creative players) |
-  - **Mobius variants**: when every Unstable Ingot in the recipes above is replaced with Mobius Ingots, the Axe of Healing, Pickaxe of Destruction and Shovel of Erosion gain Efficiency X; the Hoe of Reversion gets no extra effect; the Sword of the Heavens recipe yields a Kikoku instead.
+  - **Mobius variants (separate items)**: replacing every Unstable Ingot in the recipes above with Mobius Ingots yields the corresponding Mobius variant item (listed alongside the normal tools in the guide):
+    - Mobius Axe of Healing / Mobius Pickaxe of Destruction / Mobius Shovel of Erosion: carry Efficiency X; the pickaxe / shovel mine at diamond speed and no longer destroy drops (blocks drop normally); all other effects match the normal version
+    - Mobius Hoe of Reversion: no extra enchantment, same right-click behaviour
+    - The Sword of the Heavens recipe yields a Kikoku instead
+- **Bedrock / Bedrockium**
+  - **Bedrock**: dropped after mining vanilla bedrock with a Pickaxe of Destruction (either the Unstable or Mobius variant) for about 9.4 seconds (same as an unenchanted diamond pickaxe on obsidian); cannot be placed.
+  - **Bedrockium Ingot**: Bedrock ×1 → Bedrockium Ingot ×4; Triple Compressed Cobblestone ×4 (corners) + Quadruple Compressed Cobblestone ×4 (edges) + Block of Diamond ×1 → Bedrockium Ingot ×1; Block of Bedrockium ×1 → Bedrockium Ingot ×9.
+  - **Block of Bedrockium**: crafted from 9 Bedrockium Ingots, placeable, splits back into 9 ingots; uses the vanilla Netherite Block as physical carrier (shows its own texture with the resource pack).
+  - **Weight**: carrying Bedrock, Bedrockium Ingots or Blocks of Bedrockium anywhere in your inventory (including armor / offhand) keeps Slowness IV active (refreshed every second, fading soon after removal) and has a 5% chance per second to play an eerie cave noise; tune the effect level, duration, noise chance and bedrock-breaking time in `bedrockium.yml`.
 
 ### Redstone
 
@@ -166,7 +174,8 @@ The BUD / Advanced BUD / Redstone Clock / TPS Meter / Scanner all use the vanill
 | Defense (defense) | 6 Spike types, Magnum Torch |
 | Cursed Earth (cursed) | Cursed Earth, Drop of Evil |
 | Castle Door (castle) | Castle Door Frame |
-| Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot, the 5 tools and Kikoku |
+| Division Sigil & Unstable Ingot (unstable) | Division Sigil, Unstable Ingot / Nugget / Mobius Ingot, the 5 tools, 4 Mobius tool variants and Kikoku |
+| Bedrock & Bedrockium (bedrockium) | Bedrock, Bedrockium Ingot, Block of Bedrockium |
 | Redstone (redstone) | Block Update Detector, Block Update Detector (Advanced), Redstone Clock, TPS Meter, Scanner |
 | Tools (tools) | Golden Lasso, Cursed Lasso, Glass Cutter, Trowel |
 | Trading (trading) | Trading Post |
@@ -188,7 +197,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 
 | File | Main options |
 |---|---|
-| `enabled.yml` | 46 switches (covering all 111 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
+| `enabled.yml` | 53 switches (covering all 118 items; compressed blocks grouped by material, trader carpets by normal / trapped variant; all `true` by default) |
 | `angel_block.yml` | `reach` (default 5.0), `sneak-reach` (3.0) |
 | `sound_muffler.yml` | `radius` (8.0), `shape` (`cube`, or `sphere`), `reduction` (0.99), `falloff` (`none`, or `linear`) |
 | `rain_muffler.yml` | `radius` (64.0) |
@@ -197,6 +206,7 @@ Config files are located in `plugins/Rebar/settings/verymanyutilities/`. Restart
 | `cursed_earth.yml` | Light threshold, decay time and damage, fire / spread chance, per-biome spawn toggles, fallback mob list |
 | `magnum_torch.yml` | `horizontal-radius` (64.0), `vertical-radius` (32.0), `shape` (ellipsoid) |
 | `unstable.yml` | Explosion countdown, explosion power, sigil drop rates, use count, ritual thresholds, etc. |
+| `bedrockium.yml` | Inventory weight: Slowness level `slowness-amplifier` (3 = Slowness IV), duration `slowness-duration-ticks` (40), noise chance `noise-chance` (0.05), volume / pitch `noise-volume` (0.8) / `noise-pitch` (0.8); Pickaxe of Destruction bedrock mining time `bedrock-break-ticks` (188, about 9.4 seconds) |
 | `bud.yml` | `pulse-ticks` (1 game tick), `cooldown-ticks` (3 game ticks) for the normal / advanced Block Update Detector |
 | `redstone_clock.yml` | Minimum adjustable frequency `min-rate` (5, clamped to 2–100) |
 | `trading_post.yml` | Trading Post search radius `radius` (16.0, clamped to 1–64), maximum aggregated villagers `max-villagers` (32, clamped to 1–512), GUI auto-sync interval `refresh-interval-ticks` (10, clamped to 1–200) |
@@ -224,12 +234,12 @@ By default the plugin uses the vanilla carrier block / item textures; with the c
   - Items: keep their vanilla base item and route by `custom_model_data[0] = verymanyutilities:<key>` to the pack's models; without the pack they fall back to the normal vanilla item model.
   - Block visuals: rendered by Rebar's packet-based block texture entity (requires `custom-block-textures.enabled=true` in server `config.yml`, on by default, and the player enabling custom block textures). The pack overrides `assets/minecraft/items/air.json` to map block keys (plus block state properties such as spike / scanner `apex=` / `facing=...` orientation and redstone clock `clock=on|disabled`) to models. Without the pack the texture entity stays invisible: most blocks still render as their vanilla carrier material; barrier-carrier blocks (spikes, Magnum Torch, trash cans) fall back to this plugin's vanilla-material display entities (matching the pack model's shape, visibility toggled per player based on each player's custom block texture setting — changes in the guide's "Resource Pack" settings page take effect within seconds).
   - The placed appearance of spikes, Magnum Torch and trash cans is provided by resource pack models (see the feature sections); they no longer use physical display entities. The castle door overlays a red / lime concentric-square badge on the carrier block via the `overlay=red|lime|none` texture property (lime while active, nothing while vanished); filled door items keep going through the filled block's own item definition and show the original block icon.
-- **Coverage**: 96 placeable block keys (including 40 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 111 item keys / 113 item states (the three Division Sigil states map to paper / clock / end crystal), 54 vanilla item definitions, 17 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso and Scanner (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso).
+- **Coverage**: 97 placeable block keys (including 40 compressed blocks, 32 trader carpets, 6 facings each for spikes and the scanner), 118 item keys / 120 item states (the three Division Sigil states map to paper / clock / end crystal), 55 vanilla item definitions, 18 2D item icons; includes the Glass Cutter, Trowel, Drop of Evil, Cursed Lasso, Scanner and Bedrockium Ingot (the Cursed Lasso uses ExU2's original `dark_lasso` sprite, clearly distinct from the Golden Lasso; Bedrockium Ingot reuses the original ExU 1.7.10 `bedrockiumIngot` sprite).
 - **Texture provenance**:
   - Original **Extra Utilities 1.7.10 by RWTema** block / item textures are reused verbatim where available and vendored under `assets/exu_textures/`; some items and blocks use the dedicated **Extra Utilities 2 1.10.2** sprites instead (golden lasso, cursed lasso, glass cutter, trowel, drop of evil, scanner, unstable ingot / nugget, all six spike types, trash can tops / bottoms, redstone clock animated face and static stopped face; vendored under `assets/exu_textures/exu2/`).
   - Compressed blocks: the base pixels are the original vanilla cobblestone / dirt / gravel / sand / netherrack textures (vendored under `assets/vanilla_textures/`) fed through ExU2 1.10.2's own `SpriteCompressed` algorithm to produce levels 1–8 (darkening, matching the original ExU2 look).
   - Cursed earth: the model references `minecraft:block/dirt` directly for the dirt body and layers only the purple grass part on top (original cursed earth top texture on the top face, a transparent grass-fringe mask extracted from the original side texture on the sides).
   - Snad blocks ship no custom textures: their models reference the vanilla `sand` / `red_sand` / `soul_sand` textures directly.
   - Redstone clock: uses ExU2's 20-frame animated face (`redstone_clock_on`) and static stopped face (`redstone_clock_off`). The block exposes the texture property `clock=<rate>` / `clock=disabled`; the pack generates per-rate frame timings (rates 2–100) so one full revolution lasts exactly the `2 × rate` game-tick period, and switches to the static face while disabled by an external signal.
-  - Trader carpets, TPS meter, Mobius ingot, Kikoku and other items without an ExU original remain procedural.
+  - Trader carpets, TPS meter, Mobius ingot, Kikoku, Block of Bedrockium and other items without an ExU original remain procedural (the bedrockium block is a dark alloy texture with a raised square ring).
   - Original mod assets remain the property of their author and vanilla assets belong to Mojang; verify permission before redistributing the pack publicly. This repository references them only for compatibility and credits the author in the generator headers.

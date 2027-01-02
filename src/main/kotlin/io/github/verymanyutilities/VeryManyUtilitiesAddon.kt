@@ -1,6 +1,7 @@
 package io.github.verymanyutilities
 
 import io.github.pylonmc.rebar.addon.RebarAddon
+import io.github.verymanyutilities.bedrockium.Bedrockium
 import io.github.verymanyutilities.block.AngelBlockBreakListener
 import io.github.verymanyutilities.castle.CastleDoor
 import io.github.verymanyutilities.castle.CastleDoorManager
@@ -87,6 +88,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         DropOfEvil.initialize()
         CastleDoor.initialize()
         Unstable.initialize()
+        Bedrockium.initialize()
 
         // TPS 计量器：需先于红石研究注册，便于并入 redstone 分类解锁列表。
         TpsMeter.initialize()
@@ -152,6 +154,7 @@ class VeryManyUtilitiesAddon : JavaPlugin(), RebarAddon {
         SpikesManager.shutdown()
         CursedEarthManager.shutdown()
         Unstable.shutdown()
+        Bedrockium.shutdown()
         TradingPost.shutdown()
         SnadManager.shutdown()
         TraderCarpetManager.shutdown()

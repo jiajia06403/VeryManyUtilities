@@ -396,6 +396,43 @@ def trader_carpet_texture(color: str, trapped: bool) -> Image.Image:
 
 
 # ---------------------------------------------------------------------------
+# Block of Bedrockium (no ExU 1.7.10 block texture shipped: procedural dark
+# alloy block with a raised square ring, matching the dark bedrockium look)
+# ---------------------------------------------------------------------------
+def bedrockium_block_texture() -> Image.Image:
+    """Dark metallic alloy block: beveled border + raised concentric square ring."""
+    img = new_image(16, 16)
+    rng = random.Random(9127)
+    for y in range(16):
+        for x in range(16):
+            dx = abs(x + 0.5 - 8.0)
+            dy = abs(y + 0.5 - 8.0)
+            d = max(dx, dy)
+            # top / left faces catch the light; bottom / right faces are shaded
+            lit = (x < 8 and dx >= dy) or (y < 8 and dy > dx)
+            jitter = rng.randint(-4, 4)
+            if d >= 7.6:                      # outer rim
+                base = 0x15151b
+            elif d >= 6.6:                    # outer bevel
+                base = 0x3b3b47 if lit else 0x1a1a21
+            elif d >= 4.7:                    # dark alloy field
+                base = 0x262630
+            elif d >= 3.7:                    # raised square ring
+                base = 0x5b5b6d if lit else 0x32323d
+            elif d >= 2.7:                    # groove between ring and core
+                base = 0x101016
+            elif d >= 1.6:                    # inner plate
+                base = 0x20202a
+            else:                             # centre stud
+                base = 0x494958 if lit else 0x2b2b35
+            r = max(0, min(255, ((base >> 16) & 0xFF) + jitter))
+            g = max(0, min(255, ((base >> 8) & 0xFF) + jitter))
+            b = max(0, min(255, (base & 0xFF) + jitter))
+            put(img, x, y, (r, g, b, 255))
+    return img
+
+
+# ---------------------------------------------------------------------------
 # TPS meter (not in ExU 1.7.10: procedural gauge on a dark redstone panel)
 # ---------------------------------------------------------------------------
 def tps_meter_texture() -> Image.Image:

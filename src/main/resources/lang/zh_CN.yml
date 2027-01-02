@@ -298,6 +298,27 @@ item:
       <arrow> 不稳定金属的升级版，不会爆炸
       <arrow> 可制作更强大的工具
 
+  bedrock:
+    name: "基岩"
+    lore: |-
+      <arrow> 用毁灭之镐从原版基岩上敲下的碎片
+      <arrow> 放在背包内时缓慢 IV，并偶尔听见诡异噪音
+      <arrow> 可在工作台中拆成 4 个<insn>基岩锭</insn>
+
+  bedrockium_ingot:
+    name: "基岩锭"
+    lore: |-
+      <arrow> 用基岩或压缩圆石炼成的超重合金
+      <arrow> 放在背包内时缓慢 IV，并偶尔听见诡异噪音
+      <arrow> 9 个可合成<insn>基岩块</insn>，基岩块也可拆回 9 个锭
+
+  bedrockium_block:
+    name: "基岩块"
+    lore: |-
+      <arrow> 9 个基岩锭合成的储存方块
+      <arrow> 放在背包内时同样缓慢 IV，并偶尔听见诡异噪音
+      <arrow> 可拆回 9 个<insn>基岩锭</insn>
+
   healing_axe:
     name: "治愈之斧"
     lore: |-
@@ -305,7 +326,7 @@ item:
       <arrow> 攻击生物会抽取你的生命治愈目标，并略有加成
       <arrow> 对亡灵有额外伤害，自身承受一半反噬
       <arrow> <insn>僵尸村民</insn>直接治愈
-      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
+      <arrow> 用<insn>莫比乌斯锭</insn>合成可制成<insn>莫比乌斯治愈之斧</insn>
       <arrow> 无限耐久
 
   destruction_pickaxe:
@@ -314,7 +335,8 @@ item:
       <arrow> 挖掘石头类方块的速度是钻石镐的 5 倍
       <arrow> 其他方块不如徒手
       <arrow> 挖掘的方块均不掉落
-      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
+      <arrow> 可以破坏基岩并掉落<insn>基岩</insn>（耗时约 9.4 秒）
+      <arrow> 用<insn>莫比乌斯锭</insn>合成可制成<insn>莫比乌斯毁灭之镐</insn>（正常掉落方块）
       <arrow> 无限耐久
 
   erosion_shovel:
@@ -322,7 +344,7 @@ item:
     lore: |-
       <arrow> 瞬间挖掘柔软方块，并消除上方的沙子与沙砾
       <arrow> 挖掘的方块均不掉落
-      <arrow> 用<insn>莫比乌斯锭</insn>合成时获得效率 X
+      <arrow> 用<insn>莫比乌斯锭</insn>合成可制成<insn>莫比乌斯侵蚀之铲</insn>（正常掉落方块）
       <arrow> 无限耐久
 
   reversing_hoe:
@@ -330,6 +352,7 @@ item:
     lore: |-
       <arrow> <insn>右键点击</insn> 耕地 → 泥土、泥土 → 草方块、圆石 → 石头
       <arrow> <insn>右键点击</insn> 成熟作物 → 未成熟
+      <arrow> 用<insn>莫比乌斯锭</insn>合成可制成<insn>莫比乌斯回溯之锄</insn>
       <arrow> 无限耐久
 
   etheric_sword:
@@ -346,6 +369,39 @@ item:
       <arrow> 以<insn>莫比乌斯锭</insn>铸成的诅咒之刃
       <arrow> 每次命中造成 7 点物理伤害、4 点破甲伤害与 2 点神圣伤害
       <arrow> 破甲伤害无视护甲；神圣伤害等同虚空伤害，无视抗性且能伤到创造模式玩家
+      <arrow> 无限耐久
+
+  mobius_healing_axe:
+    name: "莫比乌斯治愈之斧"
+    lore: |-
+      <arrow> 以<insn>莫比乌斯锭</insn>铸成的治愈之斧
+      <arrow> 装备时缓慢补充饥饿值，并继承治愈之斧的全部能力
+      <arrow> 附带效率 X
+      <arrow> 无限耐久
+
+  mobius_destruction_pickaxe:
+    name: "莫比乌斯毁灭之镐"
+    lore: |-
+      <arrow> 以<insn>莫比乌斯锭</insn>铸成的毁灭之镐
+      <arrow> 挖掘速度等同附魔钻石镐（效率 X）
+      <arrow> 挖掘的方块正常掉落，不再摧毁掉落物
+      <arrow> 可以破坏基岩并掉落<insn>基岩</insn>
+      <arrow> 无限耐久
+
+  mobius_erosion_shovel:
+    name: "莫比乌斯侵蚀之铲"
+    lore: |-
+      <arrow> 以<insn>莫比乌斯锭</insn>铸成的侵蚀之铲
+      <arrow> 挖掘速度等同附魔钻石铲（效率 X）
+      <arrow> 挖掘的方块正常掉落，不再摧毁掉落物
+      <arrow> 无限耐久
+
+  mobius_reversing_hoe:
+    name: "莫比乌斯回溯之锄"
+    lore: |-
+      <arrow> 以<insn>莫比乌斯锭</insn>铸成的回溯之锄
+      <arrow> 右键功能与回溯之锄相同
+      <arrow> 不附带额外附魔
       <arrow> 无限耐久
 
   bud:
@@ -774,6 +830,7 @@ research:
   cursed: "诅咒之土"
   castle: "城堡门"
   unstable: "分割徽章与不稳定金属"
+  bedrockium: "基岩与基岩锭"
   redstone: "红石"
   tools: "工具"
   trading: "贸易"
@@ -790,3 +847,5 @@ guide:
       lore: "<arrow> 共 40 种压缩方块"
     trader_carpets:
       lore: "<arrow> 16 色商人地毯与陷阱变体，共 32 种"
+    unstable:
+      mobius_variant: "<arrow> 莫比乌斯锭变体"

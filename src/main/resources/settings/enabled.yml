@@ -50,6 +50,15 @@ erosion_shovel: true
 reversing_hoe: true
 etheric_sword: true
 kikoku: true
+mobius_healing_axe: true
+mobius_destruction_pickaxe: true
+mobius_erosion_shovel: true
+mobius_reversing_hoe: true
+
+# ---- 基岩 / 基岩锭 ----
+bedrock: true
+bedrockium_ingot: true
+bedrockium_block: true
 
 # ---- 红石 ----
 bud: true
